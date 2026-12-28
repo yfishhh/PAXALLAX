@@ -1,14 +1,18 @@
 # PAXALLAX 3.0
 
-[简体中文](README.zh-CN.md) · [Quick start](docs/Quick-start.txt) · [Build on Windows](docs/BUILD.md) · [License](LICENSE)
+[**简体中文**](README.zh-CN.md) · **English**　/　[Build](#build-on-windows) · [Try the title](#inside-orbit) · [Tools](#find-a-tool) · [Playback](#playback) · [License](#license)
 
-PAXALLAX is a Windows x64 editor for music videos, lyric animation and motion graphics. Time a title to a beat, link its easing to a camera move, then nest the shot in a longer edit. The interface is available in English and Simplified Chinese.
+PAXALLAX is a Windows x64 editor for **music videos, animated lyrics and motion graphics**. Mark a drum hit on the waveform, tighten the spacing of a title on that beat, then give the camera the same easing. Text, footage, drawings and 3D models share a timeline so you can check the whole shot as you work.
 
-![Local fracture on a procedural model, with a draggable impact radius and keyframe tracks](docs/fracture-local.png)
+面向音乐 PV、歌词动画与动态片头的 Windows 剪辑与合成软件。[中文介绍与操作指南](README.zh-CN.md) · [中文构建说明](docs/BUILD.md#中文)
 
-## Build and launch
+![ORBIT motion study. A point of light traces an ellipse as the letters draw together over an eclipse and drift apart again.](docs/orbit.webp)
 
-Use Windows PowerShell with Node.js 24, npm, .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime.
+**ORBIT**　4 seconds · 24 fps · 17 layers · 144 keyframes · 8 markers. This silent loop is shown at 960 × 540. [Generate the editable 1920 × 1080 project](#inside-orbit) to change the words, retime the entrance or turn individual layers off.
+
+## Build on Windows
+
+This repository contains the source. Use Windows x64, Git, Node.js 24 with npm, Windows PowerShell 5.1, .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime. The graphics driver needs to support WebGL 2.
 
 ```powershell
 git clone https://github.com/yfishhh/PAXALLAX.git
@@ -18,29 +22,111 @@ npm run desktop
 .\PAXALLAX3.0\PAXALLAX3.0.exe
 ```
 
-This builds the editor and downloads the pinned WebView2 SDK. **Movie export, media conversion and waveform analysis need FFmpeg and FFprobe.** See the [build guide](docs/BUILD.md) for the encoder, speech recognition, matting, motion interpolation and depth components. Their binaries and model weights are separate downloads.
+The first build downloads and verifies the WebView2 SDK from NuGet. Keep the entire `PAXALLAX3.0` folder together. Press **F1** for shortcuts. Switch between English and Simplified Chinese under **Preferences → Appearance & workspace → Interface language**.
 
-On Home, open **偏好设置 → 外观与工作区 → 界面语言 → English**. Create a project, import your footage and press **Space** to play. Press **F1** for the command list.
-
-## Try a shot
-
-| Task | Controls |
+| What you want to do | What you need |
 | --- | --- |
-| Edit easing across layers | Select layers, press **U**, box-select adjacent keys across tracks, then press **F3**. Turn on linked editing and drag a handle in the value or speed graph. |
-| Reuse motion | **Ctrl+Alt+C** copies easing. Select another range and press **Ctrl+Alt+V** to keep its times and values. **Shift+F3** opens the curve library. |
-| Set an impact | Select a mesh in Modeling and press **D**. Use **P** to pick a point on its surface. Drag the ring, then press **I** to key fracture progress. |
-| Composite footage | Combine masks and track mattes with nested shots, 3D cameras, lights, particles and null objects. Use the separate tracking, grading and depth workspaces for fine adjustments. |
+| Open ORBIT and edit text, shapes, keyframes and cameras | The base build above |
+| Export video, convert footage or analyze audio | FFmpeg and FFprobe via [`-EncoderDir`](docs/BUILD.md#english) |
+| Transcribe song vocals or extract a foreground | `-Speech` for transcription and `-Matte` for foreground extraction |
+| Interpolate slow motion or estimate depth | [Model files](docs/BUILD.md#optional-graphs--可选模型) and the `-Motion` or `-Depth` build option |
 
-[View the curve editor](docs/curve-library.png). Fracture uses procedural pieces. Complex meshes can use surface fragments. Shards do not simulate collisions with each other.
+For video export, prepare an FFmpeg distribution containing `bin\ffmpeg.exe`, `bin\ffprobe.exe`, any required DLLs and a root `LICENSE.txt`. Close the app and run `npm run desktop -- -EncoderDir .\build\ffmpeg` from the repository root, substituting the path to your distribution. See the [build guide](docs/BUILD.md#english) for optional components and offline builds.
 
-## Preview
+## Inside ORBIT
 
-In a single camera view choose **Direct** for composition-resolution playback on demand. It requests the current picture without automatically building future timeline frames. Large media still needs decoding and GPU memory. Slow frames may be skipped to stay with sound. Choose **Full**, **1/2** or **1/4** in the cache group for repeated review. The blue line shows cached ranges. Preview settings do not set the export size.
+Run this command at the repository root. On the home screen choose **Open project** and select `build\ORBIT.pvx`.
 
-## Development
+```powershell
+node tools/orbit.mjs
+```
 
-The React interface and WebGL 2 renderer live in [src](src). The C# host in [native](native) handles files, local media and encoding. Run `npm test` for unit tests and `npm run test:render` for pixel comparisons in Edge. [Build instructions](docs/BUILD.md) include language and skeleton checks.
+The [generator](tools/orbit.mjs) uses the editor’s own layer and keyframe functions. No media files or model downloads are needed. It uses the system fonts Arial and Arial Black. Font substitution can change the letter spacing. The script stops if the file already exists. Run `node tools/orbit.mjs build/Orbit-02.pvx` for a second copy.
+
+| Frames, starting at 0 | What happens | Try this |
+| --- | --- | --- |
+| 0 → 24 | Tracking closes from 80 px to 5 px while the title scales from 84% to 100%. | Select `ORBIT` and press **U**. Move the tracking key at frame 24 to frame 12. The letters now close a beat earlier. |
+| 8 → 24 | The subtitle starts fading in eight frames after the title. | Move just the first key of the fade. Compare both lines arriving together with the staggered entrance. |
+| 24 → 72 | The title slowly grows as a point of light circles the eclipse. | Hide `Eclipse` to reveal the light source. Toggle Deep glow on `Corona` to see how it softens the rim. |
+| 72 → 95 | The letters spread out and the two lines fade away at different times. | Switch the final opacity segment between Hold and Ease to compare a cut with a fade. |
+
+**Edit two layers together.** Select the two text layers at the top and press **U**. Start in empty track space, drag a box over adjacent keys on both layers, then press **F3**. The value graph shows tracking and opacity. Switch to the speed graph to see when each changes fastest. Enable **Link curves** and drag a handle to edit both curves.
+
+![ORBIT at frame 40 in the English interface. The Effects browser is on the left, the two value graphs are below the viewer and Custom curves is open on the right.](docs/curve-library-en.png)
+
+**Reuse the timing.** Select both endpoints of one segment and press **Ctrl+Alt+C**. Select the destination keys and press **Ctrl+Alt+V**. Their times and values stay in place. Press **Shift+F3** to enter control points or save a preset for another project. The first tracking segment in ORBIT uses `0.18, 0.85, 0.28, 1`.
+
+## Cut a shot to music
+
+1. **Set up the composition.** Create a project and choose its size, frame rate and length. Press **Ctrl+I** to import music and footage you have permission to use. Drag both onto the timeline. Right-click the footage layer to fit or mirror it. Save the `.pvx` project with **Ctrl+S**.
+2. **Pick the cuts.** Select the audio track and press **Shift+M**. Audition the waveform. Start with **Downbeats only**, adjust sensitivity and minimum spacing, then click **Apply**. Strong hits are estimates, so listen back and use **M** to add or remove markers. Analyze again after trimming or retiming the audio.
+3. **Animate the type.** Press **Shift+A** to add text or a null. Key position and scale. Drag the parent links from several titles to the same null to move them as a group. Choose **Downbeats** on a particle layer to fire bursts on the same accents.
+4. **Assemble the shot.** Select a group of layers and press **Ctrl+Shift+C** to precompose them. Add a camera, lights and an adjustment layer in the parent composition. Search effects with **Ctrl+Space**. Set the work area with **B** and **N**, press **Space** to play, then use the arrow keys to step through the cut.
+5. **Deliver.** Press **Ctrl+M** and check the size, frame rate, range and **Mix audio**. Choose MP4 for a finished video. For transparency, hide any opaque background layers and enable **Alpha channel** with ProRes 4444 MOV or a current-frame PNG. MP4 does not preserve alpha.
+
+## Find a tool
+
+| Area | Things to try |
+| --- | --- |
+| Timeline and Props | Arrange layers with parent links, nulls and nested compositions. X, Y and Z share a position key. Use Linear, Hold, Ease, expressions and a nine-point anchor selector. Blend modes live in Props. |
+| Media and sound | Keep imported files in a project or reuse your own media and sound libraries across projects. **Record voiceover** captures a microphone track. **Song captions** transcribes an existing recording or aligns supplied lyrics. |
+| Type and shapes | New text stays still until you animate it. Apply a preset, split characters, edit paths, trim strokes and create arrays with Repeater. Select an image layer to paint over it in Canvas. |
+| Masks and mattes | Create a centered circular or square mask, drive visibility with a track matte or right-click footage for **Screen key**. For complex edges, mark the foreground, track it and correct individual frames with a brush. |
+| Time controls | **Ctrl+Alt+T** opens time remapping. A rising segment plays forward, a flat one holds and a falling one reverses. Try Posterize time, Slow motion, per-layer motion blur or the independent Pixel motion blur effect. |
+| Space and cameras | Drag a 3D layer along an axis. Aim a one-node camera by rotation or point a two-node camera at a target. Adjust focal length, depth of field, lights and the X, Y and Z spread of particles. Check spacing in multiple views. |
+| Model and physics | Edit geometry, materials and textures on separate model layers. Import rigged FBX and GLB files with animation and key bones on the timeline. The 2D physics tools support joints, force fields and baking. |
+| Track | Choose planar tracking, 2D tracking, a camera solve or stabilization. Check the reference points before attaching a title or a null. Review occlusions and cuts in shorter sections. |
+| Color and Depth | Open **Color** on the left for grading and presets. **Depth** displays relative distance with white near and black far. Sample, paint or fill the map, then use it for focus pulls, fog, parallax or a matte. |
+| Effects and workspace | Browse by category, star frequently used effects or preview them on your current frame. Right-click the top bar to choose up to eight shortcuts. Change bindings under **Preferences → Keyboard shortcuts**. In Model, press **Shift+F1**. |
+
+### Break just one part of a model
+
+![A local fracture in the modeling workspace, with the impact ring on the model and progress keys on the timeline](docs/fracture-local.png)
+
+Select an object in **Model**, press **D** and use **P** to pick a point on its surface. Drag the ring to set the radius. Choose a piece count and seed, press **I** to key the starting progress, move forward and change the progress. **Global** affects the entire mesh. **Reassemble** brings the pieces back.
+
+You can animate the impact point, radius, travel, rotation and gravity. Dense geometry may split into surface patches with open edges. Pieces do not collide with each other. Export a video or a static GLB of the current pose. Turn off fracture before exporting a skeletal animation as GLB.
+
+## Playback
+
+Use **Preview detail** below the viewer. The readout shows the actual render size while paused and recent fps during playback. Both options preserve the project frame rate and export size.
+
+| When to use it | Choose | How it behaves |
+| --- | --- | --- |
+| Check title edges or start a camera move immediately | **Direct** | In a single composition camera view, each frame renders at composition size. The editor does not pre-render future composition frames. Video decoding, interpolation and motion blur can still need neighboring source frames for the current image. |
+| Loop a demanding section | **Cache → Full, 1/2 or 1/4** | These sizes are relative to the viewer. **Full** changes with the window size. Mark a range with **B / N**, then press **0** to prepare it. The blue bar shows which frames are ready. |
+
+Direct follows the soundtrack and may skip late preview frames to stay in time. Silent playback shows frames in order by default and may slow down. To check timing at normal speed, click the size or fps readout and turn on **Keep speed when silent**. Pause and step through a cut for frame-by-frame inspection.
+
+## Common questions
+
+**Why is footage missing on another machine?** The `.pvx` project stores editing decisions and references to source files. Copy footage, audio, images and voiceovers with the project and relink missing items. Your sound library and curve presets are local to your computer.
+
+**Why is audio or transparency missing from the export?** Check the audio layers and **Mix audio**. Muting the viewer only affects monitoring. For transparency, choose a format with an alpha channel and make sure an opaque background is not covering the transparent area.
+
+**Does GPU compositing mean hardware encoding is enabled?** WebGL 2 compositing and encoding are separate steps. MP4 uses x264 by default. Selecting NVIDIA NVENC runs a local compatibility check. If it fails the editor falls back to x264. The completion dialog reports the encoder used.
+
+**How do I reset the workspace or center an object?** Press **Ctrl+Alt+0** to restore the layout. Press **Ctrl+Alt+Home** to center the anchor on the content, then **Ctrl+Home** to center the object in the frame.
+
+See the [quick start](docs/Quick-start.txt) or the [Chinese manual](docs/快速上手.txt). To [report a problem](https://github.com/yfishhh/PAXALLAX/issues), include steps to reproduce it, composition size and frame rate, the playback setting, GPU model and a screenshot with private details removed.
+
+## Development and checks
+
+- [Project data](src/project.mjs), [timeline](src/timeline.jsx) and [graph editor](src/graph.jsx) cover layers, keys and curve interactions.
+- The [WebGL 2 renderer](src/renderer.mjs), [preview scheduler](src/preview-scheduler.mjs) and [Direct clock](src/direct-clock.mjs) cover compositing, frame preparation and playback timing.
+- The [Windows host](native/App.cs) connects WebView2 to local files. The [encoder](native/Encoder.cs) handles output. The [test suite](tests) includes project, rendering and rig checks.
+
+```powershell
+npm test
+npm run test:locale
+npm run test:rig
+npm run test:render
+```
+
+The last check renders synthetic scenes in headless Edge and compares RGBA values pixel by pixel. The [build guide](docs/BUILD.md#checks) also covers native audio and curve preset tests.
 
 ## License
 
-PAXALLAX is **source-available** under the [PAXALLAX Source License 1.0](LICENSE). You may make and sell videos, accept commissions and monetize your work. You may study, modify and share the software free of charge under the license. Selling the software or modified builds, bundling it with paid products, or offering its functionality as a commercial service requires separate written permission. [Third-party components](THIRD_PARTY.md) keep their own licenses.
+**You may take paid commissions, make commercial videos, sell finished work and monetize your channel.** Studios may use and modify PAXALLAX internally. You do not need to credit PAXALLAX in your work. You remain responsible for rights to music, fonts and other media you use.
+
+The source is available under the [PAXALLAX Source License 1.0](LICENSE). Keep the copyright and license notices and identify changes when sharing free copies. Selling or renting the software, bundling it with a paid product or charging for access to a hosted editor or rendering API requires prior written permission. See the [Chinese translation](LICENSE.zh-CN.md) and [third-party terms](THIRD_PARTY.md).
