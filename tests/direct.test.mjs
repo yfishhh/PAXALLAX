@@ -5,6 +5,7 @@ import {DirectDisplay} from '../src/direct-display.mjs'
 import {orderedAvc} from '../src/avc-order.mjs'
 import {aacIndex} from '../src/aac-index.mjs'
 import {SequenceReader} from '../src/preview-decode.mjs'
+import {audioQueueEnd} from '../src/direct-audio.mjs'
 
 const flush=()=>new Promise(r=>setImmediate(r))
 const live={nativeLive:true,viewLayout:'1',view:'camera',mute:true}
@@ -332,4 +333,85 @@ test('A nested cut can start its own key packet without pulling any future pictu
   assert.equal(r.view._frame.timestamp,33333)
   r.close()
   assert.equal(poster.closed,true)
+})
+
+test('Imported frame zero teaches reordered key latency without fetching an extra frame on open',async t=>{
+  const restore=[]
+  function fake(name,value){
+    const old=Object.getOwnPropertyDescriptor(globalThis,name)
+    restore.push(()=>old?Object.defineProperty(globalThis,name,old):delete globalThis[name])
+    Object.defineProperty(globalThis,name,{configurable:true,writable:true,value})
+  }
+  t.after(()=>restore.reverse().forEach(fn=>fn()))
+  const order=[0,2,3,1,4,5,6,8,9,7,10,11,12,14,13]
+  const rank=order.map((_,i)=>order.indexOf(i)),duration=33333
+  const colorSpace={matrix:'bt709',primaries:'bt709',transfer:'bt709',fullRange:false}
+  const reads=[],packets=[]
+  fake('fetch',async(url,{headers:{Range}})=>{
+    const [first,last]=Range.slice(6).split('-').map(Number)
+    reads.push([first,last])
+    return new Response(new Uint8Array(last-first+1),{status:206})
+  })
+  fake('VideoFrame',class{
+    constructor(){Object.assign(this,{timestamp:0,displayWidth:1280,displayHeight:720,colorSpace})}
+    close(){}
+  })
+  fake('EncodedVideoChunk',class{constructor(props){Object.assign(this,props)}})
+  fake('VideoDecoder',class{
+    constructor({output}){this.output=output;this.decodeQueueSize=0}
+    configure(){this.state='configured'}
+    close(){this.state='closed'}
+    decode({timestamp}){
+      packets.push(timestamp)
+      // Two identical GOPs. The first output of each needs input through packet
+      // four, while the intervening pictures bring the observed minimum to one.
+      const n=packets.length-1
+      const outputs={4:[0,1,2,3],5:[4],6:[5],10:[6,7,8,9]}
+      queueMicrotask(()=>{
+        for(const i of outputs[n]||[])this.output({timestamp:i*duration,close(){}})
+      })
+    }
+  })
+  const el={paused:true,seeking:false,currentTime:0,readyState:4}
+  const r=new SequenceReader({el,asset:{width:1280,height:720},url:'local'},true)
+  t.after(()=>r.close())
+  r.table={config:{...avc(),colorSpace},pts:rank.map(i=>i*duration),offset:rank.map((_,i)=>100+i*4),
+    size:rank.map(()=>4),key:rank.map((_,i)=>i-i%6),order,rank,inOrder:false,duration}
+  const layer={type:'video',id:'group/clip',fx:[]},p={fps:30},ctrl=new AbortController()
+  const show=async i=>{
+    const v=await r.prepare(layer,i/30,ctrl.signal,p,i)
+    assert.equal(v._frame.timestamp,i*duration)
+    await flush()
+  }
+  await show(0)
+  assert.deepEqual(reads,[[100,103]])
+  assert.deepEqual(packets,[0])
+  for(let i=1;i<6;i++)await show(i)
+  assert.equal(r.delay,1)
+  assert.equal(packets.length,7)
+  const before=reads.length
+  await show(6)
+  assert.deepEqual(reads.slice(before),[[128,143]])
+  assert.equal(packets.length,11)
+  assert.equal(r.pending,null)
+})
+
+test('AAC device queue absorbs a busy callback without increasing start-up or reading past EOF',()=>{
+  for(const hz of [44100,48000]){
+    const start=7*1024
+    assert.equal(audioQueueEnd(start,hz,null,18,100),10)
+    // The same first packet can launch at once. Playback origin may
+    // precede or follow the device clock on the first scheduled callback.
+    assert.equal(audioQueueEnd(start,hz,18.01,18,100),12)
+    for(const elapsed of [0,.001,.1,.3,1.104]){
+      const end=audioQueueEnd(start,hz,18,18+elapsed,100)
+      const remaining=(end*1024-start)/hz-elapsed
+      assert.ok(remaining>.1&&remaining<.14)
+      // 68 ms of UI work and one 9 ms device poll still leave a packet.
+      assert.ok(remaining-.077>1024/hz)
+    }
+    assert.equal(audioQueueEnd(start,hz,0,1,9),9)
+    assert.equal(audioQueueEnd(start+512,hz,null,0,100),11)
+    assert.equal(audioQueueEnd(0,hz,0,0,0),0)
+  }
 })

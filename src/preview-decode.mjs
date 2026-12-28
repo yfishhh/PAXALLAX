@@ -203,15 +203,16 @@ export class SequenceReader {
           const depth=this.next-1-i
           if(depth>=0&&depth<=16){
             this.delay=Math.min(this.delay??16,depth)
-            // Delayed reference pictures and intervening B pictures can
-            // require different decode depths. A global minimum alone can
-            // otherwise stall once per mini-GOP waiting for the same
-            // missing packet. Learn only from the actual requested output
-            // after the decoder needed more data, never a seek backlog.
-            const shift=packetClass(t,i)
-            if(shift!=null&&this.pending?.required.at(-1)===i){
+            // Reference pictures and B pictures can need different depths.
+            // Learn from requested output, excluding random seek backlogs.
+            // A nested cut may have shown frame zero from a poster. Its
+            // key can still teach us the delay when decoding frame one.
+            const shift=packetClass(t,i),cmd=this.pending
+            const posterKey=shift==='key'&&i===0&&this.frames.has(0)&&cmd?.supplied&&
+              cmd.required.length===1&&cmd.required[0]===1
+            if(shift!=null&&cmd&&(cmd.required.at(-1)===i||posterKey)){
               const prior=this.reorderDepth?.get(shift)
-              if(prior!=null||this.pending.supplied||depth<=2&&this.end===this.next-1){
+              if(prior!=null||cmd.supplied||depth<=2&&this.end===this.next-1){
                 this.reorderDepth??=new Map()
                 this.reorderDepth.set(shift,Math.min(prior??16,depth))
               }

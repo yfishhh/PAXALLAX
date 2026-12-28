@@ -70,6 +70,16 @@ export function packetAudio(resource,clip,position,volume,bus=null,elapsed=null)
   }
 }
 
+// AAC-LC carries 1,024 samples per packet at 44.1 or 48 kHz. Keep the
+// original three-packet launch budget. After the device starts, about
+// 0.11 s of audio tolerates a busy UI callback without delaying playback.
+// No request crosses the media boundary or includes intervening pictures.
+export function audioQueueEnd(sample,rate,origin,now,total){
+  const seconds=origin==null?0:Math.max(0,now-origin)
+  const current=Math.ceil((sample+seconds*rate)/1024)
+  return Math.min(total,current+(origin==null?3:5))
+}
+
 class PacketAudio{
   constructor(resource,clip,index,position,ctx){
     this.resource=resource;this.clip=clip;this.index=index;this.ctx=ctx
@@ -190,8 +200,7 @@ class PacketAudio{
         const first=this.next
         // Only the short device queue is filled. No picture data is
         // fetched here. Join adjoining audio packets, never intervening video.
-        const seconds=this.origin==null?0:Math.max(0,this.ctx.currentTime-this.origin)
-        const target=Math.min(size.length,Math.ceil((this.sample+seconds*rate)/1024)+3)
+        const target=audioQueueEnd(this.sample,rate,this.origin,this.ctx.currentTime,size.length)
         if(first>=target){
           this.task=setTimeout(()=>this.pump(),9)
           return

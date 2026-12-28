@@ -657,6 +657,11 @@ namespace Tideframe {
     // The media element and its audio track may still be reading an open-ended
     // range from WebView. Small preview requests must not wait for that stream.
     // Resolve strictly through the same per-session file table as ServeMedia.
+    // The UI thread lends a private buffer to each read and only returns
+    // it after copying into WebView. Keeping one spare per size (1 KiB ..
+    // 2 MiB) avoids repeated large allocations and retains under 4 MiB.
+    const int PreviewMinBlock=1024,PreviewBuckets=12,PreviewMaxBlock=PreviewMinBlock<<(PreviewBuckets-1);
+    readonly byte[][] previewScratch=new byte[PreviewBuckets][];
     int previewBytesInFlight;
     async Task PreviewRange(string request,Obj m){
       string key=S(m,"url"),file;
@@ -664,31 +669,40 @@ namespace Tideframe {
       long first;
       if(file==null||!Has(file,"*.mp4;*.m4v;*.mov")||!long.TryParse(S(m,"start"),NumberStyles.None,CultureInfo.InvariantCulture,out first)||first<0)
         throw new IOException("未找到预览素材");
-      int length=N(m,"length",1,2097152);
-      if(previewBytesInFlight+length>16777216)throw new IOException("预览缓冲区忙");
-      previewBytesInFlight+=length;
+      int length=N(m,"length",1,PreviewMaxBlock),bucket=0,capacity=PreviewMinBlock;
+      while(capacity<length){capacity<<=1;bucket++;}
+      if(previewBytesInFlight+capacity>16777216)throw new IOException("预览缓冲区忙");
+      var bytes=previewScratch[bucket];
+      previewScratch[bucket]=null;
+      previewBytesInFlight+=capacity;
       try{
-        var bytes=await Task.Run(()=>{
-          using(var stream=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete,65536,FileOptions.RandomAccess)){
+        var received=await Task.Run(()=>{
+          // Read the requested slice directly into our buffer. A separate
+          // FileStream read-ahead buffer would be discarded after this call.
+          using(var stream=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete,1,FileOptions.RandomAccess)){
             if(first>=stream.Length)throw new IOException("超出视频长度");
             int count=(int)Math.Min((long)length,stream.Length-first);
-            byte[] block=new byte[count];
+            if(bytes==null)bytes=new byte[capacity];
             stream.Position=first;
             for(int written=0;written<count;){
-              int n=stream.Read(block,written,count-written);
+              int n=stream.Read(bytes,written,count-written);
               if(n<=0)throw new EndOfStreamException();
               written+=n;
             }
-            return block;
+            return count;
           }
         });
         if(web==null||IsDisposed)return;
-        using(var region=web.Environment.CreateSharedBuffer((ulong)bytes.Length)){
-          using(var sink=region.OpenStream())sink.Write(bytes,0,bytes.Length);
+        // Only the exact bytes read are visible to the renderer, including at EOF.
+        using(var region=web.Environment.CreateSharedBuffer((ulong)received)){
+          using(var sink=region.OpenStream())sink.Write(bytes,0,received);
           web.PostSharedBufferToScript(region,CoreWebView2SharedBufferAccess.ReadOnly,
             json.Serialize(new {purpose="previewRange",request=request}));
         }
-      }finally{previewBytesInFlight-=length;}
+      }finally{
+        previewBytesInFlight-=capacity;
+        if(previewScratch[bucket]==null)previewScratch[bucket]=bytes;
+      }
     }
     string Url(string path){
       lock(gate){

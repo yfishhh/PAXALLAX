@@ -61,9 +61,28 @@ window.testStatus='Testing muted preview signal'
   const ratio=report[0].peak/report[1].peak
   check(ratio>3.7&&ratio<4.3,'Gain ratio '+JSON.stringify(report))
   if(window.testMix){
+    const carrier=await t.call('resolve',{path:window.testDir+'\\monitor-mix.mp4'})
+    // Compare the native packet path with the generated source bytes.
+    // Mix concurrent reads from the same bucket, a short tail and a
+    // failed request. A previous read must never leak into a later reply.
+    const raw=new Uint8Array(await (await fetch(carrier.url)).arrayBuffer())
+    check(raw.length>8192,'Test carrier too short')
+    const ranges=[[9,845],[831,847],[1,4096],[819,1],[5,16385],[0,65536],[123,130001],[0,2097152],[raw.length-9,16384]]
+    const signal=new AbortController().signal
+    async function sample([start,size]){
+      const bytes=new Uint8Array(await t.previewRange(carrier.url,start,size,signal))
+      const reference=raw.subarray(start,start+size)
+      check(bytes.length===reference.length&&bytes.every((x,i)=>x===reference[i]),'Packet mismatch '+start+' / '+size)
+    }
+    await Promise.all(ranges.map(sample))
+    let rejected=false
+    try{await t.previewRange(carrier.url,raw.length+3,4096,signal)}catch{rejected=true}
+    check(rejected,'Read past the end was accepted')
+    for(const span of ranges.reverse())await sample(span)
+    report.push({packetChecks:ranges.length*2,shortTail:true,rejected})
     // Two copies of a nested video overlap on a separate, continuous bed.
     // The copies must share the device, preserve both gains, then release it.
-    const video=await t.makeAsset(await t.call('resolve',{path:window.testDir+'\\monitor-mix.mp4'}))
+    const video=await t.makeAsset(carrier)
     check(video.type==='video'&&video.hasAudio===true,'Missing AAC source')
     t.edit(p=>{
       p.assets.push(video)
