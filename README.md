@@ -112,9 +112,19 @@ See the [quick start](docs/Quick-start.txt) or the [Chinese manual](docs/快速�
 
 ## Development and checks
 
-- [Project data](src/project.mjs), [timeline](src/timeline.jsx) and [graph editor](src/graph.jsx) cover layers, keys and curve interactions.
-- The [WebGL 2 renderer](src/renderer.mjs), [preview scheduler](src/preview-scheduler.mjs) and [Direct clock](src/direct-clock.mjs) cover compositing, frame preparation and playback timing.
-- The [Windows host](native/App.cs) connects WebView2 to local files. The [encoder](native/Encoder.cs) handles output. The [test suite](tests) includes project, rendering and rig checks.
+### Languages and source map
+
+| Language or format | Role | Start here |
+| --- | --- | --- |
+| JavaScript, JSX and CSS | React draws the editor. JavaScript handles project state, keyframes, curve editing and preview timing. | [App](src/app.jsx) · [Project](src/project.mjs) · [Timeline](src/timeline.jsx) · [Curves](src/graph.jsx) |
+| JavaScript and GLSL ES | WebGL 2 submits the composition to the GPU. Shaders process pixels for effects such as lighting and grading. | [Renderer](src/renderer.mjs) · [Lighting](src/lighting-shader.mjs) · [Color](src/grade-shader.mjs) |
+| C# | The .NET Framework 4.8 host embeds WebView2, handles local files and coordinates FFmpeg export. | [Windows host](native/App.cs) · [Media shelf](native/MediaShelf.cs) · [Encoder](native/Encoder.cs) |
+| C and WebAssembly | Native helpers handle interpolation, depth estimation and foreground extraction. A separate FBX bridge and ufbx compile to WebAssembly. | [Motion](tools/motion-engine.c) · [Depth](tools/depth-engine.c) · [Matte](tools/matte-engine.c) · [FBX](tools/fbx-bridge.c) |
+| PowerShell and Python | PowerShell builds the desktop app and invokes Zig as a C compiler. Python prepares optional motion models and rig test data. | [Desktop build](tools/desktop.ps1) · [FBX build](tools/build-fbx.ps1) · [Model converter](tools/slow-model.py) · [Rig fixtures](tests/rig-fixture.py) |
+
+To follow a frame from the timeline to the screen, start at the [Direct clock](src/direct-clock.mjs) or the [cache scheduler](src/preview-scheduler.mjs), then follow the [preview engine](src/preview-engine.jsx) into the renderer. The [tests](tests) cover project behavior, rigs and compositing.
+
+### Run the checks
 
 ```powershell
 npm test

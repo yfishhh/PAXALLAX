@@ -110,9 +110,19 @@ node tools/orbit.mjs
 
 ## 开发与验证
 
-- [工程数据](src/project.mjs)、[时间轴](src/timeline.jsx)和[曲线编辑器](src/graph.jsx)处理图层、关键帧与曲线交互。
-- [WebGL 2 渲染器](src/renderer.mjs)、[预览调度](src/preview-scheduler.mjs)和[直放时钟](src/direct-clock.mjs)负责合成、准备与播放时序。
-- [Windows 宿主](native/App.cs)连接 WebView2 和本地文件，[编码器](native/Encoder.cs)处理输出。[测试目录](tests)包含工程、渲染和骨架验证。
+### 开发语言和源码入口
+
+| 语言或格式 | 负责什么 | 从哪里看 |
+| --- | --- | --- |
+| JavaScript、JSX、CSS | 用 React 编写界面，用 JavaScript 管理工程状态、关键帧、曲线编辑和预览时序。 | [主界面](src/app.jsx) · [工程](src/project.mjs) · [时间轴](src/timeline.jsx) · [曲线](src/graph.jsx) |
+| JavaScript、GLSL ES | 通过 WebGL 2 向显卡提交合成任务，用着色器计算灯光、调色等逐像素效果。 | [渲染器](src/renderer.mjs) · [灯光](src/lighting-shader.mjs) · [调色](src/grade-shader.mjs) |
+| C# | 基于 .NET Framework 4.8 的 Windows 主程序承载 WebView2，管理本地文件并协调 FFmpeg 导出。 | [桌面程序](native/App.cs) · [素材库](native/MediaShelf.cs) · [编码器](native/Encoder.cs) |
+| C、WebAssembly | 本地程序处理补帧、深度估计和前景提取。FBX 读取接口与 ufbx 一起编译成 WebAssembly。 | [补帧](tools/motion-engine.c) · [深度图](tools/depth-engine.c) · [抠图](tools/matte-engine.c) · [FBX](tools/fbx-bridge.c) |
+| PowerShell、Python | PowerShell 构建桌面程序，并调用 Zig 编译 C 代码。Python 用于准备可选的补帧模型和骨架测试数据。 | [桌面构建](tools/desktop.ps1) · [FBX 构建](tools/build-fbx.ps1) · [模型转换](tools/slow-model.py) · [骨架测试素材](tests/rig-fixture.py) |
+
+想看一帧画面怎么从时间轴走到屏幕，可以从[直放时钟](src/direct-clock.mjs)或[缓存调度](src/preview-scheduler.mjs)开始，沿着[预览引擎](src/preview-engine.jsx)进入渲染器。[测试目录](tests)包含工程、骨架和合成验证。
+
+### 运行测试
 
 ```powershell
 npm test
