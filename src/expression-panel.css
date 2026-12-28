@@ -1,0 +1,79 @@
+.expPanel,.expConnector,.expSetup{display:flex;flex-direction:column;gap:8px;min-width:0}
+.expPanel button{transition:background .12s,color .12s,border-color .12s}
+.expPanel small,.expPanel p.hint{font-size:11.5px;color:var(--sub);line-height:1.6}
+.expPanel .row>div{gap:4px}
+.expPanel .row .drop{flex:1 1 0;min-width:0}
+.expNav,.expChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.expNav{background:var(--inset);padding:3px;border-radius:7px;border:1px solid var(--line)}
+.expNav button,.expCategories button,.expChoices button,.expSuggest button,.expTools details button,.expTrace button,.expTools summary{display:flex;align-items:center;justify-content:center;gap:5px;min-height:26px;white-space:nowrap;padding:0 3px;font-size:12px;color:var(--sub);border-radius:4px}
+.expNav button[aria-pressed=true]{background:var(--tint);color:var(--text);box-shadow:0 1px 3px #0002}
+.expChoices button,.expTools details button,.expSuggest button{background:var(--high);color:var(--mid);border:1px solid transparent}
+.expPanel :is(.expNav,.expChoices,.expCategories,.expTools,.expSuggest) button:hover,.expTools summary:hover{background:var(--border);color:var(--text)}
+.expChoices button[aria-pressed=true]{border-color:var(--accent);color:var(--text);background:var(--tint)}
+.expCategories,.expSuggest{display:flex;gap:2px;flex-wrap:wrap}
+.expCategories button{font-size:11.5px;min-height:23px;flex:auto;gap:0;padding:0 2px}
+.expCategories button[aria-pressed=true]{color:var(--accent);box-shadow:inset 0 -1.5px var(--accent);border-radius:0}
+.expSetup{border-top:1px solid var(--line);padding-top:5px;gap:4px}
+.expSetup>div:first-child,.expNow,.expTools,.expSaved{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.expSetup strong,.expNow b{font:500 12px var(--ui);color:var(--text);flex:none}
+.expSetup>div:first-child>span{color:var(--sub);font-size:11px;flex:1;line-height:1.5}
+.expParam{display:grid;grid-template-columns:58px minmax(20px,1fr) 75px;align-items:center;min-height:25px;gap:8px;font-size:12px;color:var(--mid)}
+.expParam input[type=range]{height:21px;background:linear-gradient(var(--n13),var(--n13)) center / 100% 3px no-repeat;margin:0;width:100%;accent-color:var(--accent);cursor:ew-resize;min-width:0}
+.expNow{font-size:11.5px;color:var(--sub);margin-top:1px}
+.expNow b{font-family:Consolas,monospace;font-size:12px;text-align:right;overflow-wrap:anywhere;flex:1}
+.expTrace{background:var(--inset);border-radius:5px;border:1px solid var(--line);padding:3px 6px}
+.expTrace svg{height:49px;width:100%;display:block;cursor:ew-resize;touch-action:none}
+.expTrace>div{display:flex;align-items:center;gap:2px;color:var(--muted);font:11px Consolas,monospace}
+.expTrace button{font:11px Consolas,monospace;min-height:19px;padding:1px 6px}
+.expTrace button:is(:hover,[aria-pressed=true]){background:var(--tint)}
+.expTrace>div>span:first-child{margin-right:auto}
+.expTrace>div>span:last-child{margin-left:auto}
+.expTrace .expGrid{fill:none;stroke:var(--line);stroke-width:1}
+.expTrace .expPath{fill:none;stroke-width:1.4;stroke:currentColor}
+.expTrace .expAxis0{color:var(--gx)}.expTrace .expAxis1{color:var(--gy)}.expTrace .expAxis2{color:var(--gz)}.expTrace .expAxis3{color:var(--accent)}
+.expPanel .exprCode{display:block;min-height:104px;height:125px;max-height:460px;line-height:1.55;font:12px/1.6 Consolas,"Microsoft YaHei UI",monospace;resize:vertical;tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere}
+.expError{font-size:12px;text-align:left;display:flex;align-items:center;gap:8px;background:var(--dangerDim);color:var(--c-dangerText);padding:9px;border-radius:5px;line-height:1.6;overflow-wrap:anywhere}
+.expError svg{flex:none}
+.expSaved>*:first-child{flex:1;min-width:0}
+.expTools{align-items:start}
+.expTools details>div{display:grid;grid-template-columns:repeat(2,minmax(47px,1fr));gap:3px}
+.expTools summary{cursor:pointer;list-style:none;justify-content:start}
+.expTools details[open] summary svg{transform:rotate(180deg)}
+.expTools details button{font-size:11px}
+.expSuggest button{font:11px Consolas,monospace;max-width:100%;min-height:21px}
+.expSuggest button:first-child{border-color:var(--accent)}
+.exprBadge.muted{opacity:.5;text-decoration:line-through}
+
+.slowQuality{display:grid;gap:6px;margin:4px 0}
+.slowChoices{display:grid;grid-template-columns:1fr 1fr 1.65fr;align-items:stretch;border-radius:6px;padding:3px;background:var(--inset);border:1px solid var(--line);gap:2px}
+.slowChoices button{min-width:0;padding:5px 1px;line-height:16px;font-size:12px;color:var(--sub);border-radius:4px;background:none;border:none;transition:background-color .12s,color .12s}
+.slowChoices button:hover{color:var(--text);background:#ffffff0f}
+.slowChoices button[aria-pressed=true]{background:var(--text);color:var(--inset);font-weight:600}
+.slowQuality small{font-size:11px;line-height:1.5;color:var(--sub)}
+.timeReport,.timePresets,.slowRates{display:flex;gap:4px;align-items:center;justify-content:space-between}
+.timeReport{font-size:11.5px;color:var(--sub);padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:var(--inset)}
+.timeReport b{font:12px Consolas,monospace;color:var(--text)}
+.inspector :is(.timePresets,.slowRates) .btn{font-size:11.5px;gap:4px;flex:auto;padding:0 3px;min-width:0;height:26px}
+.tempoTag{font:10px/1 Consolas,monospace;display:inline-flex;align-items:center;background:#080809c7;color:#fff;padding:3px 5px;position:absolute;top:2px;right:4px;border-radius:3px;pointer-events:none}
+
+.timeMap{width:100%;height:72px;position:relative;cursor:ew-resize;border-radius:5px;background:var(--inset);border:1px solid var(--line);touch-action:none;user-select:none}
+.timeMap svg{width:100%;height:100%;display:block;overflow:visible}
+.timeMap path{vector-effect:non-scaling-stroke;fill:none}
+.timeMap .tmGrid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 3}
+.timeMap .tmTick{stroke:var(--sub);stroke-width:1.2}
+.timeMap .tmLine{stroke:var(--text);stroke-width:1.5;stroke-linejoin:round}
+.timeMap .tmDot{fill:var(--inset);stroke:var(--text);stroke-width:1.4}
+.timeMap .tmCurrent{fill:var(--text);stroke:var(--inset);stroke-width:1.4}
+.timeMap .tmNow{stroke:var(--sub)}
+.timeMap g:hover circle:first-child{stroke-width:2.5}
+.timeMap:focus-visible{outline:1px solid var(--text);outline-offset:2px}
+@media(max-height:760px){.timeMap{height:57px}}
+.repairFrame{margin-bottom:2px}
+.repairFrame .slowChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+.repairFrame .slowChoices button{line-height:15px;padding:3px 1px;font-size:11px}
+.repairLine{display:flex;align-items:center;min-height:22px;gap:1px;margin-bottom:3px;font-size:11px;font-variant-numeric:tabular-nums;color:var(--sub)}
+.repairLine span:first-child{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.repairLine span+span,.repairLine span:not(:first-child){white-space:nowrap}
+.repairLine .btn.icon{width:20px;height:20px;min-width:20px;padding:0}
+.repairLine .btn.icon:last-child{margin-left:3px}
+.repairLine .btn:disabled,.repairFrame .slowChoices button:disabled{opacity:.42;cursor:default}

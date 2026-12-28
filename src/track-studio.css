@@ -1,0 +1,187 @@
+/* A full-window work area. The source selector stays put when switching solvers. */
+dialog.modal.track{
+  position:fixed;inset:0;width:100dvw;height:100dvh;max-width:100dvw;max-height:100dvh;
+  margin:0;padding:0;border:0;border-radius:0;background:var(--n1);color:var(--n22);
+  overflow:hidden;box-shadow:none;transform:none;transition:none
+}
+.trackStudio{width:100%;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;overflow:hidden}
+.trackStudio .modalTitle{
+  display:grid;grid-template-columns:auto auto minmax(0,1fr) clamp(176px,21vw,320px);gap:16px;
+  align-items:center;min-height:56px;padding:7px 14px;border-bottom:1px solid var(--n8);background:var(--n2)
+}
+.trackStudio .modalTitle>h2{font-size:15px;letter-spacing:.2px;white-space:nowrap}
+.trackStudio .modalTitle>.btn{height:32px;font-size:12px;gap:8px}
+.trackStudio .trackModeTabs{
+  display:flex;align-items:center;justify-self:center;gap:4px;min-width:0;
+  max-width:100%;padding:0;border:0;background:transparent;border-radius:0
+}
+.trackStudio .trackModeTabs button{
+  display:flex;gap:7px;align-items:center;justify-content:center;height:34px;padding:0 14px;
+  border:0;font-size:13px;font-weight:500;box-shadow:none;color:var(--n18);white-space:nowrap;border-radius:6px
+}
+.trackStudio .trackModeTabs button:hover{color:var(--n23);background:var(--n6)}
+.trackStudio .trackModeTabs button[aria-selected=true]{background:var(--n22);color:var(--n1);box-shadow:none}
+.trackSource{display:flex;align-items:center;gap:9px;min-width:0}
+.trackSource>svg{flex:none}
+.trackSource>.drop{width:100%;min-width:0;height:32px;border-color:var(--n11)}
+.trackSource select:disabled{opacity:1;color:var(--n21)}
+.trackStudio [hidden]{display:none!important}
+.trackBody,.trackPlane,.trackClassic,.planePanel,.planeDeck,.planeSidebar,.planeFrame,.planeViewport{min-width:0;min-height:0}
+.trackBody,.trackPlane,.trackStudio .trackClassic{height:100%}
+.trackStudio .trackClassic.modalBody{gap:0;overflow:auto;padding:0;background:var(--n1)}
+.trackStudio .trackClassic>.trackNote{margin:10px 15px 0}
+.trackStudio .trackClassic .trackWorkbench{flex:1;min-height:0;height:auto;gap:0;grid-template-columns:minmax(0,1fr) clamp(320px,26vw,430px)}
+.trackClassic .trackSetup{padding:17px 13px 14px 17px;background:var(--n3);border-color:var(--n9)}
+.trackClassic .trackResult,.trackClassic .trackIdle{padding:12px;border:0;border-radius:0}
+.trackStudio .trackClassic>.modalFoot{flex-shrink:0;display:flex;align-items:center;margin:0;padding:11px 18px;border-top:1px solid var(--n8);background:var(--n2)}
+.trackStudio :is(button,input,select,[tabindex]):focus-visible{outline:2px solid var(--n22);outline-offset:-2px}
+.trackStudio :is(.btn.solid,button[aria-selected=true]):focus-visible{outline:2px solid var(--n1);outline-offset:-4px}
+.trackConfirm,.trackEmpty{display:grid;place-items:center;height:100%;padding:22px;overflow:auto}
+.trackEmpty>div{display:flex;flex-direction:column;gap:16px;max-width:min(400px,90vw);align-items:center;text-align:center}
+.trackEmpty h3{font-size:19px;font-weight:600}
+.trackEmpty p,.trackConfirm p{font-size:13px;color:var(--n18);line-height:1.7;margin:0}
+.trackFiles{display:grid;gap:5px;margin-top:8px;width:100%}
+.trackFiles button{padding:8px 10px;display:flex;align-items:center;gap:8px;color:var(--n20);background:var(--n4);border-radius:5px}
+.trackFiles button:hover{background:var(--n8)}
+.trackFiles small{margin-left:auto;white-space:nowrap;color:var(--n18)}
+.trackFiles span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trackConfirm{position:absolute;inset:0;z-index:15;background:var(--scrim)}
+.trackConfirm>div{background:var(--n4);border-radius:9px;border:1px solid var(--n10);padding:22px;max-width:390px}
+.trackConfirm>div>b{font-size:16px}
+.trackConfirm p{margin:12px 0 21px}
+.trackConfirm .flex{justify-content:flex-end;gap:9px}
+.planePanel{
+  height:100%;display:grid;grid-template-columns:minmax(0,1fr) clamp(302px,24vw,388px);
+  --blueprint:#9dc9ff;--uncertain:#ffd1a3;color:var(--n21);
+  font:400 13px/1.4 var(--rail-ui);font-variant-numeric:tabular-nums
+}
+.planeDeck{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
+.planeTools,.planeZoom,.planeTransport,.planeJump,.planeReadout,.planeAxis{display:flex;align-items:center;gap:5px}
+.planeTools{padding:7px 11px;border-bottom:1px solid var(--n7);flex-wrap:wrap}
+.planePanel .btn{color:var(--n20);min-width:28px;min-height:28px;font-size:12px}
+.planePanel .btn:not(.icon){gap:6px;padding:0 10px;height:31px;white-space:nowrap}
+.planePanel .btn.soft{background:var(--n7);color:var(--n21)}
+.planePanel .btn:not(.solid):hover:enabled{background:var(--n9);color:var(--n23)}
+.planePanel .btn.active,.planePanel .btn.solid,.planePanel .btn.active:hover:enabled{background:var(--n22);color:var(--n1);box-shadow:none}
+.planePanel .btn.solid:enabled:hover{background:var(--n23);color:var(--n1)}
+.planePanel .btn.active:focus-visible{outline-color:var(--n1);outline-offset:-4px}
+.planePanel .btn:disabled{opacity:.48}
+.planeFrame{display:grid;grid-template-rows:minmax(0,1fr) auto}
+.planeViewport{background:#060606;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.planeGate{position:relative;flex:none;touch-action:none;box-shadow:0 0 0 1px #666}
+.planeClip,.planeSource,.planeProof,.planeOverlay{position:absolute;inset:0;width:100%;height:100%;transform-origin:0 0}
+.planeClip{overflow:hidden}
+.planeClip canvas{display:block;pointer-events:none}
+.planeOverlay{overflow:visible;touch-action:none;cursor:crosshair;filter:drop-shadow(0 1px 1px #000)}
+.planeViewport.hand .planeOverlay{cursor:grab}
+.planeViewport.hand:active .planeOverlay{cursor:grabbing}
+.planeOverlay :is(polygon,polyline,line){vector-effect:non-scaling-stroke;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.planeArea{stroke:var(--blueprint);fill:#74abff14;stroke-dasharray:6 4}
+.planeOutline{stroke:white;stroke-width:1.4;fill:none}
+.planePolygon{stroke:white;fill:#fff1;stroke-dasharray:4 3}
+.planeGrid line{stroke:#fff9;stroke-width:.8;pointer-events:none}
+.planeHole{stroke:var(--uncertain);fill:url(#planeExclude)}
+.planeFeature{fill:var(--blueprint);stroke:#102436;stroke-width:1px;pointer-events:none}
+.planeOverlay [data-vertex]{cursor:move;pointer-events:bounding-box}
+.planeOverlay [data-vertex]>*{pointer-events:none}
+.planeOverlay [data-vertex] rect{fill:white;stroke:#121212;stroke-width:1.6}
+.planeOverlay [data-vertex]:is(:hover,:focus-visible,[aria-pressed=true]) rect{fill:#101010;stroke:white;stroke-width:2}
+.planeOverlay [data-vertex]:focus-visible circle{stroke:white;stroke-dasharray:3 2}
+.planeOverlay [data-vertex] text{font:600 11px var(--rail-mono);paint-order:stroke;stroke:#000;fill:#fff;stroke-width:2}
+.planePrompt{position:absolute;pointer-events:none;bottom:20px;max-width:90%;border:1px solid #ffffff30;background:#080808d9;color:#f4f4f4;line-height:1.6;border-radius:6px;padding:7px 14px}
+.planeZoom{padding:3px 12px;border-top:1px solid var(--n7)}
+.planeReadout{min-height:32px;padding:5px 15px;font-size:12px;color:var(--n18);justify-content:space-between;background:var(--n4);gap:12px}
+.planeReadout b{font-weight:500;color:var(--n22);flex:none}
+.planePanel .warn{color:var(--uncertain)}
+.planeTimeline{background:var(--n2);padding:5px 16px 9px;border-top:1px solid var(--n8);min-width:0}
+.planeTransport{min-height:36px;margin-bottom:6px;gap:3px;flex-wrap:wrap}
+.planeTC{font:600 17px var(--rail-mono);letter-spacing:0;margin-right:12px}
+.planeJump{padding:0 2px;color:var(--n18);font-size:12px;gap:4px}
+.planeGraph{position:relative;background:repeating-linear-gradient(90deg,var(--n7) 0 1px,transparent 1px 5%),var(--n4);height:45px;border-block:1px solid var(--n8)}
+.planeGraph input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+.planeGraph:focus-within{outline:2px solid var(--n22);outline-offset:3px}
+.planeBars{position:absolute;inset:7px 0 0;display:flex;align-items:flex-end}
+.planeBars i{flex:1;border-right:1px solid var(--n4);background:#81aadb}
+.planeBars i.weak{background:#fec38d;min-height:6px}
+.planeMark,.planeRef,.planeHead{position:absolute;top:0;bottom:0;transform:translateX(-50%)}
+.planeMark{width:7px;top:3px;height:7px;transform:translateX(-50%) rotate(45deg);background:#fff;outline:1px solid #000}
+.planeHead{width:2px;top:-3px;bottom:-2px;background:white;box-shadow:0 0 0 1px #0008}
+.planeHead:before{content:"";width:10px;height:9px;position:absolute;left:-4px;top:0;background:white;clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}
+.planeRef{border-left:1px dashed #fff}
+.planeAxis{justify-content:space-between;font-size:11px;color:var(--n17);margin-top:5px}
+.planeSidebar{display:grid;grid-template-rows:minmax(0,1fr) auto;border-left:1px solid var(--n9);background:var(--n3)}
+.planeScroll{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.planeScroll fieldset{border:0;min-width:0;margin:0;padding:0}
+.planeSection{display:grid;gap:11px;padding:16px 13px 17px 17px;border-bottom:1px solid var(--n8)}
+.planeSection h3{font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between;margin:0 0 2px}
+.planeSection small{font:400 12px/1.5 var(--rail-ui);color:var(--n18)}
+.planeTwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center}
+.planeTwo label{min-width:0;display:grid;gap:6px;font-size:12px;color:var(--n19)}
+.planeSection .row{display:grid;grid-template-columns:74px minmax(0,1fr);gap:7px}
+.planeSection :is(.num,.drop,.textInput){min-width:0;width:100%;height:31px;background:var(--n1);border:1px solid var(--n11)}
+.planeSection :is(input,select){font-size:13px;min-width:0}
+.planeSection :is(.num,.drop,.textInput):hover{border-color:var(--n16)}
+.planeSection .checkBox{font-size:12px}
+.planeSection :disabled{cursor:default}
+.planeActions{padding:13px 16px;display:grid;gap:9px;border-top:1px solid var(--n8);font-size:12px;color:var(--n20)}
+.planeActions>.btn:not(.icon){height:35px;font-size:13px}
+.planeActions progress{width:100%;height:7px;accent-color:#83bfff}
+.planeError{max-height:86px;overflow:auto;border-left:2px solid var(--uncertain);padding:2px 7px;color:var(--uncertain);line-height:1.6}
+@media(max-width:1140px){
+  .trackStudio .modalTitle{gap:10px;padding-inline:9px}
+  .trackStudio .trackModeTabs button{gap:5px;padding-inline:9px;font-size:12px}
+  .planeTools{gap:3px;padding-inline:6px}
+  .planeTools>.btn.btn:not(.icon){padding-inline:7px}
+  .planePanel .planeTools>.btn.btn:not(.icon){padding-inline:6px;gap:5px}
+  .planeReadout{flex-wrap:wrap;gap:5px}
+  .planeTimeline{padding-inline:11px}
+  .planePanel .planeTransport .btn.icon{width:27px}
+}
+@media(max-width:958px){
+  .trackStudio .modalTitle{grid-template-columns:auto minmax(0,1fr) minmax(138px,39%);gap:6px 9px}
+  .trackStudio .trackModeTabs{grid-row:2;grid-column:1/-1;justify-self:start;overflow-x:auto}
+  .trackStudio .trackModeTabs>button{flex:none}
+  .trackStudio .trackSource{grid-row:1;grid-column:3}
+  .planePanel{grid-template-columns:minmax(0,1fr) 284px}
+  .planePanel .planeTools>.btn.btn:not(.icon){font-size:0;gap:0;padding:0 7px}
+  .planeSection{padding:12px;gap:8px}
+  .planeGraph{height:33px}
+}
+@media(max-width:850px),(max-height:545px){
+  .trackBody{overflow:auto}
+  .trackStudio .trackClassic.modalBody,.trackPlane{height:auto;min-height:100%;overflow:visible}
+  .trackStudio .trackClassic .trackWorkbench{display:flex;flex-direction:column-reverse;flex:auto;min-height:auto}
+  .trackClassic .trackResult,.trackClassic .trackIdle{min-height:415px;height:65vh}
+  .trackStudio .trackSetup{overflow:visible;border:0}
+  .trackStudio .trackClassic>.modalFoot{flex-wrap:wrap;gap:5px}
+  .planePanel{display:flex;flex-direction:column;height:auto}
+  .planeDeck{min-height:590px;height:max(77vh,590px)}
+  .planeSidebar{display:block;border-left:0}
+  .planeScroll{overflow:visible}
+  .planePanel .planeTools>.btn.btn:not(.icon){font-size:12px;gap:5px}
+  .planeActions{position:sticky;bottom:0;background:var(--n3);z-index:3}
+}
+@media(max-width:600px){
+  .trackStudio .modalTitle{grid-template-columns:auto 1fr auto}
+  .trackStudio .trackSource{grid-row:3;grid-column:1/-1}
+  .trackStudio .trackModeTabs{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:3px}
+  .trackStudio .trackModeTabs button{padding-inline:3px;height:29px}
+  .trackStudio .trackModeTabs button svg{display:none}
+  .planeDeck{min-height:620px;height:85dvh}
+  .planeJump{font-size:11px}
+  .planeReadout,.planeZoom{padding-inline:8px}
+  .planeReadout{flex-direction:column;align-items:start}
+  .planeReadout b{font-size:11px}
+  .planeTransport{gap:1px}
+  .planeTC{font-size:14px}
+  .planeTools .spacer{display:none}
+  .planePanel .planeTools>.btn.btn:not(.icon){font-size:12px;padding:0 8px}
+  .trackClassic .trackResult,.trackClassic .trackIdle{padding:7px}
+  .trackClassic .trackRanges{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(forced-colors:active){
+  .trackStudio :is(button,input,select,[tabindex]):focus-visible{outline:2px solid Highlight!important}
+  .planeBars i,.planeHead,.planeMark{background:Highlight}
+  .planeBars i.weak{background:CanvasText}
+}
+:root[data-theme=cloud] .planePanel .warn,:root[data-theme=cloud] .planeError{color:#8b3d09}

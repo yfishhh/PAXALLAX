@@ -1,0 +1,155 @@
+/* Audio analysis uses the same quiet surfaces as the composition controls. */
+dialog.modal.autoBeat{
+  --beatEdge:var(--n13);--beatWave:var(--n14);
+  width:min(636px,calc(100vw - 24px));min-width:0;max-width:none;
+  max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain;
+  background:var(--n3);border:1px solid var(--n10);color:var(--n22);
+  font-size:13px;font-variant-numeric:tabular-nums
+}
+:root[data-theme=cloud] dialog.modal.autoBeat{--beatEdge:var(--n15);--beatWave:var(--n16)}
+dialog.modal.autoBeat .modalTitle{padding:11px 14px 11px 20px;background:var(--n3)}
+dialog.modal.autoBeat .modalBody{padding:16px 20px 17px;gap:14px;color:var(--n20)}
+dialog.modal.autoBeat .modalFoot{padding-top:14px;gap:8px;margin:0;border-color:var(--n8);flex-wrap:wrap}
+.autoBeat .modalFoot .btn{min-height:32px}
+.autoBeat .modalFoot .solid{min-width:132px;transition-property:transform,box-shadow}
+:root[data-theme=cloud] .autoBeat .modalFoot .btn.solid{background:var(--n21);color:var(--n5)}
+.autoBeat .btn.beatClear{padding-inline:2px;color:var(--n18)}
+.autoBeat .btn.beatClear:enabled:hover{color:var(--c-dangerText)}
+.autoBeat .btn:focus-visible,.autoBeat :is(select,input,button):focus-visible,
+.autoBeat .beatPlot:has(input:focus-visible){outline:2px solid var(--n22);outline-offset:2px}
+.autoBeat button:disabled{cursor:default}
+.autoBeat .beatIntro,.autoBeat .beatWaiting{
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  flex-direction:column;gap:11px;min-height:180px;overflow-wrap:anywhere
+}
+.autoBeat .beatIntro{padding:22px 4px 26px}
+.autoBeat .beatIntro h3{font-size:16px;margin:0;color:var(--n22);font-weight:600}
+.autoBeat :is(.beatIntro,.beatWaiting) p{margin:0;color:var(--n18);line-height:1.65}
+.autoBeat .beatIntro .btn{margin-top:7px;height:34px}
+.autoBeat .beatFromBin{width:100%;max-width:420px;display:flex;align-items:center;gap:9px}
+.autoBeat .beatFromBin .btn{margin-top:0}
+.autoBeat .beatWaiting progress{height:6px;accent-color:var(--n19);width:min(70%,255px)}
+.beatSources,.beatTiming{display:grid;align-items:center;gap:19px}
+.beatSources{grid-template-columns:minmax(0,1fr) 156px}
+.beatTiming{grid-template-columns:1fr 1fr;grid-column:1/-1;gap:36px}
+.beatSources>div,.beatTiming>div{display:flex;align-items:center;gap:12px;min-width:0;white-space:nowrap}
+.beatTiming>div{justify-content:space-between}
+.beatSelect{position:relative;flex:1;min-width:0}
+.beatSelect svg{position:absolute;top:50%;right:9px;transform:translateY(-50%);pointer-events:none;color:var(--n18)}
+.beatSelect select,.beatOffset{
+  appearance:none;font:inherit;display:flex;align-items:center;color:var(--n22);
+  background:var(--n2);border:1px solid var(--beatEdge);height:32px;border-radius:5px;
+}
+.beatSelect select{width:100%;text-overflow:ellipsis;padding:0 26px 0 10px;cursor:pointer}
+.beatSelect select:hover,.beatOffset:hover{border-color:var(--n17)}
+.beatStage,.beatWaiting{border:1px solid var(--n9);background:var(--n1);border-radius:7px;padding:0 12px}
+.beatSummary,.beatTransport,.beatSummary span{display:flex;align-items:center}
+.beatSummary{height:36px;gap:18px;color:var(--n18);font-size:12px}
+.beatSummary span{gap:6px}
+.beatSummary strong{color:var(--n22);font:600 13px var(--digits)}
+.beatSummary i{width:6px;height:6px;border-radius:50%;background:var(--n18)}
+.beatSummary span:nth-child(2) i{border-radius:0;transform:rotate(45deg);background:var(--n23);width:7px;height:7px}
+.beatPlot{height:clamp(94px,15vh,148px);position:relative;isolation:isolate;overflow:hidden}
+.beatPlot canvas{display:block;width:100%;height:100%}
+.beatPlot input[type=range]{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:crosshair}
+.beatNeedle{position:absolute;top:15px;bottom:2px;width:1px;background:var(--n23);box-shadow:0 0 0 1px var(--n2)}
+.beatNeedle::before{content:"";position:absolute;top:0;width:9px;height:7px;left:-4px;clip-path:polygon(0 0,100% 0,100% 52%,50% 100%,0 52%);background:var(--n23)}
+.beatTransport{gap:3px;height:41px;border-top:1px solid var(--n7);margin-top:4px}
+.beatTransport .btn.icon{width:28px;height:28px;min-width:0;color:var(--n20)}
+.beatTransport output{font:13px var(--digits);color:var(--n21);margin-left:9px}
+.autoBeat p.beatIssue{margin:0 0 9px;color:var(--c-dangerText);overflow-wrap:anywhere}
+.beatParams{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:13px 20px}
+.beatFilters{display:grid;grid-template-columns:repeat(3,1fr);max-width:334px;padding:3px;background:var(--n1);border-radius:6px}
+.beatFilters button{height:28px;background:transparent;font-size:13px;color:var(--n18);border-radius:4px;padding:0 6px}
+.beatFilters button:hover{color:var(--n23);background:var(--n6)}
+.beatFilters button[aria-pressed=true]{background:var(--n9);color:var(--n23);font-weight:600;box-shadow:inset 0 0 0 1px var(--n16)}
+.beatParams .btn.beatReset{padding:0 3px;color:var(--n18);font-size:12px}
+.beatSense{grid-column:1/-1;display:flex;align-items:center;gap:10px}
+.beatSense label{margin-right:3px}
+.beatSense span{font-size:12px;color:var(--n17)}
+.beatSense input[type=range]{flex:1;min-width:40px;height:24px;cursor:pointer;background:none;accent-color:var(--n21)}
+.beatSense input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--n21) var(--sense),var(--beatEdge) var(--sense))}
+.beatSense input[type=range]::-webkit-slider-thumb{width:14px;height:14px;margin-top:-5px;background:var(--n22);box-shadow:0 0 0 2px var(--n3)}
+.beatSense input[type=range]:hover::-webkit-slider-thumb{background:var(--n23);box-shadow:0 0 0 4px color-mix(in srgb,var(--n23) 16%,transparent)}
+.beatSense output{min-width:32px;font:600 14px var(--digits);color:var(--n23);text-align:right}
+.beatOffset{gap:4px;justify-content:space-between;flex:1;min-width:125px}
+.beatOffset .btn.icon{width:30px;height:28px}
+.beatOffset input{width:42px;min-width:0;padding:0;text-align:center;background:transparent;color:var(--n22);border:none;font:14px var(--digits)}
+.beatOffset span{font-size:12px;color:var(--n18)}
+.beatOffset input::-webkit-inner-spin-button,.beatOffset input::-webkit-outer-spin-button{appearance:none;margin:0}
+.beatPolicy{display:flex;gap:4px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.beatPolicy .checkbox{font-size:12.5px;color:var(--n20);min-height:26px}
+.beatPolicy .checkbox:not(.on)>span{border-color:var(--n15)}
+.beatNotice{margin-top:-9px;color:var(--n17);font-size:12px;line-height:1.6;min-height:19px}
+@media(max-height:719px){
+  dialog.modal.autoBeat .modalBody{padding-block:12px;gap:10px}
+  .beatParams{row-gap:9px}
+  dialog.modal.autoBeat .modalTitle{padding-block:7px}
+  dialog.modal.autoBeat .modalFoot{padding-top:10px}
+}
+@media(max-width:555px){
+  dialog.modal.autoBeat .modalBody{padding-inline:12px}
+  .beatSources,.beatTiming{grid-template-columns:minmax(0,1fr);gap:8px}
+  .beatSummary{gap:11px}
+  .beatParams{column-gap:7px}
+  .beatFilters button{font-size:12px;padding:0 2px}
+  .beatSense{gap:6px}
+  .beatStage{padding:0 7px}
+  .beatTransport .btn.icon{width:25px}
+  .beatTransport{gap:0}
+  .beatTransport output{font-size:12px;margin-left:4px}
+  .beatClear{width:100%;justify-content:flex-start}
+}
+@media(max-width:370px){
+  .beatParams{grid-template-columns:minmax(0,1fr)}
+  .beatParams .btn.beatReset{grid-row:4;justify-self:end}
+  .beatSummary{gap:6px}
+  .beatSummary span{gap:3px}
+}
+@media(prefers-reduced-motion:reduce){
+  .modal.autoBeat,.modal.autoBeat *{transition:none!important;animation:none!important}
+}
+.timeline .tlTools .beatTool{color:var(--n21)}
+.timeline .tlTools .beatTool.active{background:var(--n8);color:var(--n23)}
+@container (max-width:1250px){
+  .appShell:not(.atHome) .timeline .tlTools:has(.resetWork){gap:2.5px}
+}
+@container (max-width:1060px){
+  .timeline .tlTools .beatTool span{display:none}
+}
+@container (max-width:830px){
+  .timeline .tlTools .resetWork span{display:none}
+  .timeline .tlTools .motionTools .btn:first-child svg{display:block}
+}
+@container (max-width:720px){
+  .timeline .tlTools .graphShortcut span{display:none}
+  .appShell:not(.atHome) .timeline .tlTools:has(.resetWork){gap:2px}
+}
+@container (max-width:665px){
+  .timeline .tlTools input[type=range]{display:none}
+  .appShell:not(.atHome) .timeline .tlTools{overflow-x:auto;scrollbar-width:thin}
+}
+@container (max-width:635px){
+  .timeline .tlTools .btn[title^="节拍设置"] svg{display:none}
+  .appShell:not(.atHome) .timeline .tlTools{padding-inline:4px}
+}
+/* A flag for hand marks, a dot for drum hits and a stemmed diamond for accents. */
+.timeline .ruler button.musicMark{
+  appearance:none;position:absolute;clip-path:none;border:none;border-radius:2px;
+  height:19px;bottom:6px;padding:0;min-width:0;display:grid;place-items:end center;
+  background:transparent;cursor:ew-resize;z-index:3;color:var(--n19);touch-action:none
+}
+.timeline .ruler .musicMark::before{
+  content:"";display:block;position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:currentColor;width:min(100%,8px);height:10px;
+  clip-path:polygon(0 0,100% 0,100% 64%,50% 100%,0 64%)
+}
+.timeline .ruler .musicMark[data-kind=beat]::before{clip-path:none;border-radius:50%;width:min(100%,5px);height:auto;aspect-ratio:1;margin-bottom:2px}
+.timeline .ruler .musicMark[data-kind=accent]{color:var(--n23)}
+.timeline .ruler .musicMark[data-kind=accent]::before{width:min(100%,9px);height:9px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.timeline .ruler .musicMark[data-kind=accent]::after{content:"";position:absolute;left:calc(50% - .5px);width:1px;background:currentColor;height:7px;bottom:8px}
+.timeline .ruler .musicMark:is(:focus-visible,:hover,.moving){background:var(--n10);color:var(--n23);z-index:6;outline:1px solid var(--n19)}
+.timeline .ruler .markMoving{
+  position:absolute;z-index:7;pointer-events:none;color:var(--n23);background:var(--n1);
+  border:1px solid var(--n12);border-radius:4px;padding:3px 5px;top:1px;
+  transform:translateX(9px);font:12px var(--digits)
+}

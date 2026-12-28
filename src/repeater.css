@@ -1,0 +1,28 @@
+/* Hallmark v2.0.0 | shape: app screen | theme: custom | scope: app | screen: repeater */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · diagrams use the same transforms as the scene. */
+.rpControls{display:grid;gap:8px;grid-template-columns:minmax(0,1fr);container:copies / inline-size}
+.rpControls .rpPatterns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.rpPatterns button{
+  display:grid;place-items:center;align-content:center;gap:2px;min-width:0;padding:4px 0 4px;
+  border:1px solid var(--n10);border-radius:5px;color:var(--n19);font-size:11.5px;
+  background:var(--n4);transition:background-color 130ms,color 130ms,border-color 130ms
+}
+.rpPatterns button svg{width:90%;max-width:44px;height:34px;transition:transform 145ms}
+.rpPatterns button:hover{background:var(--n7);color:var(--n23);border-color:var(--n17)}
+.rpPatterns button:active svg{transform:scale(.9)}
+.rpControls :is(button,select,input):focus-visible{outline:2px solid var(--n21);outline-offset:-2px}
+.rpActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.rpActions .btn.soft{font-size:12px;height:30px;padding-inline:4px}
+.rpTitle{display:flex;justify-content:space-between;align-items:center;height:33px;margin-top:4px;padding-top:4px;border-top:1px solid var(--n9);font-size:12px;color:var(--n19)}
+.rpTitle .btn{font-size:11.5px;height:26px}
+.rpControls .row>div>span{font-size:12px;color:var(--n19)}
+.rpControls .field>span{white-space:nowrap;font-size:12px}
+.rpControls .hint{margin:2px 0}
+@container copies (max-width:240px){
+  .rpPatterns button svg{height:26px}
+  .rpControls .field>span{font-size:11.5px}
+  .rpControls .fieldValue{gap:2px}
+  .rpControls .fieldValue .num{min-width:48px}
+}
+@media(prefers-reduced-motion:reduce){.rpPatterns button,.rpPatterns button svg{transition:none;transform:none}}
+

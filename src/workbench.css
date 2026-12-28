@@ -1,0 +1,236 @@
+/* Hallmark v2.0.0 | scope: app | shape: app screen | screen: dock | theme: custom | axes: dark/grotesk/neutral */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · one resource selector with local width rules. */
+.appShell .commandTower{
+  container:workbench / inline-size;
+  --benchHeader:38px;--benchEdge:var(--oo-hairline);
+  grid-template-rows:var(--benchHeader) minmax(135px,1fr) 9px minmax(126px,var(--towerSplit,46%));
+}
+.appShell .commandTower:is(.mode-lib,.mode-insp){grid-template-rows:var(--benchHeader) minmax(0,1fr)}
+.appShell .towerHead{
+  align-items:stretch;gap:4px;padding:0 8px 0 4px;isolation:isolate;
+  border:1px solid var(--benchEdge);background:var(--oo-raised);border-radius:8px 8px 0 0;
+}
+.appShell .mode-insp .towerHead{border-radius:8px;margin-bottom:4px}
+.appShell .towerHead .sourceNav{
+  position:static;display:flex;align-items:stretch;align-self:stretch;flex:1;
+  justify-content:flex-start;gap:1px;flex-direction:row;margin:0;padding:0;
+  min-width:0;max-width:232px;width:auto;height:auto;border:none;background:none;
+}
+.appShell .towerHead .sourceNav .libraryModes{display:contents}
+.appShell .towerHead .sourceNav button,
+.appShell .towerHead .sourceNav button.on{
+  display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:4px;
+  position:relative;height:100%;width:auto;min-width:0;max-width:76px;padding:0 4px;
+  margin:0;flex-direction:row;border:none;border-radius:0;
+  color:var(--n18);box-shadow:none;background:none;
+  font-size:13px;line-height:1.3;font-weight:500;letter-spacing:.025em;
+}
+.appShell .towerHead .sourceNav button:is(.on,:hover){color:var(--n23)}
+.appShell .towerHead .sourceNav button.on{font-weight:650}
+.appShell .towerHead .sourceNav small{display:none}
+.appShell .towerHead .sourceNav button:after,
+.appShell:not(.atHome) .upper .inspector>.tabs button:after{
+  content:"";display:block;position:absolute;bottom:-1px;top:auto;left:50%;
+  margin-left:-12px;height:2px;width:24px;background:currentColor;border-radius:1px;
+  transform:scaleX(0);transition:transform 155ms ease-out;opacity:1
+}
+.appShell .towerHead .sourceNav button.on:after,
+.appShell:not(.atHome) .upper .inspector>.tabs button.on:after{transform:scaleX(1)}
+.appShell .towerHead .towerModes{
+  flex:none;align-self:center;gap:1px;padding:0;height:28px;border:none;background:none;
+}
+.appShell .towerHead .towerModes button{
+  display:grid;place-items:center;border-radius:5px;padding:0;width:29px;height:27px;
+  background:none;color:var(--n16)
+}
+.appShell .towerHead .towerModes button:hover{color:var(--n22);background:var(--n6)}
+.appShell .towerHead .towerModes button[aria-pressed=true]{color:var(--n23);background:var(--n8)}
+.appShell:not(.atHome) .upper .commandTower .library{
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  border-top:0;border-radius:0 0 8px 8px;box-shadow:none;container:resources / size
+}
+.appShell:not(.atHome) .upper .commandTower.mode-insp .library,
+.appShell:not(.atHome) .upper .commandTower.mode-lib .inspector{display:none}
+.appShell:not(.atHome) .upper .commandTower .libraryInner{margin:0;flex:1}
+.appShell .commandTower .library :is(.shelfTabs,.presetKinds){
+  display:flex;align-items:center;justify-content:flex-start;gap:2px;
+  padding:8px 8px;flex:none;border:0;background:none
+}
+.appShell .commandTower .library :is(.shelfTabs,.presetKinds) button{
+  position:relative;display:flex;align-items:center;justify-content:center;gap:4px;
+  font-size:12px;flex:1 0 auto;min-width:0;height:27px;padding:0 4px;box-shadow:none;
+  border-radius:5px;background:none;color:var(--n18);font-weight:400;
+}
+.appShell .commandTower .library :is(.shelfTabs,.presetKinds) button:hover{color:var(--n22);background:var(--n6)}
+.appShell .commandTower .library :is(.shelfTabs,.presetKinds) button[aria-pressed=true]{color:var(--n23);font-weight:600;background:var(--n8)}
+.appShell .commandTower .library .shelfTabs button[aria-pressed=true]:after,
+.appShell .commandTower .library .presetKinds button small{display:none}
+.appShell:not(.atHome) .commandTower .libraryTools{padding:0 8px 8px;gap:0;flex:none}
+.appShell .commandTower .library .presetKinds{padding-inline:0}
+.appShell:not(.atHome) .commandTower .libraryTools .search{
+  min-width:0;flex:1;height:30px;border-radius:6px;gap:4px;padding:0 8px
+}
+.appShell .commandTower .libraryTools .flex{gap:8px;min-width:0}
+.appShell .commandTower .libraryTools .search input{width:0;min-width:0;font-size:12px}
+.appShell .commandTower .libraryTools .search svg{flex:none}
+.appShell .commandTower .libraryTools .btn.solid{
+  height:30px;flex:none;padding:0 8px;font-size:12px;gap:4px;border-radius:6px;
+}
+.appShell .commandTower .speechEntries{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--benchEdge);
+  gap:2px;padding:4px 4px;flex:none
+}
+.appShell .commandTower .speechEntries button.btn{
+  width:100%;height:28px;min-width:0;gap:4px;padding:0;font-size:11.5px;color:var(--n18);border-radius:5px
+}
+.appShell .commandTower .speechEntries button.btn:hover{color:var(--n23);background:var(--n7)}
+.appShell .commandTower .speechEntries button.btn svg{flex:none}
+.appShell:not(.atHome) .commandTower .libraryScroll:not(.fxPane){
+  padding:0 8px 8px;scrollbar-gutter:auto;overscroll-behavior:contain
+}
+.appShell .commandTower .libraryScroll .dropHere{
+  flex:none;margin:2px 0 0;min-height:35px;height:35px;display:flex;
+  flex-direction:row;gap:4px;padding:4px;border-radius:7px;background:none;box-shadow:none;
+  border:1px solid var(--n11);color:var(--n18);transition:color 140ms,background-color 140ms,border-color 140ms
+}
+.appShell .commandTower .libraryScroll .dropHere.virgin{
+  flex:1;flex-direction:column;min-height:80px;height:auto;margin:0;gap:8px;
+}
+.appShell .commandTower .libraryScroll .dropHere:before{display:none}
+.appShell .commandTower .libraryScroll .dropHere:is(:hover,:focus-visible){color:var(--n23);border-color:var(--n17);background:var(--n5)}
+.appShell .commandTower .libraryScroll .dropHere svg{
+  width:auto;height:auto;padding:0;border:none;background:none;color:inherit;margin:0
+}
+.appShell .commandTower .libraryScroll .dropHere.virgin svg{width:26px;height:26px;stroke-width:1.5;margin-bottom:4px}
+.appShell .commandTower .libraryScroll .dropHere:not(.virgin) svg{width:14px;height:14px}
+.appShell .commandTower .libraryScroll .dropHere b{font-size:12px;font-weight:500;color:inherit}
+.appShell .commandTower .libraryScroll .dropHere.virgin b{font-size:13px;font-weight:550;color:var(--n21)}
+.appShell .commandTower .libraryScroll .dropHere span{font-size:11.5px;color:var(--n16)}
+.appShell .commandTower .libraryScroll .asset{flex:none;margin:0 0 4px;padding:4px;min-height:49px;border-radius:6px}
+.appShell .commandTower .libraryScroll .assetPic{width:58px;height:37px;flex:none}
+.appShell .commandTower .libraryScroll .assetInfo small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appShell .commandTower .libraryScroll .assetBtns{top:50%;transform:translateY(-50%);border-radius:5px;background:var(--n6)}
+.appShell .commandTower .libraryScroll .assetBtns button{width:26px;height:29px}
+.appShell .commandTower .fxBrowse{padding-top:8px}
+.appShell:not(.atHome) .commandTower .libraryHint{padding:4px 8px;height:30px;color:var(--n17);font-size:11.5px}
+.appShell .commandTower .inspector{container:properties / size}
+.appShell:not(.atHome) .commandTower .inspector>.layerName{
+  height:37px;gap:8px;padding:4px 8px 0;background:none;border-bottom:none
+}
+.appShell .commandTower .layerName .labelColor{border:none;background:none;padding:2px}
+.appShell .commandTower .layerName>input{min-width:0;font-size:13px}
+.appShell .commandTower .layerName>small{font-size:11.5px;color:var(--n17);background:none;border:none;padding:0 2px}
+.appShell .commandTower .layerName>small:empty{display:none}
+.appShell:not(.atHome) .commandTower .inspector>.tabs{
+  padding:0 8px;gap:2px;height:34px;justify-content:space-between
+}
+.appShell:not(.atHome) .commandTower .inspector>.tabs button,
+.appShell:not(.atHome) .commandTower .inspector>.tabs button.on{
+  flex:1;padding:0 2px;position:relative;min-width:0;letter-spacing:.01em;
+  box-shadow:none;border:0;color:var(--n18);font-size:12.5px;font-weight:400
+}
+.appShell:not(.atHome) .commandTower .inspector>.tabs button:is(:hover,.on){color:var(--n23)}
+.appShell:not(.atHome) .commandTower .inspector>.tabs button.on{font-weight:600}
+.appShell:not(.atHome) .upper .divider.horiz.towerDiv:before{
+  display:block;inset:auto;top:50%;left:50%;width:36px;height:2px;border-radius:2px;
+  transform:translate(-50%,-50%);background:var(--n10);transition:background 140ms
+}
+.appShell:not(.atHome) .upper .divider.horiz.towerDiv:is(:hover,:focus-visible):before{background:var(--n21)}
+.appShell .towerHead button:active,.appShell .commandTower .shelfTabs button:active{transform:translateY(1px)}
+@container workbench (min-width:323px){
+  .appShell .towerHead .sourceNav button.on small{display:inline;color:var(--n17);font:500 10.5px var(--digits);letter-spacing:0}
+}
+@container workbench (min-width:398px){
+  .appShell .commandTower .library .presetKinds button small{display:inline}
+  .appShell .commandTower .library .gallery:not(.fxPane .gallery){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container workbench (max-width:292px){
+  .appShell .towerHead{padding-left:4px;padding-right:4px;gap:4px}
+  .appShell .towerHead .sourceNav button,.appShell .towerHead .sourceNav button.on{font-size:12.5px;padding:0 4px}
+  .appShell .towerHead .towerModes button{width:26px;height:26px}
+  .appShell .commandTower .library :is(.shelfTabs,.presetKinds){padding-inline:4px}
+  .appShell .commandTower .library .presetKinds{padding-inline:0}
+  .appShell .commandTower .library :is(.shelfTabs,.presetKinds) button{padding:0 4px;font-size:11.5px}
+  .appShell .commandTower .libraryTools .btn.solid{padding:0 8px;gap:4px}
+  .appShell .commandTower .speechEntries{padding-inline:4px}
+  .appShell .commandTower .speechEntries button.btn{font-size:11.5px;gap:4px}
+  .appShell .commandTower .speechEntries button.btn svg{width:13px}
+}
+@container resources (max-height:292px){
+  .appShell .commandTower .library :is(.shelfTabs,.presetKinds){padding-block:4px}
+  .appShell .commandTower .libraryTools .flex :is(.search,.btn.solid){height:27px}
+  .appShell:not(.atHome) .commandTower .libraryTools{padding-bottom:4px}
+  .appShell .commandTower .fxBrowse{padding-top:4px;gap:4px}
+  .appShell .commandTower .speechEntries{padding-block:2px}
+  .appShell .commandTower .speechEntries button.btn{height:25px}
+  .appShell .commandTower .libraryHint{display:none}
+}
+@container resources (max-height:199px){
+  .appShell .commandTower .libraryScroll .dropHere.virgin{flex-direction:row;min-height:28px}
+  .appShell .commandTower .libraryScroll .dropHere.virgin svg{width:17px;height:17px;margin:0}
+  .appShell .commandTower .libraryScroll .dropHere.virgin span{display:none}
+  .appShell:not(.atHome) .commandTower .libraryInner{overflow-y:auto}
+  .appShell .commandTower .libraryScroll:not(.fxPane){min-height:46px}
+  .appShell .commandTower .fxBrowse{flex:none}
+  .appShell .commandTower .shelfPane{min-height:185px}
+}
+@container properties (max-height:248px){
+  .appShell:not(.atHome) .commandTower .inspector>.layerName{height:31px}
+  .appShell:not(.atHome) .commandTower .inspector>.tabs{height:29px}
+}
+@media(max-height:755px){
+  .appShell .commandTower{--benchHeader:34px}
+}
+
+
+/* Contact sheet. Index numbers belong to the bin order and survive filtering. */
+.appShell .commandTower .libraryTools .contactSwitch{
+  width:28px;height:30px;flex:none;background:none;color:var(--n18)
+}
+.appShell .commandTower .libraryTools .contactSwitch:hover{background:var(--n7);color:var(--n22)}
+.filmIndex{display:none}
+.appShell .commandTower .libraryScroll .asset[aria-current=true]{background:var(--n6)}
+.appShell .commandTower .libraryScroll .asset:is(:hover,:focus-within){background:var(--n5)}
+.appShell .commandTower .libraryScroll .asset:focus-within .assetBtns{display:flex}
+.appShell .commandTower .libraryScroll .assetPic.image{
+  background:repeating-conic-gradient(var(--n7) 0 25%,var(--n5) 0 50%) center/12px 12px
+}
+.appShell .commandTower .contactRoll .asset:not(.compAsset){
+  display:grid;grid-template-columns:24px minmax(76px,37%) minmax(0,1fr) 26px;gap:8px;
+  height:clamp(72px,24cqi,98px);min-height:0;
+  border:none;border-radius:0;box-shadow:none;margin:0;padding:4px 4px 4px 0
+}
+.appShell .commandTower .contactRoll .asset:not(.compAsset) .assetPic{
+  border-radius:2px;border:none;height:100%;width:100%;max-height:100%;min-width:0
+}
+.appShell .commandTower .contactRoll .asset .assetPic img{object-fit:contain}
+.appShell .commandTower .contactRoll .asset .assetPic:has(.wave){padding-inline:4px;background:var(--n4)}
+.appShell .commandTower .contactRoll .asset .assetInfo{gap:4px}
+.appShell .commandTower .contactRoll .asset .assetInfo strong{color:var(--n21);font-size:13px}
+.appShell .commandTower .contactRoll .asset .assetInfo small{color:var(--n16);font-size:11px}
+.appShell .commandTower .contactRoll .asset .filmIndex{
+  align-self:stretch;display:flex;flex-direction:column;gap:4px;align-items:center;
+  font:500 11px/1.2 var(--digits);color:var(--n16);padding-block:2px;overflow:hidden
+}
+.filmIndex i{width:1px;flex:1;display:block;background:var(--n9)}
+.appShell .commandTower .contactRoll .asset[aria-current=true] .filmIndex{color:var(--n23)}
+.contactRoll .asset[aria-current=true] .filmIndex i{background:var(--n21)}
+.appShell .commandTower .contactRoll .asset:not(.compAsset) .assetBtns{
+  top:auto;bottom:4px;right:32px;transform:none;border-radius:2px;padding-inline:0;background:var(--n5);
+}
+.appShell .commandTower .contactRoll .asset:not(.compAsset):is(:hover,:focus-within) .assetInfo{align-self:start;padding-top:4px}
+.appShell .commandTower .contactRoll .asset:not(.compAsset):is(:hover,:focus-within) .assetInfo small{visibility:hidden}
+.appShell .commandTower .contactRoll .dropHere:not(.virgin){margin-top:8px}
+@container resources (width < 300px){
+  .appShell .commandTower .libraryTools .flex{gap:4px}
+  .appShell .commandTower .libraryTools .contactSwitch{width:24px}
+  .appShell .commandTower .contactRoll .asset:not(.compAsset){grid-template-columns:20px minmax(68px,34%) minmax(0,1fr) 24px;gap:4px}
+  .appShell .commandTower .contactRoll .asset .assetInfo small{font-size:10.5px}
+}
+@media(prefers-reduced-motion:reduce){
+  .appShell .commandTower .libraryScroll .dropHere,.appShell .commandTower .towerHead button:after,
+  .appShell:not(.atHome) .upper .inspector>.tabs button:after{transition:none}
+}
+
+.assetWindow{display:flex;flex-direction:column;flex:none;min-width:0;overflow-anchor:none}
+.libraryScroll:has(.assetWindow){overflow-anchor:none}

@@ -1,0 +1,113 @@
+/* Shared library, inside the existing asset pane and the expanded picker. */
+.libraryInner:has(.shelfTabs),.mediaShelf .modalBody{container:mediaPane / inline-size}
+.shelfTabs,.shelfBar,.shelfTools,.shelfOps,.entryTop,.shelfForm>div,.shelfNote,.shelfPlayer{display:flex;align-items:center}
+.shelfTabs{gap:2px;padding:7px 10px 9px;flex:none;min-width:0}
+.shelfTabs button{
+  border:0;border-radius:5px;flex:1 0 auto;height:28px;font-size:12px;padding:0 6px;
+  color:var(--n18);background:none;white-space:nowrap;position:relative
+}
+.shelfTabs button:hover{background:var(--n7);color:var(--n22)}
+.shelfTabs button[aria-pressed=true]{background:var(--n8);font-weight:600;color:var(--n23)}
+.shelfTabs button[aria-pressed=true]::after{content:"";position:absolute;height:2px;bottom:0;left:calc(50% - 8px);width:16px;background:var(--n22)}
+.shelfTabs button:focus-visible,.shelfPane :is(button,select,input):focus-visible{outline:2px solid var(--n21);outline-offset:-2px}
+.library .asset:focus-within .assetBtns{display:flex;background:var(--n5);padding-inline:3px}
+.shelfPane{min-height:0;min-width:0;display:flex;flex:1;flex-direction:column;--sEdge:var(--n13);--sGap:10px;font-size:12px;line-height:1.5;color:var(--n20)}
+:root[data-theme=cloud] .shelfPane{--sEdge:var(--n15)}
+.shelfPane.overShelf{box-shadow:inset 0 0 0 2px var(--n21);background:var(--n6)}
+.shelfTools{flex-direction:column;align-items:stretch;gap:7px;flex:none;padding:1px var(--sGap) 9px}
+.shelfBar{gap:6px;min-width:0}
+.shelfGroups{position:relative;flex:1;min-width:0}
+.shelfGroups>select{
+  background:var(--n2);border:1px solid var(--sEdge);border-radius:5px;height:29px;
+  padding:0 20px 0 8px;width:100%;color:var(--n21);appearance:none;text-overflow:ellipsis;cursor:pointer;font-size:12px
+}
+.shelfGroups>svg{position:absolute;right:6px;top:50%;transform:translateY(-50%);pointer-events:none}
+.shelfBar .btn.icon,.shelfNote .btn.icon{padding:0;flex:none;height:28px;width:26px}
+.shelfBar .btn.shelfImport{padding-inline:10px;height:29px;font-size:12px;gap:5px;border-radius:5px}
+.shelfTools .search.shelfSearch{min-height:28px;width:100%;min-width:0;margin:0;height:29px;border-radius:5px;color:var(--n18);border:1px solid var(--n11)}
+.shelfSearch input{min-width:0;padding:0;flex:1;color:var(--n21)}
+.shelfSearch input::placeholder{color:var(--n17)}
+.shelfNote{gap:2px;padding:5px var(--sGap);flex:none;background:var(--n6);max-height:85px;overflow:auto}
+.shelfNote>span{flex:1;min-width:0;color:var(--n19);overflow-wrap:anywhere}
+.shelfPane [role=alert],.shelfPane .shelfBroken,.shelfPane .warn{color:var(--c-dangerText)}
+.shelfScroll{overflow:auto;min-height:0;flex:1;overscroll-behavior:contain;padding:0 var(--sGap) 12px}
+.shelfItems{display:grid;align-items:start;gap:7px}
+.artItems{grid-template-columns:repeat(auto-fill,minmax(min(100%,103px),1fr))}
+.shelfRow{min-width:0;border:1px solid var(--n9);border-radius:6px;position:relative;overflow:hidden;background:var(--n3)}
+.shelfRow:has(.shelfAsset:enabled:hover),.shelfRow:focus-within,.shelfRow.selected{border-color:var(--n14);background:var(--n6)}
+.shelfAsset{display:flex;min-width:0;flex:1;gap:8px;justify-content:flex-start;align-items:center;text-align:left;color:var(--n22);background:none;padding:0;border-radius:4px}
+.shelfAsset:enabled{cursor:pointer}
+.shelfAsset:active{cursor:grabbing}
+.shelfThumb{position:relative;flex:none;width:58px;height:45px;border-radius:4px;overflow:hidden;display:grid;place-items:center;
+  background:repeating-conic-gradient(#272727 0 25%,#1f1f1f 0 50%) 50% / 16px 16px;color:#eee}
+.shelfThumb img,.shelfArt{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+.shelfThumb small{background:#060606bc;color:#fff;position:absolute;right:2px;bottom:2px;font:10px var(--digits);padding:1px 3px;border-radius:2px}
+.entryName{min-width:0;display:flex;flex-direction:column;gap:2px;flex:1}
+.entryName :is(strong,small){display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.entryName strong{font:500 12px/1.5 var(--ui);color:var(--n22)}
+.entryName small{color:var(--n17);font-size:11px;font-variant-numeric:tabular-nums}
+.shelfOps{gap:1px;justify-content:flex-end}
+.shelfOps .btn.icon{height:25px;width:25px;padding:0;color:var(--n19);border-radius:4px}
+.shelfOps .btn.icon:is(:hover,.active){background:var(--n9);color:var(--n23)}
+.shelfStar.active svg{fill:currentColor}
+.shelfOps .btn.entryAdd{color:var(--n22);background:var(--n8)}
+.artItems .entryTop{position:relative;display:block}
+.artItems .shelfAsset{width:100%;display:block}
+.artItems .shelfThumb{width:100%;height:auto;aspect-ratio:16/9;border-radius:0}
+.artItems .entryName{padding:6px 27px 6px 7px}
+.artItems .shelfOps{position:absolute;bottom:2px;right:2px}
+.artItems .shelfOps .entryAdd{background:none}
+.artItems .shelfOps .binOnly{position:absolute;bottom:34px;right:2px;display:none;color:#fff;background:#000b}
+.artItems .shelfRow:is(:hover,:focus-within) .binOnly{display:flex}
+.userItems .entryTop,.soundItems .entryTop{padding:7px;gap:4px}
+.shelfEmpty{min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px 5px;gap:9px;color:var(--n18);line-height:1.65}
+.shelfEmpty>b{color:var(--n22);font-weight:600;font-size:13px}
+.shelfPlayer{padding:4px 6px;gap:6px;border-top:1px solid var(--n9)}
+.shelfPlayer .btn.icon,.shelfForm .btn.icon{width:26px;height:26px}
+.shelfPlayer input[type=range]{flex:1;min-width:0}
+.shelfPlayer output{color:var(--n20);font:11px var(--digits)}
+.shelfRule{display:block;height:1px;margin:5px 0;background:var(--n15)}
+.shelfWave{color:var(--n17);width:100%;height:16px}
+.shelfPlay{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--n22);background:var(--n8)}
+.shelfAsset:enabled:hover .shelfPlay{color:var(--n2);background:var(--n22)}
+.shelfForm{border-top:1px solid var(--n9);padding:9px;display:grid;gap:8px}
+.shelfForm label{display:flex;align-items:center;gap:7px;color:var(--n19)}
+.shelfForm input{flex:1;min-width:0;height:28px;background:var(--n1);color:var(--n21);border:1px solid var(--sEdge);border-radius:4px;padding:0 8px}
+.shelfForm p{margin:0;font-size:12px;line-height:1.6}
+.shelfForm .btn{padding-inline:6px;font-size:12px;height:28px}
+.shelfFoot{font-size:12px;color:var(--n17);line-height:1.7;margin:18px 0 0;border-top:1px solid var(--n9);padding-block:11px 3px;overflow-wrap:anywhere;user-select:text}
+dialog.modal.mediaShelf{width:min(880px,calc(100vw - 26px));min-width:0;max-width:none;max-height:94vh}
+dialog.modal.mediaShelf .modalBody{padding:0;height:min(650px,80vh);gap:2px}
+.mediaShelf .shelfTabs{padding:10px 14px;width:min(440px,100%)}
+.mediaShelf .shelfPane{--sGap:14px}
+.mediaShelf .artItems{grid-template-columns:repeat(auto-fill,minmax(min(100%,156px),1fr))}
+.mediaShelf .shelfItems:not(.artItems){grid-template-columns:repeat(auto-fill,minmax(min(100%,352px),1fr))}
+.mediaShelf .shelfItems .shelfThumb:not(:has(.shelfArt)){width:80px;height:58px}
+.mediaShelf .shelfEmpty{min-height:300px}
+@container mediaPane (min-width:520px){
+  .shelfTools{flex-direction:row;justify-content:space-between;padding-bottom:14px;gap:15px}
+  .shelfGroups{width:150px}
+  .shelfTools .shelfSearch.search{width:clamp(200px,42%,460px)}
+}
+@container mediaPane (max-width:295px){
+  .shelfTabs{padding-inline:6px}
+  .shelfTabs button{font-size:11.5px;padding:0 3px}
+  .shelfPane{--sGap:7px}
+  .shelfBar{gap:4px}
+  .shelfBar .btn.shelfImport{padding-inline:7px}
+  .shelfItems:not(.artItems) .entryTop{flex-wrap:wrap;gap:3px}
+  .shelfItems:not(.artItems) .shelfAsset{flex:0 0 calc(100% - 31px)}
+  .shelfItems:not(.artItems) .shelfOps{width:100%;padding-left:31px;gap:4px}
+  .shelfItems:not(.artItems) .shelfOps .shelfStar{margin-right:auto}
+  .shelfItems:not(.artItems) .shelfOps .entryAdd{position:absolute;top:15px;right:6px}
+  .artItems{grid-template-columns:1fr 1fr;gap:6px}
+  .artItems .entryName{padding-left:6px}
+}
+@container mediaPane (max-width:219px){
+  .shelfTabs button{font-size:11px;padding:0 2px}
+  .shelfTabs{padding-inline:2px}
+  .shelfBar .shelfImport svg,.artItems .shelfOps .entryAdd{display:none}
+  .artItems .entryName{padding-right:4px}
+  .shelfForm>div{flex-wrap:wrap}
+  .shelfForm .btn{padding-inline:3px;gap:2px}
+}

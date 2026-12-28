@@ -1,0 +1,19 @@
+.pGallery{display:grid;gap:7px;margin:0 0 3px}
+.ptKinds,.ptTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.ptKinds{background:var(--n3);box-shadow:inset 0 0 0 1px var(--n8);padding:3px;gap:1px;border-radius:7px}
+.ptKinds button{height:24px;font-weight:500;font-size:12px;color:var(--n18);border-radius:5px;justify-content:center}
+.ptKinds button[aria-pressed=true]{background:var(--n10);color:var(--n23)}
+.ptKinds button:hover{color:var(--n23)}
+.ptTiles button{min-width:0;display:grid;grid-template-rows:auto 22px;text-align:center;background:var(--n5);overflow:hidden;border:1px solid var(--n8);border-radius:6px;font-size:11.5px;color:var(--n19)}
+.ptTiles button.ptPick,.ptTiles button:hover{color:var(--n23);border-color:var(--n16);background:var(--n8)}
+.ptTiles button.ptPick{border-color:var(--n22)}
+.ptTiles button:focus-visible,.ptKinds button:focus-visible{outline:2px solid var(--c-accent);outline-offset:1px}
+.ptTiles canvas{background:#0b0b0e;width:100%;display:block}
+.ptTiles span{align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.ptSeed,.ptCue{display:flex;align-items:center;gap:4px}
+.ptSeed .field{flex:1;min-width:0}
+.ptCue{justify-content:space-between;color:var(--n18);font-size:12px}
+.ptCue .btn{gap:2px}
+.ptCue,.ptNotice{padding:3px 6px;background:var(--n6);border-radius:5px}
+@media(prefers-reduced-motion:no-preference){.ptKinds button,.ptTiles button{transition:color .14s,background .14s,border-color .14s}}
+

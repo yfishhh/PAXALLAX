@@ -1,0 +1,95 @@
+/* Layer links, timeline selection and the graph editor */
+:root{
+  --gx:var(--n17);--gy:var(--n20);--gz:var(--n18);--arm:var(--n20);--chart:var(--n4);
+  --ink:var(--n2);--grid:color-mix(in srgb, var(--n23) 5%, transparent);--zero:var(--n15);--selection:color-mix(in srgb,var(--accent) 18%,transparent)
+}
+.timeline{--labelW:clamp(276px,var(--left),380px)}
+.tlScroll{overscroll-behavior:contain}
+.trackBlock{position:relative}
+.pickWhip,.whipSpacer{flex:none;width:34px}
+.pickWhip{height:23px;color:var(--sub);gap:1px;border-radius:5px;cursor:crosshair}
+.pickWhip.linked,.pickWhip:hover,.pickWhip.pulling{color:var(--accent);background:var(--selection)}
+.pickWhip small{width:auto;margin:0}
+.pickWire{position:fixed;inset:0;width:100%;height:100%;z-index:350;pointer-events:none;color:var(--linkColor)}
+.pickWire.bad{color:var(--danger)}
+.pickWire path{stroke:currentColor;stroke-width:1.9}
+.pickWire circle{fill:currentColor}
+.trackBlock.parentTarget,.trackBlock.invalidTarget{--target:var(--linkColor)}
+.trackBlock.invalidTarget{--target:var(--danger)}
+.trackBlock:is(.parentTarget,.invalidTarget)>.trackRow:first-child>.trackLabel{box-shadow:inset 0 0 0 1.5px var(--target);background:color-mix(in srgb,var(--target) 16%,var(--panel))}
+.trackBlock:is(.parentTarget,.invalidTarget)>.trackRow:first-child>.tlLane{box-shadow:inset 0 0 0 1px var(--target)}
+.keyLane,.curvePlot{cursor:crosshair}
+.keyPoint{z-index:1}
+.keyPoint i{width:9px;height:9px;border-radius:1px;box-shadow:0 0 0 1px var(--chart)}
+.keyPoint.chosen i,.keyPoint.chosen:hover i{outline:0;background:var(--head)}
+.keyPoint.hold i{transform:none}
+.keyPoint.ease i{width:11px;height:11px;transform:none;clip-path:polygon(0 0,100% 0,66% 50%,100% 100%,0 100%,34% 50%)}
+.keyPoint:hover i{filter:brightness(1.25)}
+.keyLabel{padding-left:36px}
+.keyProperty{display:block;text-align:left}
+.keyProperty:hover,.keyReadout:hover,.selectionCount:hover{color:var(--accent)}
+.keyReadout{font:11px var(--digits);color:var(--sub);white-space:pre;display:block;overflow:hidden;text-overflow:ellipsis;max-width:56%}
+.keyLabel .keyVector{display:flex;align-items:center;gap:2px;min-width:0;flex:0 0 auto}
+.keyLabel .keyVector .num{max-width:48px;min-width:0;height:20px;padding:0 3px;font-size:10.5px;gap:2px}
+.keyLabel .keyVector .num i{font-size:10px}
+.keyLabel .keyVector .num b{overflow:hidden;text-overflow:ellipsis}
+.selectionCount{color:var(--head);font-size:11px}
+.keyMarquee{position:fixed;z-index:301;pointer-events:none;background:var(--selection);border:1px solid var(--accent);border-radius:1px}
+.keyMenu.menu{position:fixed;z-index:305;min-width:190px;transition:none;opacity:1;transform:none;max-height:calc(100vh - 12px);overflow:auto;overscroll-behavior:contain}
+.keyMenuTitle{display:flex;justify-content:space-between;align-items:center;padding:6px 10px 8px;color:var(--sub)}
+.keyMenuTitle small{font-size:11px}
+.keyMenu button[aria-checked=true]{color:var(--accent)}
+.keyMenu span+svg,.keyMenu kbd{margin-left:auto}
+.graphSwitch{display:flex;gap:3px;align-items:center;justify-content:center;width:100%}
+.graphSwitch .btn{height:25px;font-size:12px;flex:1}
+.graphEmpty{display:flex;align-items:center;justify-content:center;gap:14px;color:var(--sub);position:sticky;left:0;width:min(100%,90vw)}
+.graphRow{border:0;position:relative}
+.graphControls{padding:0;gap:0;align-items:stretch}
+.graphBody{padding:9px 12px;display:flex;flex-direction:column;gap:7px;align-items:stretch;flex:1;min-width:0;overflow-y:auto;overscroll-behavior:contain}
+.graphLayer{line-height:16px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.graphLayer span{display:inline-block;width:6px;height:10px;border-radius:2px;margin-right:7px}
+.graphBody .drop{flex:none;height:26px}
+.axisTabs,.graphNav,.graphParam{display:flex;align-items:center;gap:4px;flex:none}
+.axisTabs button{height:23px;flex:1;color:var(--axis,var(--sub));border-radius:5px;background:var(--low);font:500 12px var(--ui)}
+.axisTabs button:not(.axisSolo){font-weight:600}
+.axisTabs.modes button{font-weight:400;color:var(--mid)}
+.axisTabs button:hover{background:var(--high)}
+.axisTabs button[aria-pressed=true]{color:var(--axis,var(--accent));background:color-mix(in srgb,var(--axis,var(--accent)) 15%,var(--inset));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--axis,var(--accent)) 56%,transparent)}
+.graphNav{justify-content:space-between;line-height:20px}
+.graphNav button:not(.icon){font:14px var(--digits);color:var(--plotColor)}
+.graphParam{justify-content:space-between;font-size:11px;color:var(--sub)}
+.graphParam .num{flex:0 1 108px}
+.graphHint{color:var(--sub);font-size:11px;line-height:1.5}
+.yScale{position:relative;width:54px;background:var(--low);color:var(--sub);font:11px var(--digits)}
+.yScale span{position:absolute;transform:translateY(-50%);right:6px}
+.yScale small{position:absolute;top:1px;left:3px;width:auto;font-size:10px;color:var(--plotColor)}
+.graphLane{flex:1;position:relative;background:var(--chart);overflow:hidden}
+.curvePlot{position:absolute;overflow:hidden;touch-action:none}
+.gridX,.gridY,.gridZero,.curvePath,.armLine{pointer-events:none}
+.gridX,.gridY{stroke:var(--grid);stroke-width:1}
+.gridZero{stroke:var(--zero);stroke-width:1}
+.curvePath{stroke-width:2.15;stroke-linejoin:round}
+.mutedCurve{stroke-width:1.25;opacity:.58}
+.graphKey{cursor:move}
+.graphKey rect{fill:var(--dot);stroke:var(--ink);stroke-width:1.25}
+.graphKey.chosen rect{stroke:var(--text);stroke-width:1.6}
+.graphKey.mutedDot rect{opacity:.8;stroke-width:1}
+.graphKey:hover rect,.armKnob:hover .armTip{fill:var(--text)}
+.armLine{stroke:var(--arm);stroke-width:1.2}
+.armKnob{cursor:grab}
+.armTip{fill:var(--arm);stroke:var(--ink);stroke-width:1.3}
+.hoverRead line{stroke:var(--sub);stroke-dasharray:3 4;stroke-width:1}
+.hoverRead rect{fill:var(--high);stroke:var(--border);stroke-width:1}
+.hoverRead text{fill:var(--text);font:12px var(--digits)}
+@media(max-height:790px){.graphBody{padding:6px 8px;gap:4px}.graphLayer{display:none}}
+@media(max-width:1150px){.timeline{--labelW:252px}.keyLabel{padding-left:20px}.pickWhip,.whipSpacer{width:30px}}
+
+
+.twoSides{display:flex;gap:2px;align-items:center;flex:none;padding:2px;background:var(--low);border-radius:5px}
+.twoSides button{height:20px;width:25px;font-size:11px;color:var(--sub);border-radius:4px}
+.twoSides button[aria-pressed=true]{color:var(--accent);background:var(--tint)}
+.graphParam>.num{min-width:0;flex:0 1 109px}
+.graphBody{scrollbar-width:thin}
+.graphHint{margin:0}
+@media(max-height:795px){.graphBody{gap:5px}.graphHint{display:none}}
+

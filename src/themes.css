@@ -1,0 +1,46 @@
+/* PAXALLAX3.0 · theme primitives.
+   Every interface colour resolves through these tokens: one 24-step neutral ramp
+   (n0 = deepest recess … n23 = strongest foreground), signature optical accents
+   and shadows. Components never hard-code a colour. */
+:root,
+:root[data-theme="graphite"]{
+  color-scheme:dark;
+  --n0:#020202;--n1:#080808;--n2:#101010;--n3:#141414;--n4:#181818;--n5:#1c1c1c;
+  --n6:#212121;--n7:#272727;--n8:#2d2d2d;--n9:#343434;--n10:#404040;--n11:#4c4c4c;
+  --n12:#585858;--n13:#656565;--n14:#808080;--n15:#919191;--n16:#9c9c9c;--n17:#ababab;
+  --n18:#b7b7b7;--n19:#c2c2c2;--n20:#d2d2d2;--n21:#e2e2e2;--n22:#efefef;--n23:#fafafa;
+  --c-accent:#f5f5f5;--c-accentHover:#d4d4d4;--c-accentInk:#090909;--c-accentText:#f7f7f7;
+  --c-danger:#ef5e58;--c-dangerText:#ff9993;--c-link:#e0e0e0;
+  --shadowSoft:rgba(0,0,0,.34);--shadowMid:rgba(0,0,0,.56);--shadowStrong:rgba(0,0,0,.82);
+  --scrim:rgba(5,5,5,.68);
+  --radius:8px;--controlR:5px;--tileBg:var(--n1);
+  --display:"Segoe UI Variable Display","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  --oo-silver-1:#fff;--oo-silver-2:#ededed;--oo-silver-3:#aaa;--oo-cta-ink:#090909;
+  --oo-signal-glow:transparent;
+}
+:root[data-theme="cloud"]{
+  color-scheme:light;
+  --n0:#e2e0da;--n1:#eceae4;--n2:#f2f0eb;--n3:#f7f6f2;--n4:#fbfaf7;--n5:#ffffff;
+  --n6:#ffffff;--n7:#f6f5f1;--n8:#eceae4;--n9:#e3e0d9;--n10:#d8d5cd;--n11:#ccc9c0;
+  --n12:#bebbb2;--n13:#aeaba1;--n14:#9c998f;--n15:#8a877d;--n16:#77746b;--n17:#646159;
+  --n18:#525049;--n19:#413f39;--n20:#31302b;--n21:#23221f;--n22:#171614;--n23:#0d0c0b;
+  --c-accent:#d93818;--c-accentHover:#c42f12;--c-accentInk:#ffffff;--c-accentText:#c42f12;
+  --c-danger:#cf3333;--c-dangerText:#b82626;--c-link:#1c63c9;
+  --shadowSoft:rgba(20,18,14,.06);--shadowMid:rgba(20,18,14,.13);--shadowStrong:rgba(20,18,14,.24);
+  --scrim:rgba(16,15,12,.44);
+  --radius:5px;--controlR:4px;--tileBg:#171614;
+  --display:"Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+}
+:root[data-theme="night"]{
+  color-scheme:dark;
+  --n0:#07080c;--n1:#0b0c12;--n2:#101219;--n3:#141720;--n4:#191d28;--n5:#1f2431;
+  --n6:#252b3a;--n7:#2c3344;--n8:#343c4f;--n9:#3d465b;--n10:#475168;--n11:#525d76;
+  --n12:#5f6b85;--n13:#6e7b96;--n14:#7f8ca7;--n15:#919eb8;--n16:#a4b0c7;--n17:#b6c1d5;
+  --n18:#c7d0e0;--n19:#d6dde9;--n20:#e3e8f1;--n21:#edf0f6;--n22:#f5f7fa;--n23:#ffffff;
+  --c-accent:#e5a229;--c-accentHover:#f2b441;--c-accentInk:#171104;--c-accentText:#f4be59;
+  --c-danger:#f26161;--c-dangerText:#ff9494;--c-link:#7cc4ff;
+  --shadowSoft:rgba(0,0,0,.34);--shadowMid:rgba(0,0,0,.54);--shadowStrong:rgba(0,0,0,.78);
+  --scrim:rgba(4,6,10,.7);
+  --radius:5px;--controlR:4px;--tileBg:var(--n1);
+  --display:"Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+}

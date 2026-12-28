@@ -1,0 +1,40 @@
+# Third-party software · 第三方组件
+
+The [PAXALLAX license](LICENSE) covers the project's original material. Each dependency retains its own terms. The source tree contains no personal projects, session data, third-party movie or audio files, FFmpeg binaries or model weights.
+
+[软件许可](LICENSE.zh-CN.md)适用于项目原创内容。依赖保留各自授权。源码仓库没有个人工程、会话记录、第三方音视频、FFmpeg 可执行文件或模型权重。
+
+## Files in the repository · 仓库内的文件
+
+- [ufbx](https://github.com/ufbx/ufbx) v0.25.0, revision `29903ab594e6c569e41ec1bf683aff23a5356116`. The FBX reader in `tools/ufbx` and its contribution to `src/fbx.wasm` use the MIT option in the [upstream license](tools/ufbx/LICENSE). The C bridge and source build are in `tools/fbx-bridge.c` and `tools/build-fbx.ps1`.
+- The small GLB and FBX fixtures are exports of the mesh, skeleton and animation defined by [the fixture generator](tests/rig-fixture.py). The absolute source filename was removed from the FBX metadata. The effect cards in `src/fx3/library.pxt` are generated from a procedural chart by [the card generator](tools/library-cards.mjs).
+
+## Build dependencies · 构建依赖
+
+The lockfile pins the dependency tree. The desktop build copies runtime notices to its `licenses` directory. Check that directory and any additional components before sharing builds.
+
+构建依赖版本以锁文件为准。构建时会将运行时许可复制到程序的 `licenses` 目录。重新分发前请核对该目录及你加入的其他组件。
+
+| Component | Version | License or notice |
+| --- | --- | --- |
+| React, React DOM, Scheduler | 19.3.1, 19.3.1, 0.28.0 | MIT |
+| Lucide React | 0.561.0 | ISC and included icon notices |
+| Planck | 1.5.1 | MIT |
+| MP4Box.js | 2.6.0 | BSD-3-Clause |
+| esbuild | 0.27.7 | MIT |
+| resvg-js | 2.6.2 | MPL-2.0 |
+| Playwright Core | 1.66.1 | Apache-2.0 |
+| Microsoft Edge WebView2 SDK | 1.0.4402.50 | Microsoft license and notices in the NuGet package |
+
+## Optional components · 可选组件
+
+The default source build omits the components below. Build scripts verify pinned assets and copy upstream notices for the corresponding optional features. You are responsible for the terms applying to any binaries and models you add or redistribute.
+
+以下内容不包含在默认源码构建中。可选功能脚本对指定组件校验摘要并复制上游声明。自行加入或分发二进制文件及模型时，需遵守其适用条款。
+
+- [Whisper](https://github.com/openai/whisper) and [whisper.cpp](https://github.com/ggml-org/whisper.cpp) for offline captions. See `tools/voice.ps1`.
+- [SlimSAM](https://github.com/czg1225/SlimSAM) and [ONNX Runtime](https://github.com/microsoft/onnxruntime) for interactive masks. See `tools/matte.ps1`.
+- [Practical-RIFE](https://github.com/hzwer/Practical-RIFE) for motion fields, [MIT notice](tools/motion/Practical-RIFE.txt). The conversion tool reads the published model data. It does not execute upstream model code.
+- [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) for relative depth, [Apache-2.0](tools/depth/Apache-2.0.txt).
+- Microsoft ONNX Runtime DirectML 1.24.4 and Microsoft.AI.DirectML 1.15.4 for optional Windows acceleration. The installation script copies the corresponding license and third-party notices.
+- [FFmpeg and FFprobe](https://ffmpeg.org/legal.html) are invoked as separate command-line tools. Licenses and redistribution requirements depend on the build you supply. If you distribute them, provide the appropriate license, build information and corresponding source as required for that build.

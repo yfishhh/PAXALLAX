@@ -1,0 +1,51 @@
+.viewportGrid .paneHud .btn{width:23px;height:23px;justify-content:center;border:1px solid var(--rule);border-radius:4px;background:#151515e8;color:#c9c9c9}
+.viewportGrid .paneHud .btn:hover,.viewportGrid .paneHud .btn:focus-visible{color:white;background:#383838}
+.viewportGrid .paneHud .drop{max-width:104px}
+.viewportGrid .paneHud{top:8px;left:8px}
+.viewportGrid.zoomedPane .viewPane:not(.activePane){display:none}
+.viewportGrid.zoomedPane .viewPane.activePane{grid-row:1 / -1;grid-column:1 / -1}
+.paneDivider,.paneJoint{position:absolute;z-index:35;touch-action:none;outline:none}
+.paneDivider.col{width:10px;top:0;bottom:0;transform:translateX(-50%);cursor:col-resize}
+.paneDivider.rowBar{height:10px;left:0;right:0;transform:translateY(-50%);cursor:row-resize}
+.paneDivider:after{content:"";position:absolute;inset:4px;background:transparent;transition:background .12s}
+.paneDivider:is(:hover,:focus-visible,:active):after{background:var(--text)}
+.paneJoint{width:16px;height:16px;border:1px solid var(--line);border-radius:4px;background:#171717;transform:translate(-50%,-50%);cursor:move}
+.paneJoint:after{position:absolute;content:"";inset:4px;border-radius:2px;background:#969696}
+.paneJoint:is(:hover,:active):after{background:white}
+.inspectionView{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;cursor:grab;container-type:size;background:radial-gradient(ellipse at 50% 40%,#222 0%,#121212 74%,#0c0c0c)}
+.inspectionView:active{cursor:grabbing}
+.inspectionView .observerTools{top:auto;bottom:9px;right:9px;background:#101010e8;border-color:#ffffff20;gap:1px;display:flex;align-items:center}
+.inspectionView .observerTools button{width:25px;height:23px}
+.inspectionView .observerTools .observerLens{height:23px;border:0;background:transparent;max-width:72px}
+.inspectionView .observerTools .observerLens select{font:11px var(--digits);padding:0 15px 0 5px}
+.inspectionView .customViewTip{background:transparent!important;border:0;color:#aaa;left:9px;bottom:12px}
+.observerCompass{position:absolute;top:8px;right:8px;width:65px;height:65px;z-index:11;overflow:visible}
+.observerCompass g{outline:none;cursor:pointer}
+.observerCompass g:is(:hover,:focus-visible) .axisSpot{stroke:white;stroke-width:2px}
+.overview .wireSolid{position:absolute;right:9px;bottom:8px;z-index:12;background:#161616e8;border:1px solid var(--rule);font-size:11px;min-height:24px;padding:0 8px}
+.viewportGrid .overview>span{display:none}
+@container (max-width:520px){.inspectionView .customViewTip{display:none}}
+@container (max-width:310px){.inspectionView .observerCompass{width:50px;height:50px}.observerTools .observerLens{display:none}}
+@container (max-width:200px) or (max-height:155px){.inspectionView .observerCompass{display:none}.inspectionView .observerTools button{width:21px;height:21px}}
+
+.vpAnchor{flex:none;display:flex}
+.vpMenu{position:fixed;z-index:1500;width:312px;max-height:calc(100dvh - 112px);overflow:auto;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 26px #0008;padding:12px;font-size:12px}
+.vpMenu header,.vpSave,.vpSaved>div,.vpSaved button{display:flex;align-items:center;gap:8px}
+.vpMenu header strong{font-weight:600;font-size:13px;flex:1}
+.vpMenu header span{color:var(--sub);font:11px var(--digits)}
+.vpModes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:10px 0}
+.vpModes button{display:grid;justify-items:center;gap:7px;font-size:11px;background:var(--inset);color:var(--mid);padding:8px 2px;border-radius:5px;transition:background-color .14s,color .14s}
+.vpModes button:hover,.vpSaved button:hover{background:var(--high);color:var(--text)}
+.vpModes button:hover svg{transform:translateY(-1px)}
+.vpModes button:active svg{transform:translateY(0)}
+.vpSymbol{display:block;transition:transform .14s;flex-shrink:0;color:inherit}
+.vpSave input{flex:1;min-width:0;border-radius:5px;background:var(--inset);color:var(--text);padding:0 9px;height:29px;border:1px solid var(--line)}
+.vpSaved{max-height:156px;overflow:auto;margin-top:8px}
+.vpSaved button:first-child{min-width:0;padding:7px 6px;flex:1;text-align:left;color:var(--mid);border-radius:4px}
+.vpSaved span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.vpMenu footer{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.vpMenu footer .btn{width:100%}
+.vpMenu p{font-size:11px;line-height:1.6;margin:6px 1px 0;color:var(--sub)}
+.paneHud .vpNum{flex:none;display:grid;place-content:center;color:var(--sub);height:22px;width:22px;font:600 11px var(--digits);border-radius:4px;background:var(--panel)}
+.activePane .paneHud .vpNum{background:var(--text);color:var(--bg)}
+@media(prefers-reduced-motion:reduce){.vpModes button,.vpSymbol{transition:none}.vpModes button:hover svg{transform:none}}

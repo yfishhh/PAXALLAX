@@ -1,0 +1,56 @@
+/* Hallmark v2.0.0 | shape: app screen | theme: custom monochrome | scope: app | screen: effects directory */
+/* Critique: controls stay in reach when the timeline grows. A still keeps the comparison stable. */
+:root{--fxTag:#0c0c0dda;--fxWhite:#fff;--fxPaper:var(--n22);--fxPanel:var(--n5)}
+.libraryInner:has(.fxBrowse) .resourceHeading{display:none}
+.appShell:not(.atHome) .libraryInner:has(.fxBrowse) .libraryTools{padding:10px 10px 6px}
+.fxBrowse{display:flex;flex-direction:column;gap:6px;min-width:0;padding:0 10px 8px;container-type:inline-size}
+.fxSearchRow,.fxSubRow,.fxFlip{display:flex;align-items:center;gap:3px;min-width:0}
+.fxBrowse .search{flex:1 1 0;min-width:0;height:28px;gap:5px;background:var(--oo-glass-deep);padding:0 6px}
+.fxBrowse .search input{min-width:0;font-size:12px}
+.fxBrowse .search svg{flex-shrink:0}
+.fxBrowse .search .btn{width:16px;height:23px}
+.fxBrowse button,.fxFlip select,.fxStar{display:grid;place-items:center;border:0;border-radius:5px;background:transparent;color:var(--sub);height:26px;min-width:25px;padding:0 3px;font-size:12px;transition:color 130ms ease,background-color 130ms ease,transform 150ms ease}
+.fxBrowse button:hover:not(:disabled),.fxFlip select:hover{color:var(--text);background:var(--oo-hover)}
+.fxBrowse button[aria-pressed=true],.fxBrowse button[aria-pressed=true]:hover{background:var(--fxPaper);color:var(--n1);box-shadow:none;font-weight:600}
+.fxBrowse .categories{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;gap:2px;background:transparent;border:0;padding:0}
+.fxBrowse .categories button{font-size:12px;height:25px;min-width:0;white-space:nowrap;padding:0;margin:0}
+.fxSubRow{gap:4px;justify-content:space-between}
+.fxSubRow .drop{height:26px;flex:1 1 auto;width:0;min-width:0}
+.fxSubRow .drop select{font-size:12px;padding-left:6px}
+.fxSubRow small{font-size:11.5px;color:var(--sub);margin:0 4px}
+.fxFlip{gap:0;flex-shrink:0}
+.fxFlip select{appearance:none;cursor:pointer;width:43px;font-variant-numeric:tabular-nums;text-align:center}
+.fxFlip option{background:var(--panel);color:var(--text)}
+.fxBrowse button:disabled{opacity:.37}
+.fxPane{flex:1 1 0;min-height:60px;scrollbar-gutter:stable;scroll-behavior:auto}
+.appShell:not(.atHome) .libraryScroll.fxPane{padding:0 3px 8px 10px}
+.libraryScroll.fxPane .gallery{gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(96px,calc(33.333% - 6px))),1fr))}
+.fxPane .tileWrap{position:relative;isolation:isolate}
+.fxPane .fxProof .tile{height:100%;border-radius:6px;overflow:hidden}
+.fxPane .tile canvas{aspect-ratio:16/9;border-radius:0}
+.fxPane .fxProof .tile span{flex:auto;color:var(--text);font-size:11.5px;padding:5px 6px;gap:2px;text-align:left;line-height:1.35}
+.fxPane .fxProof .tile b{font-weight:500;min-width:0;text-wrap:pretty}
+.fxPane .fxProof .tile span svg{flex:none}
+.fxVideoTag,.fxStar{position:absolute;top:4px;background:var(--fxTag);color:var(--fxWhite);border-radius:4px}
+.fxVideoTag{left:4px;padding:2px 4px;font-size:10.5px}
+.fxProof .fxStar{right:4px;min-width:24px;width:24px;height:24px;opacity:0;transition:opacity 120ms ease,transform 150ms ease}
+.fxProof:is(:hover,:focus-within) .fxStar,.fxProof .fxStar[aria-pressed=true]{opacity:1}
+.fxStar:active,.fxBrowse button:enabled:active{transform:scale(.93)}
+.fxZero{grid-column:1/-1;color:var(--sub);font-size:12px;text-align:center;line-height:1.65;padding:15px}
+.fxBrowse :is(button,select,input):focus-visible,.fxPane button:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
+@container(max-width:202px){
+ .fxBrowse .categories button{font-size:11.5px}
+ .fxBrowse .search{padding:0 4px}
+ .fxBrowse .search>svg{display:none}
+ .fxBrowse .fxFlip button{min-width:19px}
+ .fxBrowse .fxFlip select{width:36px;font-size:11px}
+}
+@media(max-height:800px){
+ .fxBrowse{gap:3px;padding-bottom:5px}
+ .libraryInner:has(.fxBrowse) .libraryHint{display:none}
+ .fxBrowse .categories button{height:23px}
+ .appShell:not(.atHome) .libraryInner:has(.fxBrowse) .libraryTools{padding:5px 10px}
+}
+@media(hover:none){.fxProof .fxStar{opacity:1}}
+@media(prefers-reduced-motion:reduce){.fxProof .fxStar,.fxBrowse button,.fxFlip select{transition:none;transform:none}}
+

@@ -1,0 +1,176 @@
+PAXALLAX 3.0  /  Windows x64
+Quick start
+
+Choose a language
+  On Home, click 偏好设置 (Preferences). The first tab is 外观与工作区
+  (Appearance & workspace). Under 界面语言 (Interface language), select
+  English or 中文. In the editor, Ctrl + , opens the same panel.
+
+  The change takes effect immediately and stays on this computer. You can
+  switch in the middle of a project. Your text, captions, layer names and
+  rendered frames stay intact. Windows file pickers and some system error
+  messages use the Windows display language.
+
+Edit curves across layers
+  Ctrl-click or Shift-click layers and press U to expand them together.
+  Drag a marquee across adjacent keys and press F3.
+  Scrubbing, stepping and playback keep multiple keys selected. Click
+  empty space in a track to clear the selection.
+  With Link curves enabled, drag a value or speed handle to edit the
+  selected segments together. Click the chain to adjust just one.
+  Ctrl+Alt+C copies the easing. Select target keys and press Ctrl+Alt+V.
+  Times and endpoint values stay unchanged. Tracks map in layer order
+  and segments in time order. Extra targets repeat the copied pattern.
+  Ctrl+Z undoes the entire edit.
+  Right-click your keys, choose Save curve preset, name it and press Enter.
+  Shift+F3 opens Custom curves. Drag handles or enter coordinates, preview
+  the motion, then click Apply. Double-click a preset to apply it directly.
+  Saved curves stay available across projects on this computer.
+
+Fracture a model
+  In Modeling, select an object and press D. Choose Global or press P and
+  click the surface. Drag the ring to resize the impact. Press I to toggle
+  a progress key. You can also set a duration and click Shatter or Reassemble.
+  Animate the XYZ impact point as one track. Radius, travel, rotation and
+  gravity can have their own keys. Choose a piece count and seed before
+  animating. Dense meshes and complex contours may split into surface
+  patches with open edges. Export video or a static GLB of the current pose.
+  Turn off fracture before exporting a skeletal animation as GLB.
+  Press Q to return. Use / to switch between single and full scene views.
+  In the full scene, G/R/S move, rotate and scale. F frames the object.
+  Shift+F isolates it in the modeling view. I keys the transform.
+  F1 shows help. Shift+F1 lets you reassign modeling shortcuts.
+
+Color passes
+  Ctrl+K opens Composition Settings. New compositions use High precision.
+  Compatible consecutive pixel effects run together on the GPU with less
+  rounding. Existing projects without a precision setting keep Legacy
+  rounding. Changing it may shift colors in both preview and export.
+
+Set up a shot
+  1. Extract the entire ZIP. Keep PAXALLAX3.0.exe beside its folders and DLLs.
+     Run the EXE. Start a new project and choose a size, frame rate and length.
+  2. Import a clip under Media and add it to the timeline. Right-click its
+     layer and choose Fit to frame if you want the whole image in view.
+  3. Press Shift + A to open the component list. Add a text layer or camera.
+     Right-click the toolbar to choose up to eight shortcuts. Press Ctrl + S
+     to save. Keep imported source files available when you reopen the project.
+
+Create a depth map
+  1. Select an image or video layer. Click Depth on the left or choose
+     Depth Map from the layer menu. Start with Balanced. Automatic analysis
+     runs locally, tries the GPU first and can fall back to the CPU.
+     White is near and black is far. Depth is relative to each shot.
+  2. For video, check Analyze frame first. Set the start and end frames
+     and click Analysis range. Use a frame step of 1 for fast motion.
+     Stop and keep retains completed frames. Fill missing frames only
+     lets you resume later. Review cuts and occlusions individually.
+  3. Refine the range and curve or pick black and white references.
+     In Brush, Alt-click samples depth. The [ and ] keys resize the brush.
+     Choose This frame or Whole layer. Show source is a painting guide.
+     Press G for Flood fill. Alt-click to sample depth, then click a wall
+     or another flat area. Set Color tolerance and Inner feather before
+     filling. Press B to paint or E to restore the original depth.
+  4. Open Effects, select Depth of field and click Pick focus. Click your
+     subject, then the diamond by Focus depth. Move to a later frame and
+     pick another point to animate a focus pull. You can also apply Fog,
+     Depth matte or Parallax.
+  5. Apply to layer keeps all edits available in Properties. New depth
+     layer makes a separate muted grayscale layer. Export 16-bit PNG
+     writes the current depth field without preview overlays.
+  Use Ctrl + S to keep the result. Still maps use 16-bit samples, multi-frame
+  analysis uses 12 bits. The project limit is 192 MiB. Work in shorter
+  ranges or increase the frame step for long clips.
+
+Smooth out slow motion
+  1. Select the video and search Effects for Slow motion. Set Slow-motion speed to 50%
+     for half speed, or 12.5% for one eighth. Check a quick turn or a hand
+     passing in front of a face before applying settings to the whole shot.
+  2. Start at Detail 2 (Balanced). For crossings and fast movement, try
+     Detail 3 (People & occlusion). Keep Subject protection at 100% and Jelly
+     low for natural movement. Levels 2 and 3 can use the local motion model.
+     Cold starts and CPU fallback can take longer.
+  3. If a frame still doubles an edge, pause on it. Select Previous or Next
+     to use an original source frame for that sample. Select Auto to undo
+     that choice. Check hard cuts and newly exposed backgrounds one frame
+     at a time.
+  4. For blur inside the video, use the Pixel motion blur effect. Shift + B toggles
+     blur from layer animation. The two controls are independent.
+
+Play at full resolution
+  Direct is the Windows default in the single composition camera view.
+  Press Space to play or pause. Switch modes under Preview detail below
+  the picture, or open PAXALLAX → Preview cache → Playback mode.
+  The editor remembers your choice.
+
+  Direct follows the soundtrack. Silent playback shows frames in order
+  and can slow down. Click the size or fps readout and turn on Keep speed
+  when silent to keep time even without sound. When keeping time, the
+  editor can skip late preview frames. Project fps and exports are unchanged.
+
+  Direct uses the composition dimensions at any window size. The Cache
+  options Full, 1/2 and 1/4 use the preview area as their reference size.
+  Direct does not render future composition frames in the background.
+  Video decoding, slow motion and motion blur can use reference pictures
+  required by the current frame. Audio uses a short device buffer.
+
+  The transport shows the size when paused and recent fps during playback.
+  Pause and use the arrow keys to inspect individual frames. Press 0 to
+  cache a selected work area. Review and comparison prepare their own ranges.
+
+Build a continuous preview
+  For optional read-ahead, open PAXALLAX → Preview cache → Playback mode.
+  Choose Smooth or Real time. For effects-heavy footage, use Smooth with
+  Smooth start. The editor can wait for a reserve of finished
+  frames before playing. Slow motion may temporarily buffer up to 8 seconds
+  of footage unless you set read-ahead to 1 second. A cold start or a busy
+  GPU can take longer. Play now starts with the available frames and waits
+  again if playback catches up with rendering. Real time
+  follows the play clock and can skip frames when the computer falls behind.
+  With Smooth playback and no active soundtrack, the next picture follows
+  the last visible frame after a long display interruption. When audio is
+  playing, its clock stays in charge.
+
+  Use B and N to set a short work area. Press 0 to pre-render. Press 0 again
+  to stop adding work. A solid blue line marks frames ready at the current
+  preview detail. A dashed gray line indicates a local copy that needs to be
+  restored. A draft has diagonal stripes. Click Ready ahead to find a gap.
+
+  If the shot is longer than the available cache, narrow the work area or
+  raise Cache limit if you have memory to spare. Changing Preview detail
+  affects the preview only. Export renders from the project at the chosen
+  output settings.
+
+GPU acceleration
+  Preview uses WebGL 2 automatically. Open PAXALLAX, Preview cache, then
+  Resource details to see the current renderer and motion analysis status.
+
+Check an edit
+  After changing a title or effect, click Review edits beside Play. You can
+  also hold Alt and drag along the ruler to choose a temporary range.
+  Open the arrow beside Review edits and choose Split or Alternate. In Split,
+  the previous version is on the left. Drag the divider or use the arrow
+  keys. Double-click it or press Enter to center it. Pin before keeps the
+  same reference as you try additional edits. Esc closes the menu, then exits
+  review and restores the previous playhead and loop setting.
+
+Find more tools
+  Color grading       Choose Color on the left or right-click a layer.
+  Tracking            Choose Track for planar, 2D, 3D and stabilization tools.
+  Filmed backgrounds  Right-click a clip or image and select Screen key.
+  Voiceover           Use Record voiceover for microphone audio.
+  Captions            Use Song captions to create text from audio.
+  Keyboard            Open Preferences, then Keyboard shortcuts.
+  Layout              Ctrl + Alt + 0 resets the workspace.
+
+Export
+  Click Export and check the frame size, frame rate, export range and audio.
+  For MP4, Video encoder starts on x264 (CPU). To use NVIDIA hardware,
+  choose NVIDIA NVENC (GPU). A local test checks the output size and the
+  driver. PAXALLAX falls back to x264 if that test fails. The completion
+  dialog shows which encoder ran. The app remembers it on this computer.
+  CQ and CRF use different quality scales. Lower numbers aim for higher
+  quality within each encoder. For very short clips, CPU can be faster.
+  Save to a new file, then play it through once to check motion and sound.
+
+For the full Chinese guide, see 快速上手.txt in this folder.

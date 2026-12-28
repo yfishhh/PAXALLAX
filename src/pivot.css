@@ -1,0 +1,17 @@
+.pivot{display:flex;align-items:center;gap:12px;margin:4px 0 5px}
+.pivotGrid{position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:81px;height:81px;flex:none;background:var(--inset);border:1px solid var(--line);border-radius:8px}
+.pivotGrid:before{content:'';position:absolute;inset:16.66%;border:1px solid color-mix(in srgb,var(--sub) 48%,transparent);pointer-events:none}
+.pivotGrid button{position:relative;display:grid;place-items:center;min-width:0;padding:0;outline-offset:-2px;border-radius:6px}
+.pivotGrid i{box-sizing:border-box;width:8px;height:8px;border-radius:50%;background:var(--sub);box-shadow:0 0 0 2px var(--inset);transition:transform .13s ease,background-color .13s ease}
+.pivotGrid button:hover i{transform:scale(1.38);background:var(--text)}
+.pivotGrid button[aria-pressed=true] i{background:var(--ink);box-shadow:0 0 0 2px var(--inset),0 0 0 3.5px var(--text)}
+.pivotGrid button:active i{transform:scale(.85)}
+.pivotOptions{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px}
+.pivotOptions>div:first-child{display:flex;gap:8px;align-items:center;color:var(--sub);font-size:12px}
+.pivotOptions b{font-weight:500;color:var(--text)}
+.pivotOptions small{color:var(--muted);font-size:11px;margin-left:auto}
+.pivotOptions .centerPair{grid-template-columns:.78fr 1.22fr;gap:4px}
+.pivotOptions .btn{min-width:0}
+.pivotOptions .checkbox{align-self:flex-start}
+@container (max-width:290px){.pivot{gap:8px}.pivotGrid{width:72px;height:72px}.pivotOptions .centerPair svg{display:none}}
+@media(prefers-reduced-motion:reduce){.pivotGrid i{transition:none}}

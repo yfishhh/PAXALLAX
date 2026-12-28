@@ -1,0 +1,178 @@
+.appShell:not(.atHome) main.modelStudio{
+  display:grid;grid-template-columns:clamp(213px,17.3vw,300px) minmax(0,1fr) clamp(276px,21.5vw,352px);
+  grid-row:2/-1;gap:7px;min-height:0;padding:1px 8px 8px;min-width:0;background:var(--n0);font-size:12.5px
+}
+.modelStudio :is(.meshView,.meshProperties,.meshShelf,.meshZero){
+  background:var(--n2);min-height:0;min-width:0;display:flex;flex-direction:column;
+  border:1px solid var(--n6);border-radius:8px;overflow:hidden;position:relative
+}
+.modelStudio .meshScroll{overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;overscroll-behavior:contain;scrollbar-gutter:stable}
+.modelStudio .btn{min-height:29px;border-radius:5px;gap:6px}
+.modelStudio .btn.icon{width:29px;height:29px}
+.modelStudio .btn svg{stroke-width:1.65}
+.modelStudio .btn:enabled:hover{background:var(--n7);color:var(--text)}
+.meshTitle,.meshViewHead{height:46px;flex:none;border-bottom:1px solid var(--n6);display:flex;align-items:center;gap:8px;padding:0 11px;color:var(--n21)}
+.meshTitle>b{font-weight:600;font-size:13px}
+.meshTitle .btn.solid{font-size:12px;height:28px;padding:0 11px}
+.meshTitle>.btn.icon{width:26px;flex:none;margin-inline:-3px}
+.meshName{font-size:13px;font-weight:550;display:flex;align-items:center;min-width:0;flex:1;gap:8px;color:var(--n22)}
+.meshName>span,.sceneObjects button span,.importedMesh>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.meshName>svg{flex:none;color:var(--n13)}
+.meshTitle>input{min-width:0;flex:1}
+.meshTitle>svg{flex:none}
+.meshShelf>.meshScroll{padding:0 6px 8px 13px}
+.shelfLabel,.meshFoot,.shelfFoot{display:flex;align-items:center;justify-content:space-between;color:var(--n16)}
+.shelfLabel{font-size:12px;gap:8px;padding:17px 1px 10px}
+.shelfLabel small{font:11px var(--digits);font-variant-numeric:tabular-nums}
+.shapeGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0 0 14px;border-bottom:1px solid var(--n6)}
+.shapeGrid button{min-width:0;display:grid;gap:5px;justify-items:center;padding:8px 2px;border-radius:6px;background:var(--n4);color:var(--n18);font-size:11.5px;border:1px solid transparent;transition:background .13s,border-color .13s}
+.shapeGrid button:hover{border-color:var(--n10);background:var(--n7);color:var(--n22)}
+.shapeGrid button:active{background:var(--n9)}
+.shapeGrid canvas{width:clamp(34px,4.7vh,51px);aspect-ratio:1;transition:transform .18s ease-out}
+.shapeGrid button:hover canvas{transform:translateY(-2px) scale(1.08)}
+.sceneObjects{display:flex;flex-direction:column;gap:3px}
+.sceneObjects>div,.importedMesh{display:flex;align-items:center;gap:2px;min-width:0;padding:2px 5px 2px 8px;border-radius:6px}
+.sceneObjects>div:hover,.importedMesh:hover{background:var(--n5)}
+.sceneObjects>div.current{background:var(--n7)}
+.sceneObjects>div>button:first-child,.importedMesh{height:31px;display:flex;align-items:center;gap:8px;min-width:0;flex:1;color:var(--n19);font-size:12px}
+.sceneObjects>div.current>button:first-child{color:var(--n22);font-weight:550}
+.sceneObjects canvas{width:18px;height:18px;flex:none}
+.sceneObjects .btn.icon{flex:none;width:24px;color:var(--n15)}
+.importedMesh{width:100%;text-align:left}
+.importedMesh span{flex:1}
+.shelfFoot,.meshFoot{height:38px;border-top:1px solid var(--n6);padding:0 11px;font-size:11.5px;gap:6px;flex:none}
+.shelfFoot .btn{padding:0 5px}
+.meshFoot b{font:11px var(--digits)}
+.modelStudio .meshViewHead{gap:5px;padding:0 9px}
+.meshViewHead .drop{width:84px;min-width:0;flex:0 1 84px}
+.meshViewHead .drop:nth-child(2){width:102px;flex-basis:102px}
+.meshViewHead .drop select{font-size:12px;height:28px;border-color:var(--n7)}
+.modelStudio .meshCanvas,.modelStudio .meshZero{isolation:isolate;flex:1;min-height:0;position:relative;overflow:hidden;background:radial-gradient(ellipse at 48% 38%,#242425 0%,#111112 65%,#0c0c0d 100%);color:#dededf}
+.meshCanvas{touch-action:none;container-type:inline-size}
+.meshCanvas>canvas,.meshGrid,.meshSelection{position:absolute;inset:0;width:100%;height:100%}
+.meshGrid,.meshSelection{pointer-events:none}
+.meshGrid{mask-image:radial-gradient(ellipse at 50% 67%,#000b 0%,transparent 79%)}
+.meshCanvas.tool-orbit #modelViewport,.meshCanvas.tool-pan #modelViewport{cursor:grab}
+.meshCanvas:not(.tool-orbit):not(.tool-pan) #modelViewport{cursor:crosshair}
+.meshCanvas .brushCircle{pointer-events:none;position:absolute;transform:translate(-50%,-50%);border:1.5px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #0009,inset 0 0 0 1px #0006}
+.meshCanvas .brushCircle:after{content:'';position:absolute;inset:50% auto auto 50%;height:2px;width:2px;border-radius:50%;background:#fff}
+.meshViewInfo{position:absolute;top:15px;left:17px;display:grid;gap:4px;max-width:50%;pointer-events:none;text-shadow:0 1px 4px #000}
+.meshViewInfo>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.meshViewInfo small{color:#aaa;font:11px var(--digits)}
+.meshCompass{position:absolute;top:9px;right:9px;width:85px;height:85px;cursor:pointer}
+.meshCompass text{font:600 10px var(--digits)}
+.meshCompass g:hover circle{stroke:white;stroke-width:1.6}
+.meshToolDock{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;border:1px solid #39393c;gap:2px;padding:5px;background:#101011ed;border-radius:10px;box-shadow:0 5px 22px #0008}
+.meshToolDock i{width:1px;height:24px;background:#39393c;margin:0 5px}
+.modelStudio .meshToolDock .btn{height:50px;width:48px;display:flex;flex-direction:column;gap:3px;font-size:11px;padding:0;color:#cfcfd1}
+.meshToolDock .btn svg{width:18px;height:18px}
+.appShell .modelStudio .meshToolDock .btn.active,.appShell .modelStudio .paintTools .btn.active{background:var(--n22);color:var(--n0)}
+.modelStudio .meshToolDock .btn.active svg{color:inherit}
+.meshCanvas .errorStage,.meshLost{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+.meshLost,.lockNotice{display:grid;justify-items:center;gap:12px;color:var(--n17);padding:20px}
+.modelStudio .meshZero{grid-column:2/-1;display:grid;place-items:center}
+.meshWelcome{display:grid;justify-items:center;text-align:center;gap:10px;max-width:86%;padding:25px}
+.meshWelcome h2{font-size:19px;font-weight:550;letter-spacing:.015em;margin:4px 0 0}
+.meshWelcome p{font-size:13px;margin:0 0 13px;color:#adadb1}
+.meshWelcome .flex{gap:9px}
+.meshWelcome .btn{height:35px;padding:0 16px}
+.meshProperties .meshTabs{height:41px;display:flex;flex:none;gap:4px;padding:0 9px;border-bottom:1px solid var(--n6)}
+.meshTabs button{flex:1;min-width:0;height:100%;position:relative;font-weight:500;color:var(--n16);font-size:12.5px}
+.meshTabs button.on{color:var(--n22)}
+.modelStudio .meshTabs button.on:after{content:'';position:absolute;bottom:0;height:2px;left:18%;right:18%;background:var(--n21)}
+.meshProperties .group{padding:8px 12px 12px;border-bottom:1px solid var(--n6)}
+.meshProperties .sectionHead{min-height:29px;margin:0 0 4px;padding:0}
+.meshProperties .groupTitle{font-size:12.5px;font-weight:600}
+.meshProperties .sectionBody,.meshTopology{display:flex;flex-direction:column;gap:6px;min-width:0;padding:0;margin:0;border:none}
+.meshProperties .meshTopology[disabled]{opacity:.5;pointer-events:none}
+.modelStudio .row,.modelStudio .field{font-size:12px;min-height:27px;gap:7px}
+.modelStudio .row>div{min-width:0}
+.modelStudio .field .num{min-width:89px}
+.meshProperties .group .miniSlider{grid-template-columns:64px minmax(0,1fr)}
+.miniSlider>div{display:flex;gap:8px;align-items:center}
+.miniSlider input[type=range]{flex:1;min-width:18px;width:100%;accent-color:var(--n20);margin:0;cursor:pointer}
+.miniSlider .num{width:69px;min-width:59px;flex:0 0 69px}
+.meshProperties .triple,.meshProperties .two,.paintTools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.meshProperties .triple{grid-template-columns:repeat(3,minmax(0,1fr))}
+.meshProperties .triple .num{width:100%}
+.meshHint,.meshWarning{margin:3px 0;color:var(--n15);font-size:11.5px;line-height:1.65;overflow-wrap:anywhere}
+.meshWarning{color:#f3b690;padding:7px 12px}
+.profile>svg{height:165px;width:100%;border:1px solid var(--n7);border-radius:5px;background:var(--n1);touch-action:none}
+.profile>svg circle{cursor:move}
+.profile .flex{margin-top:4px;gap:4px}
+.profile .btn{padding:0 6px}
+.materialScope{padding:12px 13px 3px}
+.materialScope .drop{width:100%}
+.materialChips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.materialChips button{display:grid;gap:7px;justify-items:center;background:var(--n4);font-size:11.5px;color:var(--n18);border-radius:5px;padding:9px 3px;transition:background .15s}
+.materialChips button:hover{background:var(--n7);color:var(--text)}
+.materialChips i{width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 28% 23%,#fffd,transparent var(--shine)),linear-gradient(173deg,transparent 31%,rgb(255 255 255 / calc(.8 * var(--metal))) 44%,rgb(0 0 0 / calc(.85 * var(--metal))) 49%,transparent 73%),radial-gradient(circle at 35% 19%,var(--chip) 0%,color-mix(in srgb,var(--chip) 74%,black) 56%,#090909 92%);box-shadow:inset -.7px -.5px 1px #fff6,0 2px 4px #0006}
+.swatchRow{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:5px 0}
+.swatchRow button{aspect-ratio:1;border:1px solid #fff2;border-radius:4px}
+.swatchRow button[aria-pressed=true],.swatchRow button:hover{outline:1px solid white;outline-offset:2px}
+.brushPreview{background:repeating-conic-gradient(#1b1b1c 0% 25%,#141415 25% 50%) 0 0/18px 18px;height:88px;display:grid;place-items:center;margin:6px 0;border-radius:6px}
+.brushPreview i{border-radius:50%}
+.operationList{max-height:154px;overflow:auto}
+.operationList>div{display:flex;align-items:center;justify-content:space-between;padding:5px 0;min-height:26px;color:var(--n16)}
+.textureRow{display:grid;grid-template-columns:44px minmax(0,1fr) 26px;align-items:center;gap:10px;padding:4px 0}
+.textureRow .slotThumb{background:var(--n5);border:1px dashed var(--n10);border-radius:6px;overflow:hidden;width:44px;height:44px;display:grid;place-items:center;color:var(--n17)}
+.textureRow .slotThumb:hover{border-color:var(--n18);color:var(--n22);background:var(--n7)}
+.slotThumb img{width:100%;height:100%;object-fit:cover}
+.textureRow>div{display:grid;gap:2px;min-width:0}
+.textureRow>div>span{color:var(--n18);font-size:11.5px}
+.textureRow .drop{width:100%;min-width:0}
+.textureRow .drop select{height:24px;font-size:11.5px;padding-left:5px}
+.textureRow .btn.icon{width:26px;color:var(--n14)}
+@container(max-width:490px){
+  .modelStudio .meshToolDock .btn{width:37px;height:39px;font-size:0;gap:0}
+  .meshToolDock i{margin:0 2px}
+}
+@container(max-width:360px){
+  .modelStudio .meshToolDock .btn{width:29px;height:34px}
+  .meshToolDock i{display:none}
+}
+@media(max-width:1080px){
+  .appShell:not(.atHome) main.modelStudio{grid-template-columns:190px minmax(0,1fr) 258px;gap:5px;padding:0 5px 6px}
+  .modelStudio .meshViewHead{gap:3px;padding:0 5px}
+  .meshViewHead .drop select{padding-left:4px;font-size:11.5px}
+  .meshFoot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meshShelf>.meshScroll{padding-left:8px}
+  .shapeGrid{gap:3px}
+}
+
+.meshOutput{padding:8px 12px;border-top:1px solid var(--n6)}
+.meshOutput{display:flex;gap:6px}.meshOutput .btn{flex:1 0 auto}.meshOutput .btn + .btn{flex:0 0 auto}
+
+
+.modelShelfMode,.assemblyMode,.assemblyTiming{display:flex;gap:6px;align-items:center;padding:9px 10px;border-bottom:1px solid var(--rule)}
+.modelShelfMode .btn:first-child{flex:1;min-width:0}
+.modelShelfMode .btn{font-size:12px;padding:0 7px}
+.modelShelfMode .btn.active{color:var(--n1);background:var(--n22)}
+.assemblyCanvas>canvas{cursor:default}
+.assemblyCanvas>.axisOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.assemblyTiming input{flex:1;height:4px;accent-color:var(--text)}
+.assemblyTiming button{font:12px var(--digits);color:var(--text)}
+.sceneProperties .field>.num{margin-left:auto;min-width:96px}
+.sceneProperties .btn.solid{margin:10px auto;display:flex;max-width:100%;padding:0 12px}
+.assemblyMode{justify-content:flex-start;flex-wrap:wrap}
+.assemblyMode .drop{flex:1}
+.assemblyMode .btn.active{background:var(--n22);color:var(--n1)}
+.assemblyView .meshFoot{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:1140px){.modelShelfMode{padding:6px 4px}.modelShelfMode .btn{gap:3px;padding:0 5px}.assemblyView .meshViewHead .btn{padding:0 6px}}
+.modelStudio .meshFoot>span{flex:1;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.modelStudio .meshFoot .modelKeyLink{flex:none;min-height:24px;height:24px;font-size:11.5px;padding:0 6px;color:var(--n19)}
+.modelStudio .sceneModeTools{display:flex;gap:2px;align-items:center;margin-bottom:6px}
+.modelStudio .sceneModeTools .btn{flex:1;min-width:0}
+.modelStudio .assemblyView .meshCanvas.panView{cursor:grab}
+.modelStudio .sceneModeTools .btn.active{background:var(--n22);color:var(--n0)}
+@media(max-width:1150px){.modelStudio .meshFoot .modelKeyLink{font-size:0;gap:0;padding:0 4px}}
+
+/* Keep the scrubber usable across the full viewport, including a narrow desk. */
+.modelStudio .assemblyTiming input[type=range]{width:auto;min-width:68px;flex:1;height:18px;background:linear-gradient(var(--n13),var(--n13)) center/100% 3px no-repeat}
+.modelStudio .assemblyTiming{padding-block:6px}
+.modelStudio .assemblyView .meshViewHead .btn[aria-pressed=true]{background:var(--n19);color:var(--n1)}
+@media(max-width:1210px){
+  .modelStudio .assemblyView .meshViewHead{padding:0 6px;gap:4px}
+  .modelStudio .assemblyView .meshViewHead .btn.icon{padding:0;width:26px}
+  .modelStudio .assemblyView .meshViewHead>.drop{min-width:61px}
+}

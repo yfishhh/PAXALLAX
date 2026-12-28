@@ -1,0 +1,50 @@
+/* Keep the order pane and the searchable list independently reachable. */
+dialog.componentPalette.toolbarEditor{width:min(756px,95vw);max-height:94dvh;display:none}
+dialog.componentPalette.toolbarEditor[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.toolbarBody{display:grid;grid-template-columns:minmax(228px,34%) minmax(0,1fr);height:min(445px,calc(94dvh - 110px));min-height:0}
+.toolbarSelected{min-height:0;display:flex;flex-direction:column;gap:9px;padding:14px;background:var(--n1);border-right:1px solid var(--n8)}
+.toolbarCount{display:flex;align-items:center;justify-content:space-between;min-height:27px;padding:0 4px}
+.toolbarCount span{font:13px var(--digits);color:var(--n20)}
+.toolbarEditor .paletteContent{padding:14px 9px 0 16px}
+.toolbarEditor .paletteContent label{border-color:var(--n14)}
+.toolbarEditor .paletteContent label:focus-within{outline:2px solid var(--n22);outline-offset:1px}
+.toolbarStatus,.toolbarSelected small,.toolbarEmpty{padding-inline:4px;font:12px/1.55 var(--rail-ui);color:var(--n18)}
+.toolbarSR{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.toolbarEditor .paletteList section>button{display:flex;align-items:center;gap:8px;padding:5px 9px;font-size:12px;line-height:1.45;border-radius:5px}
+.toolbarEditor .paletteList section>button[aria-pressed=true]{background:var(--n7)}
+.toolbarEditor .paletteList section>button:disabled{opacity:.84;color:var(--n18)}
+.toolbarEditor .paletteList section>button:disabled svg{opacity:.65}
+.toolbarEditor .paletteList section>button:enabled:hover,.toolbarEditor .toolSlot .btn:hover{background:var(--n9)}
+.toolbarEditor .paletteList section>button svg{flex:none}
+.toolbarEditor .paletteList section>button svg:last-child{margin-left:auto}
+.toolbarEditor .paletteList h3{margin-top:7px;color:var(--n18)}
+.toolOrder{display:flex;min-height:0;flex-direction:column;gap:3px;overflow-y:auto;overscroll-behavior:contain}
+.toolSlot{display:flex;align-items:center;gap:6px;padding:2px 5px;min-height:36px;cursor:grab;background:var(--n4);border-radius:5px}
+.toolSlot:is(:focus-within,:hover){background:var(--n6)}
+.toolSlot span{flex:1;font-weight:500}
+.toolSlot>svg:first-child{color:var(--n16)}
+.toolSlot.dropHere{box-shadow:inset 0 0 0 2px var(--n20)}
+.toolbarEditor .toolSlot .btn{width:25px;height:26px;color:var(--n21);padding:0}
+.toolbarEditor footer{padding:9px 15px;display:flex;gap:7px;align-items:center;min-height:55px;border-top:1px solid var(--n8)}
+.toolbarEditor footer .btn{height:32px;padding:0 14px}
+.componentPalette :is(button,.toolSlot):focus-visible{outline:2px solid var(--n22);outline-offset:-2px}
+.componentPalette .btn.solid:focus-visible{outline-color:var(--n1)}
+@media(max-width:740px){.toolbarEditor .paletteList section{grid-template-columns:1fr}}
+@media(max-width:530px){
+  .toolbarBody{grid-template-columns:1fr;grid-template-rows:44% 56%}
+  .toolbarSelected{padding:6px 10px;gap:3px;border-right:0;border-bottom:1px solid var(--n9)}
+  .toolbarEditor .paletteContent{padding:8px 9px 0}
+  .toolbarEditor footer{padding:6px}
+  .toolbarEditor footer .btn{padding:0 8px}
+  .paletteTitle kbd{display:none}
+}
+@media(max-height:410px){.toolbarBody{height:400px}.toolbarEditor[open]{overflow:auto}.toolbarEditor .toolbarBody{min-height:400px}}
+@media(max-width:1280px) and (min-width:1200px){.appShell.editing>header .createTools>.btn{padding-inline:6px}}
+@media(max-width:920px){
+  .appShell.editing>header .createTools>.btn:not(.openComponents){font-size:0;gap:0;width:33px;height:32px}
+  .appShell.editing>header .railRule{margin:0}
+}
+@media(forced-colors:active){
+  .componentPalette :focus-visible{outline:2px solid Highlight!important}
+  .toolSlot.dropHere{outline:2px dashed Highlight;outline-offset:-2px}
+}

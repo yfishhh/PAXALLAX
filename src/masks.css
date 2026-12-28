@@ -1,0 +1,42 @@
+.stage.masking{grid-template-rows:41px 34px 1fr 44px}
+.maskStrip,.maskStart,.maskRow,.vertexTools{display:flex;align-items:center;gap:4px}
+.maskStrip{padding:0 9px;border-bottom:1px solid var(--line);background:var(--low)}
+.maskStrip .btn,.maskStart .btn,.vertexTools .btn{font-size:12px;height:25px;gap:5px;padding:0 8px}
+.maskStart{padding:4px;background:var(--low);border-radius:8px}
+.maskStart .btn{flex:1}
+.maskPanel{display:flex;flex-direction:column;gap:10px}
+.maskList{display:flex;flex-direction:column;background:var(--inset);padding:4px;gap:1px;border-radius:8px}
+.maskRow{border-radius:5px;height:30px;padding:0 4px;gap:1px;min-width:0}
+.maskRow.on{background:var(--tint)}
+.maskRow>span,.vertexTools span{margin-right:5px;font-size:11px;color:var(--sub)}
+.maskName{display:block;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;padding-left:5px}
+.maskName i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:7px}
+.maskRow .btn.icon{width:21px;height:22px}
+.vertexTools{justify-content:flex-end}
+.vertexTools span{margin-right:auto}
+.maskOverlay{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:none}
+.maskOverlay.drawPath{cursor:crosshair}
+.maskOverlay :is(path,rect,circle,line){vector-effect:non-scaling-stroke;pointer-events:none}
+.maskEdge,.pathShadow,.maskRubber,.maskHit{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pathShadow{stroke:var(--shadowMid);stroke-width:3.5px}
+.maskEdge,.maskArm,.maskRubber{stroke:var(--lineColor);stroke-width:1.5px}
+.maskRubber{stroke-dasharray:3 4}
+.maskHit{stroke:transparent;stroke-width:12px;pointer-events:stroke!important;cursor:move}
+.maskTouch{pointer-events:all!important;cursor:grab}
+.maskCorner,.maskKnob{fill:var(--ink);stroke:var(--lineColor);stroke-width:1.5px}
+.maskCorner.picked,.maskKnob{fill:var(--lineColor);stroke:var(--ink)}
+.maskOverlay .maskTouch:active{cursor:grabbing}
+@container(max-width:470px){.maskStrip .btn{gap:3px;padding:0 5px}.maskStrip{gap:1px;padding:0 4px}}
+@container(max-width:330px){.maskStrip .btn svg{display:none}}
+@media(max-height:720px){.stage.masking{grid-template-rows:35px 32px 1fr 37px}}
+
+
+.maskOverlay .mvPlate{pointer-events:all!important;fill:#fff0;cursor:move;stroke:transparent;stroke-width:9px}
+.mvFrame{pointer-events:none;fill:none;vector-effect:non-scaling-stroke;stroke:#ebebeb;stroke-width:1;stroke-dasharray:4 3;filter:drop-shadow(0 1px 1px #000)}
+.mvDot{stroke:#111;stroke-width:1;fill:white}
+.mvCross{stroke:white;stroke-width:1.35;fill:none;filter:drop-shadow(0 1px 1px #000)}
+.mvBounds g:has(.maskTouch:hover) .mvDot{stroke:white;fill:#272727}
+.vectorStripTitle{min-width:0;font-size:12px;color:var(--sub);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@container(max-width:500px){.maskStrip .btn{padding:0 5px}.maskStrip .btn svg{display:none}}
+@container(max-width:290px){.maskStrip .btn{padding:0 2px;font-size:11px}}
+

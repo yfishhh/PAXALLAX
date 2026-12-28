@@ -1,0 +1,218 @@
+/* The cache meter has stable width so the play button never jitters. */
+.appShell.editing .upper .transport.reviewTransport {
+  container:transport / inline-size;
+  display:flex;align-items:center;justify-content:space-between;
+  width:100%;min-width:0;gap:3px;padding-inline:8px;
+}
+.appShell.editing .upper .reviewTransport .flex{min-width:0;flex:0 0 auto;gap:4px}
+.appShell.editing .upper .reviewTransport .playback{gap:5px}
+.appShell.editing .upper .reviewTransport .playback .play{margin-inline:3px}
+.reviewControls,.reviewPair,.reviewRun,.reviewOptions .reviewRow,.reviewTitle,.reviewFooter,.reviewStep,.reviewChoices,.reviewEnds,.reviewFault>div{
+  display:flex;align-items:center;min-width:0
+}
+.reviewControls{gap:6px;flex:none}
+.reviewPair{border-radius:5px;border:1px solid var(--oo-hairline);background:var(--n4);height:28px;overflow:hidden}
+.appShell.editing .upper .reviewTransport .reviewControls .reviewMain.btn,
+.appShell.editing .upper .reviewTransport .reviewControls .reviewArrow.btn{
+  min-height:26px;height:26px;padding:0 7px;gap:5px;font-size:12px;border-radius:0;color:var(--n22);background:transparent
+}
+.appShell.editing .upper .reviewTransport .reviewControls .reviewArrow.btn{
+  width:24px;padding:0;border-left:1px solid var(--oo-hairline)
+}
+.appShell.editing .upper .reviewTransport .reviewControls .btn:hover:enabled,.reviewRun:hover{background:var(--n7);color:var(--n23)}
+.appShell.editing .upper .reviewTransport .reviewControls .btn:disabled{opacity:.46}
+.appShell.editing .upper .reviewTransport .reviewControls .reviewMain.btn.active{background:var(--n22);color:var(--n1)}
+.reviewRun{justify-content:center;gap:6px;font-size:11px;line-height:1;height:28px;border-radius:5px;padding-inline:6px;color:var(--n17);white-space:nowrap}
+.reviewRun b{display:block;min-width:46px;text-align:right;font:500 11px var(--oo-mono);font-variant-numeric:tabular-nums;color:var(--n22)}
+.reviewRun.stalled{box-shadow:inset 0 0 0 1px var(--n15)}
+.reviewRun.stalled b{min-width:auto}
+.reviewControls button:focus-visible,.reviewOptions :focus-visible,.reviewBrace button:focus-visible,.reviewSplit:focus-visible{
+  outline:1px solid var(--n22);outline-offset:-2px
+}
+.reviewOptions{
+  position:fixed;z-index:1500;max-height:calc(100vh - 16px);overflow:auto;overscroll-behavior:contain;
+  width:min(348px,calc(100vw - 16px));padding:14px;
+  background:var(--n3);color:var(--n21);border:1px solid var(--n8);border-radius:10px;
+  box-shadow:0 16px 44px rgba(0,0,0,.36),0 2px 8px rgba(0,0,0,.13);font-size:12px;line-height:1.5;
+}
+.reviewTitle{gap:5px;margin-bottom:12px}
+.reviewTitle strong{font-size:15px;letter-spacing:.02em;font-weight:600}
+.reviewTitle span,.reviewOptions p,.reviewOptions .reviewEnds span{color:var(--n17)}
+.reviewTitle span{margin-left:4px;margin-right:auto}
+.reviewOptions .reviewRow{gap:6px;margin-block:9px}
+.reviewOptions .reviewRow>label:first-child{min-width:56px;font-size:12px;color:var(--n18)}
+.reviewOptions .reviewRow>.drop{height:28px;flex:1;min-width:0;max-width:none;background:var(--n6);border-radius:5px}
+.reviewOptions .reviewRow>.drop select{font-size:12px}
+.reviewOptions .reviewEnds{align-items:stretch;gap:10px;justify-content:space-between;margin-top:12px}
+.reviewOptions .reviewEnds>div{min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+.reviewStep{height:28px;background:var(--n5);border:1px solid var(--n8);border-radius:5px}
+.reviewStep input{
+  appearance:textfield;min-width:20px;max-width:61px;width:100%;font:12px var(--oo-mono);padding:0;background:transparent;color:var(--n22);border:0;text-align:center
+}
+.reviewStep input::-webkit-inner-spin-button,.reviewStep input::-webkit-outer-spin-button{appearance:none;margin:0}
+.reviewStep button{display:grid;place-items:center;width:22px;height:26px;flex:none;color:var(--n18);padding:0}
+.reviewStep button:not(:disabled):hover{background:var(--n9);color:var(--n23)}
+.reviewDuration{flex:none;align-items:flex-end;justify-content:center!important;min-width:60px!important}
+.reviewDuration strong{font:500 13px var(--oo-mono);color:var(--n22)}
+.reviewOptions .reviewExpand{margin-top:10px;margin-bottom:0}
+.reviewExpand .btn:first-child{margin-right:auto;color:var(--n21);background:var(--n6);padding:0 9px}
+.reviewOptions .reviewCompareTitle{
+  border-top:1px solid var(--oo-hairline);margin-top:14px;padding-top:11px;justify-content:space-between
+}
+.reviewOptions .reviewCompareTitle .btn{font-size:11px;color:var(--n18)}
+.reviewChoices{gap:2px;background:var(--n1);padding:3px;border-radius:6px}
+.reviewChoices button{flex:1;height:28px;color:var(--n17);font-size:12px;background:transparent;border-radius:4px;padding-inline:4px;white-space:nowrap}
+.reviewChoices button:not(:disabled):hover{background:var(--n7)}
+.reviewChoices button[aria-pressed=true]{background:var(--n9);color:var(--n23)}
+.reviewOptions p{line-height:1.6;margin:8px 0 0;font-size:11.5px}
+.reviewFault{padding:8px 10px;line-height:1.6;background:var(--n6);border-radius:5px;margin-top:8px}
+.reviewFault>div{gap:3px;flex-wrap:wrap}
+.reviewOptions .reviewFooter{margin-top:14px;justify-content:space-between;gap:6px}
+.reviewOptions .reviewFooter .btn:first-child{padding-inline:4px;font-size:11.5px;color:var(--n19);font-variant-numeric:tabular-nums}
+.reviewOptions .reviewFooter .btn.solid{background:var(--n22);color:var(--n1);height:30px;padding-inline:14px}
+.reviewOptions[data-short]{padding:9px 12px}
+.reviewOptions[data-short] .reviewTitle{margin-bottom:5px}
+.reviewOptions[data-short] .reviewRow{margin-block:5px}
+.reviewOptions[data-short] .reviewEnds{margin-top:5px}
+.reviewOptions[data-short] .reviewEnds>div{gap:2px}
+.reviewOptions[data-short] .reviewCompareTitle{padding-top:5px;margin-top:6px}
+.reviewOptions[data-short] .reviewFooter{margin-top:8px}
+.reviewOptions[data-short] p{margin-top:5px}
+.reviewBrace{position:absolute;pointer-events:none;top:1px;height:12px;display:flex;justify-content:center;
+  z-index:6;border-top:1px solid var(--n23);color:var(--n23)}
+.reviewBrace.selection{border-top-style:dashed;background:color-mix(in srgb,var(--n23) 8%,transparent)}
+.reviewBrace.selection span{font-variant-numeric:tabular-nums}
+.reviewBrace span{font-size:10px;white-space:nowrap;line-height:13px;transform:translateY(-2px);background:var(--n5);padding:0 5px;height:14px;border-radius:0 0 3px 3px}
+.reviewBrace button{pointer-events:auto;touch-action:none;cursor:ew-resize;position:absolute;top:-1px;width:14px;height:17px;padding:0}
+.reviewBrace button::before{content:'';background:var(--n23);width:3px;position:absolute;top:0;height:10px;left:6px}
+.reviewBrace button.start{left:-6px}
+.reviewBrace button.end{right:-6px}
+.reviewBrace.short button.start{left:-12px}
+.reviewBrace.short button.end{right:-12px}
+.reviewBrace.short button.start:before{left:11px}
+.reviewBrace.short button.end:before{left:0}
+.reviewBrace button:hover:before{height:15px}
+.stage .surface .reviewOverlay{position:absolute;inset:0;overflow:hidden;z-index:12;pointer-events:auto;cursor:default}
+.reviewOverlay.missing{display:grid;place-items:center;background:var(--n1);color:var(--n20)}
+.reviewWaiting{font-size:12px}
+.reviewFlag{position:absolute;display:flex;align-items:center;gap:5px;left:10px;top:10px;font-size:11px;line-height:1;
+  padding:6px 8px;border-radius:4px;color:white;background:rgba(14,14,14,.79);pointer-events:none}
+.reviewFlag.right{left:auto;right:10px}
+.reviewFlag span{color:#dadada}
+button.reviewFlag{pointer-events:auto;min-height:26px;z-index:2}
+button.reviewFlag:hover,button.reviewFlag[aria-pressed=true]{background:white;color:#101010}
+button.reviewFlag:focus-visible{outline:2px solid #459cff;outline-offset:1px}
+.reviewHistogram{position:absolute;top:41px;left:10px;max-width:calc(100% - 20px);width:192px;
+  border:1px solid #ffffff38;border-radius:4px;padding:9px 10px;color:white;font-size:11px;line-height:16px;
+  background:rgba(14,14,14,.94);pointer-events:none;font-variant-numeric:tabular-nums;z-index:1}
+.reviewHistogram.current{left:auto;right:10px}
+.reviewHistogram span{color:#d5d5d5}
+.reviewHistogram svg{display:block;width:100%;margin:6px 0;background:#1c1c1c}
+.reviewSplit{position:absolute;top:0;bottom:0;width:24px;transform:translateX(-50%);cursor:ew-resize;padding:0;
+  touch-action:none;display:grid;place-items:center;background:none}
+.reviewSplit:before{content:'';position:absolute;height:100%;width:1px;background:white;box-shadow:0 0 2px black}
+.reviewSplit span{color:#101010;background:white;display:flex;align-items:center;height:24px;padding-inline:1px;border-radius:5px;z-index:1;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+@media(prefers-reduced-motion:no-preference){
+  .reviewSplit span,.reviewBrace button::before{transition:transform 120ms ease-out,height 120ms ease-out}
+  .reviewSplit:is(:hover,:focus-visible) span{transform:scale(1.09)}
+}
+@container transport (max-width:790px){
+  .appShell.editing .upper .reviewTransport .flex{gap:1px}
+  .reviewControls{gap:2px}
+  .reviewRun span{display:none}
+  .reviewRun{padding:0 3px}
+}
+@container transport (max-width:650px){
+  .appShell.editing .upper .reviewTransport .playback .btn.icon{width:24px;margin:0}
+  .appShell.editing .upper .reviewTransport .playback .btn.icon.play{width:30px}
+  .appShell.editing .upper .reviewTransport .flex:first-child .btn:first-child svg,.reviewMain svg{display:none}
+}
+@container transport (max-width:575px){
+  .appShell.editing .upper .reviewTransport .flex:first-child>.btn:last-child,
+  .appShell.editing .upper .reviewTransport .playback :is(.btn:first-child,.btn:last-child){display:none}
+}
+@container transport (max-width:480px){
+  .reviewMain svg{display:block}
+  .reviewMain span,.appShell.editing .upper .reviewTransport .right>.btn:last-child{display:none}
+  .appShell.editing .upper .reviewTransport .flex:first-child>.btn:first-child{padding:0 3px}
+}
+@container transport (max-width:395px){
+  .reviewRun,.appShell.editing .upper .reviewTransport .flex:first-child>.btn:first-child{display:none}
+}
+@container transport (max-width:290px){
+  .appShell.editing .upper .reviewTransport .right>.btn:not(.ramBtn),
+  .appShell.editing .upper .reviewTransport .playback>.btn:not(.play){display:none}
+}
+
+dialog.modal.cache{width:min(492px,94vw);max-height:92vh}
+dialog.modal.cache .modalBody{min-height:0;overflow-y:auto;display:block;padding:16px 20px 10px}
+dialog.modal.cache .row{min-height:31px}
+dialog.modal.cache .hint{font-size:11.5px;color:var(--n16);line-height:1.55;margin:4px 0 10px}
+dialog.modal.cache .cacheOverview{
+  display:grid;grid-template-columns:auto auto;align-items:center;gap:7px;font-size:11.5px;color:var(--n18);
+  background:var(--n5);border:1px solid var(--n7);border-radius:6px;font-variant-numeric:tabular-nums;
+  padding:12px;margin:0 0 10px
+}
+.cacheOverview strong{color:var(--n22);font-weight:600;font-size:12.5px}
+.cacheOverview span:first-of-type{text-align:right}
+.cacheOverview progress,.cacheOverview span:last-child{grid-column:1/-1}
+.cacheOverview progress{width:100%;height:3px;appearance:none;border:0;accent-color:#459cff}
+.cacheOverview progress::-webkit-progress-bar{background:var(--n8)}
+.cacheOverview progress::-webkit-progress-value{background:#459cff}
+.cacheDetails{margin-top:12px;border-top:1px solid var(--oo-hairline)}
+.cacheDetails summary{cursor:pointer;padding-block:12px 8px;color:var(--n21);font-size:12px}
+.cacheDetails h4{margin-block:14px 4px;color:var(--n17);font-size:11.5px;font-weight:500}
+.cacheDetails dl{margin:0;font-size:12px;line-height:1.6}
+.cacheDetails dl>div{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding-block:2px}
+.cacheDetails dt{color:var(--n16)}
+.cacheDetails .cacheAdapter{max-width:72%;overflow-wrap:anywhere;user-select:text}
+.cacheDetails dd{margin:0;color:var(--n21);font-variant-numeric:tabular-nums;text-align:right}
+dialog.modal.cache .modalFoot{position:sticky;bottom:-10px;z-index:1;padding-top:10px;background:var(--n3)}
+
+
+dialog.modal.cache[open]{display:flex;flex-direction:column;overflow:hidden}
+dialog.modal.cache .modalTitle{flex:none}
+dialog.modal.cache .modalBody{flex:1 1 auto}
+dialog.modal.cache .row{grid-template-columns:102px minmax(0,1fr)}
+dialog.modal.cache .cacheStorage{margin-top:5px}
+dialog.modal.cache .modalFoot{margin-top:8px;padding-block:12px;background:var(--n3)}
+.cacheActions,.storageHeader{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-block:8px}
+.storageHeader{justify-content:space-between;border-top:1px solid var(--oo-hairline);padding-top:10px;color:var(--n21)}
+.cacheStorage .storageHeader span{color:var(--n17);font-size:11px}
+dialog.modal.cache .cacheActions .btn:not(.icon){font-size:11.5px;padding:0 10px;height:29px;border:1px solid var(--n8)}
+.cachePath,.cacheConfirm{font-size:11.5px;color:var(--n20);padding:10px;border-radius:6px;background:var(--n5);line-height:1.7;margin-block:8px;overflow-wrap:anywhere}
+.cachePath span{color:var(--n17)}
+.cacheConfirm p{margin:0}
+.cacheConfirm .cacheActions{margin-bottom:0;justify-content:flex-end}
+.ramBar b.localCopy{position:absolute;pointer-events:none;top:1px;height:1px;background:repeating-linear-gradient(90deg,var(--n17) 0 4px,transparent 4px 7px)}
+
+.draftTick{display:none}
+.previewDraft.dragging .draftTick{display:block;position:absolute;bottom:2px;height:5px;background:repeating-linear-gradient(120deg,var(--n3) 0 2px,var(--n21) 2px 3px);z-index:4}
+
+.appShell.editing .upper .reviewTransport .drop.nativeSize{
+  max-width:62px;width:62px;flex:none;background:var(--n7);border:1px solid var(--n11)
+}
+.appShell.editing .upper .reviewTransport .drop.nativeSize select{font-size:11.5px;padding:0 14px 0 5px;color:var(--n22)}
+.appShell.editing .upper .reviewTransport .drop.nativeSize+.btn.icon{display:none}
+.liveMeter{font-variant-numeric:tabular-nums}
+.liveMeter b{min-width:68px;text-align:center}
+.liveMeter span{min-width:72px}
+@container transport (max-width:840px){.liveMeter span{display:none}}
+@container transport (max-width:640px){
+  .appShell.editing .upper .reviewTransport .flex:first-child:has(.nativeSize)>.btn:first-child{display:none}
+}
+/* Keep the mode switch reachable after widening the side panel, also
+   when the user switches back to a buffered resolution. */
+@container transport (max-width:540px){
+  .appShell.editing .upper .reviewTransport .flex:first-child>.btn:first-child{display:none}
+  .appShell.editing .upper .reviewTransport .drop:is(.nativeSize,.fitSize){display:flex}
+  .appShell.editing .upper .reviewTransport .drop.nativeSize{width:54px}
+  .appShell.editing .upper .reviewTransport .drop.nativeSize select{padding-right:4px}
+  .appShell.editing .upper .reviewTransport .drop.nativeSize svg{display:none}
+  .liveMeter b{min-width:60px;font-size:10px}
+}
+@container transport (max-width:450px){.liveMeter{display:none}}
+@container transport (max-width:335px){
+  .appShell.editing .upper .reviewTransport .drop:is(.nativeSize,.fitSize){display:none}
+}
+

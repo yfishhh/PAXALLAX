@@ -1,0 +1,41 @@
+dialog.modal.speech{width:min(900px,96vw);max-width:96vw;min-width:0}
+.speech .modalBody{gap:13px}
+.speechModes,.speechSource,.speechBar,.speechEdits,.speechModes button{display:flex;align-items:center;gap:6px}
+.speechModes button{height:30px;border-radius:5px;padding:0 12px;background:var(--n3);font-size:12px}
+.speechModes button[aria-selected=true]{background:var(--text);color:var(--panel,#161616)}
+.speechModes>span{margin-left:auto;color:var(--sub);font-size:11px}
+.speechGrid{display:grid;grid-template-columns:minmax(225px,30%) minmax(0,1fr);gap:18px;height:clamp(306px,55vh,525px)}
+.speechOptions{display:flex;flex-direction:column;min-width:0;gap:11px;padding-right:13px;border-right:1px solid var(--line);overflow:auto;scrollbar-gutter:stable}
+.speechOptions>*{flex:none}
+.speechOptions hr{margin:2px 0;border:0;border-bottom:1px solid var(--line)}
+.speechOptions .row{grid-template-columns:65px minmax(0,1fr)}
+.speechOptions .drop{min-width:0;max-width:100%}
+.speechOptions .hint{line-height:1.65}
+.speechSource{justify-content:space-between;font-size:12px}
+.speechFacts,.speechBar span,.speechMessage{color:var(--sub);font-size:11px;line-height:1.55}
+.speechMessage{overflow-wrap:anywhere}
+.speechSheet{border:1px solid var(--line);min-height:0;display:flex;flex-direction:column;min-width:0;background:var(--n1);border-radius:7px}
+.speechBar{padding:7px 11px;border-bottom:1px solid var(--line);font-size:12px;flex:none}
+.speechBar.bottom{border-top:1px solid var(--line);border-bottom:0}
+.speechBar>.btn{font-size:11px;height:25px;padding:0 8px}
+.speechEmpty{flex:1;display:grid;align-content:center;justify-items:center;gap:8px;color:var(--sub);font-size:12px}
+.speechEmpty b{color:var(--text);font-size:14px}
+.speechEmpty>div{height:56px;display:flex;align-items:center;gap:3px;margin-bottom:7px}
+.speechEmpty i{display:block;background:var(--mid);width:2px;border-radius:6px}
+.speechRows{flex:1;overflow:auto}
+.speechLine{display:grid;grid-template-columns:25px 67px minmax(0,1fr) auto;gap:5px;align-items:center;padding:7px 8px;border-bottom:1px solid var(--line);position:relative}
+.speechLine.current{background:var(--n4)}
+.speechLine>i{position:absolute;left:2px;top:9px;bottom:9px;width:2px;background:#df9c59}
+.speechLine .speechTimes{display:grid;gap:1px;min-width:0}
+.speechTimes .num,.speechTimes input{height:22px;min-width:0;font-size:11px;border:0;background:transparent;color:var(--sub);justify-content:flex-end}
+.speechLine textarea{min-height:40px;height:47px;padding:3px 6px;resize:vertical;background:transparent;border:1px solid transparent;font:13px/1.5 "Microsoft YaHei",sans-serif;width:100%;min-width:0}
+.speechLine textarea:focus{background:var(--n1);border-color:var(--mid)}
+.speechLine .btn{height:23px;width:23px;padding:0;justify-content:center}
+.speechEdits{gap:1px}
+.speechLine:not(:hover):not(.current) .speechEdits{opacity:.56}
+.speechAlign{display:flex;flex:1;flex-direction:column;min-height:0;gap:10px;font-size:12px;padding:14px}
+.speechAlign textarea{flex:1;resize:none}
+.speechProgress{display:grid;gap:9px}
+.speechProgress progress{width:100%;height:5px;accent-color:var(--text)}
+@media(max-width:780px){.speechGrid{grid-template-columns:205px 1fr;gap:8px}.speechEdits{display:grid;grid-template-columns:1fr 1fr}.speechBar.bottom span{display:none}}
+

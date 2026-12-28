@@ -1,0 +1,409 @@
+/* Hallmark v2.0.0 | scope: app | shape: app screen | screen: PV composition | theme: custom | idea: "The picture and playhead share one axis." | vibe: graphite bench with a cut edge | axes: dark/grotesk/neutral | nav: vertical composition overview | footer: timeline | dropped: repeated creation rows | hero-review: in-thread | finish-review: in-thread */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: hierarchy, removed the second command column and aligned time to the project bin. */
+:root{
+  --rail-ui:var(--ui);
+  --rail-mono:var(--oo-mono);
+  --rail-ground:var(--n1);
+  --rail-ink:var(--n22);
+  --rail-state:var(--n8);
+  --rail-active:var(--n22);
+  --rail-contrast:var(--n1);
+  --rail-edge:var(--n8);
+  --dur-micro:135ms;
+  --dur-short:185ms;
+}
+html,body{overflow-x:clip}
+.appShell.editing:not(.atHome){
+  --axis:56px;--topbar:54px;--divider:6px;--sidegap:0px;
+  grid-template-rows:var(--topbar) minmax(0,1fr);
+}
+.appShell.editing:not(.atHome)>header{
+  position:relative;display:grid;
+  grid-template-columns:minmax(212px,1fr) auto minmax(294px,1fr);
+  background:var(--rail-ground);padding:0 12px 0 0;gap:8px;
+  border:0;border-bottom:1px solid var(--rail-edge);box-shadow:none;backdrop-filter:none;
+  overflow:visible;
+}
+.appShell.editing:not(.atHome) .headerProject{
+  display:flex;align-items:center;gap:4px;min-width:0;position:static;padding:0;
+}
+.appShell.editing .headerProject>.sep,.appShell.editing .headerProject .compMeta{display:none}
+.appShell.editing>header .backHome{
+  position:absolute;left:calc(var(--axis)/2 - 18px);top:calc(100dvh - 48px);
+  width:36px;height:35px;z-index:3;color:var(--n18);border-radius:6px;
+}
+.appShell.editing .brand.menuAnchor{margin:0;flex:none}
+.appShell.editing .brand .brandButton{
+  padding:0;height:42px;color:var(--rail-ink);border-radius:0;gap:4px;
+  background:none;box-shadow:none
+}
+.appShell.editing .headerProject .brand .brandButton b{
+  font-family:var(--rail-ui);font-weight:720;font-size:14px;letter-spacing:normal;
+  color:var(--rail-ink);-webkit-text-fill-color:currentColor;background:none
+}
+.appShell.editing .brand .brandButton img{width:28px;height:28px;margin-inline:calc((var(--axis) - 28px)/2);margin-right:calc((var(--axis) - 32px)/2)}
+.appShell.editing .brand .brandButton>svg{color:var(--n16);transition:transform var(--dur-micro)}
+.appShell.editing .brand .brandButton:hover>svg{transform:translateY(2px);color:var(--n22)}
+.appShell.editing .brand .menu{left:9px;z-index:10}
+.appShell.editing>header .titleSlot{min-width:0;gap:4px;flex:1}
+.appShell.editing .headerProject .projectTitle{min-width:0;max-width:100%;gap:8px;padding:0 4px;color:var(--n20);font-weight:500}
+.appShell.editing>header .headerSlash{color:var(--n13);font-size:14px}
+.appShell.editing .headerRight{justify-content:flex-end;padding-left:0;gap:4px;min-width:0}
+.appShell.editing .headerRight .btn.icon{width:30px;height:31px;border-radius:5px}
+.appShell.editing .headerRight .btn.exportBtn{height:33px;border-radius:5px;padding:0 16px;gap:8px;box-shadow:none}
+.appShell.editing .headerRight>.sep{margin:0 4px}
+.appShell.editing>header .modeStrip{
+  display:flex;position:absolute;top:var(--topbar);left:0;bottom:auto;right:auto;
+  height:calc(100dvh - var(--topbar));max-height:none;width:var(--axis);min-width:0;
+  flex-direction:column;align-self:stretch;align-items:stretch;gap:4px;
+  padding:8px 4px 56px;border:0;border-radius:0;border-right:1px solid var(--rail-edge);
+  transform:none;box-shadow:none;background:var(--rail-ground);z-index:2;
+}
+.appShell.editing:not(.atHome)>header .modeStrip>button{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;border:0;border-radius:5px;color:var(--n17);background:none;
+  font:500 11px/1.25 var(--rail-ui);letter-spacing:normal;min-width:0;width:100%;padding:0;
+  flex:0 0 54px;height:54px;transition:color var(--dur-micro),background-color var(--dur-micro);
+}
+.appShell.editing>header .modeStrip>button:last-child{margin-top:auto}
+.appShell.editing>header .modeStrip>button svg{stroke-width:1.6;transition:transform var(--dur-micro)}
+.appShell.editing:not(.atHome)>header .modeStrip>button:hover{color:var(--n23);background:var(--n6)}
+.appShell.editing>header .modeStrip>button:hover svg{transform:translateY(-1px)}
+.appShell.editing:not(.atHome)>header .modeStrip>button[aria-pressed=true]{
+  color:var(--rail-contrast);background:var(--rail-active);font-weight:650;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);
+}
+.appShell.editing>header .modeStrip>button[aria-pressed=true] svg{stroke-width:1.9}
+.appShell.editing>header .modeStrip>button[aria-pressed=true]:focus-visible{outline:2px solid var(--rail-contrast);outline-offset:-4px}
+.appShell.editing>header .createTools{
+  place-self:center;display:flex;justify-content:center;align-items:center;
+  flex-direction:row;position:static;min-width:0;width:auto;max-width:none;height:auto;
+  padding:0;gap:2px;overflow:visible;background:none;border:none;box-shadow:none
+}
+.appShell.editing>header .createTools>.btn{
+  flex:none;flex-direction:row;display:flex;align-items:center;justify-content:center;height:33px;
+  padding:0 8px;min-width:0;width:auto;gap:4px;border:none;border-radius:5px;
+  font:500 12px/1.25 var(--rail-ui);color:var(--n19);background:none
+}
+.appShell.editing>header .createTools>.btn svg{width:16px;height:16px;stroke-width:1.65;color:inherit;transition:transform var(--dur-micro)}
+.appShell.editing>header .createTools>.btn:hover svg{transform:translateY(-1px)}
+.appShell.editing>header .createTools>.btn:is(:hover,.active){background:var(--n7);color:var(--n23)}
+.appShell.editing>header .createTools>.btn.openComponents{border:1px solid var(--n11);height:30px;color:var(--n22)}
+.appShell.editing>header .createTools>.btn.openComponents:hover{background:var(--n8)}
+.appShell.editing>header .railRule{width:1px;height:14px;background:var(--n9);margin:0 4px}
+.appShell.editing:not(.focusMode) .upper.directorDeck{
+  position:relative;isolation:isolate;margin-left:var(--axis);padding:0;gap:0;
+  grid-template-columns:var(--towerW) var(--divider) minmax(0,1fr)
+}
+.appShell.editing .upper .theaterBay{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);border:0;gap:0;overflow:visible}
+.appShell.editing .upper .directorWing{grid-template-rows:minmax(0,1fr) var(--divider) minmax(150px,var(--timelineH))}
+.appShell.editing:not(.atHome) .upper.directorDeck :is(.panel,.towerHead){
+  border-radius:0;border:0;box-shadow:none;backdrop-filter:none
+}
+.appShell.editing .upper.directorDeck .towerHead{
+  background:var(--n3);border-bottom:1px solid var(--rail-edge);
+  padding-left:4px;padding-right:4px;gap:4px
+}
+.appShell.editing .upper .commandTower{--benchHeader:40px}
+.appShell.editing .upper .towerHead .towerModes button{width:26px;height:27px;color:var(--n17)}
+.appShell.editing .upper .towerHead .towerModes button[aria-pressed=true]{background:var(--n8);color:var(--n22)}
+.appShell.editing .upper .towerHead .sourceNav button{letter-spacing:normal}
+.appShell.editing .upper .towerHead .sourceNav button.on small{display:none}
+.appShell.editing .upper.directorDeck .library{background:var(--n2)}
+.appShell.editing .upper.directorDeck .inspector{background:var(--n3)}
+.appShell.editing:not(.atHome) .upper.directorDeck .stageHead{
+  height:40px;min-height:40px;background:var(--n2);border-bottom:1px solid var(--rail-edge)
+}
+.appShell.editing .upper .transport{background:var(--n2);border-top:1px solid var(--rail-edge)}
+.appShell.editing .upper .stageHead :is(.toolVeil,.drop),.appShell.editing .transport .drop{border-radius:4px}
+.appShell.editing .upper .stageHead .toolVeil{background:none;padding:0;border:none}
+.appShell.editing .upper .divider{background:var(--n0);z-index:2}
+.appShell.editing .upper .divider:is(:hover,:focus-visible):after{background:var(--n14);border-radius:1px}
+.appShell.editing .upper.directorDeck .timeline .tlFilm{display:none}
+.appShell.editing .upper.directorDeck .timeline .tlTools{
+  background:var(--n3);height:44px;min-height:40px;border:0;border-bottom:1px solid var(--rail-edge);padding:0 12px
+}
+.appShell.editing .upper.directorDeck .timeline .tlTools .tc{
+  font:600 21px/1 var(--rail-mono);color:var(--n23);font-variant-numeric:tabular-nums;
+  letter-spacing:normal;padding:0 4px 0 2px;margin:0;
+  background:none;box-shadow:none;border:0;border-radius:3px;height:32px
+}
+.appShell.editing .upper.directorDeck .timeline .tlTools .tc:before{display:none}
+.appShell.editing .upper.directorDeck .timeline .tlTools .tc:hover{background:var(--n7)}
+.appShell.editing .upper.directorDeck .timeline .tlTools .fps{font-size:11.5px;color:var(--n18)}
+.appShell.editing .upper .timeline .labelTitle{background:var(--n4)}
+.appShell.editing .upper .timeline .clip{border-radius:3px}
+.appShell.editing .upper .timeline .clip:not(.audio){box-shadow:none}
+.appShell.editing .upper .timeline .clip:not(.audio)::before{border-radius:0}
+.appShell.editing .upper .timeline .trackRow.selected .trackLabel{background:var(--n7)}
+.appShell.editing.dualDock:not(.focusMode) .upper.directorDeck{
+  grid-template-columns:var(--towerW) var(--divider) minmax(0,1fr) var(--divider) var(--propertyW);
+  grid-template-rows:minmax(0,1fr) var(--divider) minmax(160px,var(--timelineH))
+}
+.appShell.dualDock .commandTower.mode-wide{
+  grid-column:1;grid-row:1;
+  position:static;container-type:normal;container-name:none;
+  grid-template-rows:var(--benchHeader) minmax(0,1fr);overflow:visible
+}
+.appShell.dualDock .commandTower.mode-wide .towerHead{container:workbench / inline-size}
+.appShell.dualDock .mode-wide .towerDiv{display:none}
+.appShell.dualDock .mode-wide .inspector{
+  position:absolute;right:0;top:0;bottom:0;left:auto;display:flex;width:var(--propertyW);height:auto;
+  border-radius:0;z-index:1
+}
+.appShell.dualDock .upper .mode-wide .towerHead .sourceNav button.on small{display:inline}
+.appShell.dualDock .upper .mode-wide .towerHead .sourceNav button.on{gap:4px}
+.appShell.dualDock .upper .mode-wide .towerHead .sourceNav button{font-size:12.5px;padding:0 4px}
+.appShell.dualDock .upper .mode-wide .inspector>.layerName{height:52px;gap:8px;padding:4px 12px 2px}
+.appShell.dualDock .upper .mode-wide .inspector>.layerName>input{font-size:15px;font-weight:620}
+.appShell.dualDock .upper .mode-wide .inspector>.layerName .labelColor svg{width:20px;height:20px}
+.appShell.dualDock .upper .mode-wide .inspector>.tabs{height:36px}
+.appShell.dualDock .upper .towerColDiv{grid-column:2;grid-row:1}
+.appShell.dualDock .upper .propsDiv{grid-column:4;grid-row:1/-1}
+.appShell.dualDock .upper .directorWing{display:contents}
+.appShell.dualDock .upper .theaterBay{grid-column:3;grid-row:1}
+.appShell.dualDock .upper .wingDiv{grid-column:1/4;grid-row:2}
+.appShell.dualDock .upper .directorDeck .timeline,.appShell.dualDock .upper.directorDeck .directorWing>.timeline{grid-column:1/4;grid-row:3;--labelW:var(--towerW)}
+@media(max-width:1310px){
+  .appShell.editing>header .createTools>.btn{padding:0 8px;gap:4px}
+  .appShell.editing>header .railRule{margin-inline:4px}
+}
+@media(max-width:1199px){
+  .appShell.editing:not(.atHome)>header{grid-template-columns:minmax(163px,1fr) auto minmax(263px,1fr);gap:4px}
+  .appShell.editing .headerProject .brand .brandButton b{display:none}
+  .appShell.editing .headerRight .btn.icon{width:27px}
+  .appShell.editing .headerRight .exportBtn.btn{padding:0 8px}
+  .appShell.editing>header .createTools>.btn{flex-direction:column;font-size:10.5px;gap:4px;height:43px;padding:0 4px;width:44px}
+  .appShell.editing>header .createTools>.btn.openComponents{border:0;height:43px;background:var(--n6)}
+  .appShell.editing>header .railRule{margin-inline:1px}
+  .appShell.editing:not(.atHome){--axis:48px;--topbar:50px}
+}
+@media(max-width:1040px){
+  .appShell.editing .upper.directorDeck .timeline .tlTools{height:37px;min-height:37px;padding:0 8px}
+  .appShell.editing .upper.directorDeck .timeline .tlTools .tc{font-size:16px}
+  .appShell.editing .upper.directorDeck .timeline .tlTools .fps{display:none}
+  .appShell.editing .upper.directorDeck .stageHead{min-height:35px;height:35px}
+}
+@container workbench (max-width:285px){
+  .appShell.dualDock .upper .mode-wide .towerHead .sourceNav button.on small{display:none}
+  .appShell.editing .upper .towerHead .towerModes button{width:24px}
+}
+@container(max-width:795px){
+  .appShell.editing .upper.directorDeck .timeline .tlTools .tc{font-size:16px}
+  .appShell.editing .upper.directorDeck .timeline .tlTools .fps{display:none}
+}
+.appShell.editing :is(button,select,input,textarea,summary,[tabindex]):focus-visible{
+  outline:2px solid var(--n21);outline-offset:-2px
+}
+@media(prefers-reduced-motion:reduce){
+  .appShell.editing>header .modeStrip>button svg,.appShell.editing>header .createTools>.btn svg{transition:none;transform:none}
+}
+
+/* The rail remains a view switcher when the sequence is too short to scrub. */
+.appShell.editing>header .modeStrip{overflow:visible}
+.projectOverview{
+  position:relative;flex:1;min-height:0;width:100%;margin:12px 0;
+  touch-action:none;cursor:ns-resize;isolation:isolate;
+}
+.projectOverview>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.projectOverview :is(.msGrid,.msMarks){vector-effect:non-scaling-stroke;stroke-width:1;stroke:var(--n12)}
+.projectOverview .msMarks{stroke:var(--n18)}
+.msSpan{fill:var(--n4)}
+.msTrack{fill:var(--n11)}
+.msCurrent{fill:var(--n18)}
+.projectOverview:hover .msTrack{fill:var(--n14)}
+.projectOverview:hover .msCurrent{fill:var(--n21)}
+.overviewHead{position:absolute;left:1px;right:1px;height:1px;background:var(--n23);pointer-events:none}
+.overviewHead:before,.overviewTime:before{
+  content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:6px;height:8px;background:var(--n23);clip-path:polygon(0 0,100% 50%,0 100%)
+}
+.overviewTime{
+  position:absolute;left:calc(100% + 10px);z-index:12;transform:translateY(-50%);
+  border-radius:3px;padding:4px 8px;background:var(--n22);color:var(--n0);
+  font:600 12px/1 var(--rail-mono);font-variant-numeric:tabular-nums;pointer-events:none;
+}
+.overviewTime:before{left:auto;right:100%;background:var(--n22);transform:translateY(-50%) rotate(180deg)}
+.appShell.editing .upper.directorDeck .timeline .tlTools:has(.scrubUnit){height:48px;min-height:45px}
+.scrubUnit{flex:none;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.appShell.editing .upper.directorDeck .timeline .scrubUnit .tc{gap:0;display:inline-flex;align-items:center;padding:0}
+.appShell.editing .upper.directorDeck .timeline .scrubUnit .inputTime{width:12.6ch;padding:0 4px;line-height:1.15}
+.scrubUnit .tc b{
+  display:inline-block;min-width:1.6em;padding:.14em .21em .14em .17em;color:var(--rail-contrast);background:var(--rail-active);
+  font-weight:650;clip-path:polygon(0 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%);
+}
+.frameDial{
+  flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;
+  color:var(--n21);cursor:grab;touch-action:none
+}
+.frameDial:active{cursor:grabbing}
+.frameDial svg{display:block;width:100%;height:100%;pointer-events:none}
+.frameDial svg>g:first-child{color:var(--n15)}
+.frameDial .dialWell{fill:var(--n5);stroke:var(--n9)}
+.frameDial .dialArc{fill:none;stroke:currentColor;stroke-width:1.5}
+.frameDial:is(:hover,:focus-visible) .dialWell{fill:var(--n8);stroke:var(--n13)}
+.frameDial:hover svg>g:first-child{color:var(--n21)}
+.appShell.editing .inspector .fxIntro:has(>button+button){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px
+}
+.appShell.editing .inspector .fxIntro:has(>button+button)>.btn{min-width:0;padding:0 4px;font-size:12px;gap:4px}
+.appShell.editing .inspector .fxIntro>.hint{grid-column:1/-1}
+.appShell.dualDock .mode-wide .inspector .projectInfo>.btn{margin-top:4px}
+@container(min-width:1140px){
+  .dualDock .scrubUnit{width:calc(min(var(--towerW),318px) - 18px)}
+}
+@container(max-width:980px){
+  .scrubUnit{gap:4px}
+  .appShell.editing .upper.directorDeck .timeline .scrubUnit .tc{font-size:16px}
+  .appShell.editing .upper.directorDeck .timeline .scrubUnit .fps{display:none}
+  .frameDial{width:35px;height:35px}
+  .appShell.editing .upper.directorDeck .timeline .tlTools:has(.scrubUnit){height:41px;min-height:40px}
+}
+@container(max-width:750px){
+  .frameDial{display:none}
+  .appShell.editing .upper.directorDeck .timeline .tlTools:has(.scrubUnit){height:37px;min-height:37px}
+}
+@media(max-height:650px){
+  .appShell.editing:not(.atHome)>header .modeStrip>button{gap:4px;flex-basis:46px;height:46px}
+  .projectOverview{margin-block:4px}
+}
+@media(max-height:486px){
+  .projectOverview{display:none}
+}
+
+
+.overviewWindow{
+  position:absolute;display:block;inset-inline:6px 4px;border:1px solid var(--n16);border-left:none;
+  min-height:2px;pointer-events:none
+}
+.overviewHead{box-shadow:0 1px 0 var(--n0),0 -1px 0 var(--n0)}
+@container (min-width:1080px){
+  .appShell.editing .upper.directorDeck .timeline .scrubUnit .fps{display:block;margin-left:4px}
+}
+/* A blank frame shows its own slate. It disappears as soon as a layer exists. */
+.appShell:not(.atHome) .stage .viewport .emptyStage{
+  width:min(360px,calc(100% - 28px));max-height:calc(100% - 8px);
+  justify-content:center;align-items:stretch;padding:8px 16px 12px;
+  background:color-mix(in srgb,var(--rail-ground) 96%,transparent);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 15px),calc(100% - 15px) 100%,0 100%);
+}
+.appShell .emptyStage .slateName{
+  display:flex;align-items:stretch;flex-direction:column;gap:8px;min-width:0;text-align:left;
+  background:none;border:none;border-radius:0;padding:0 0 16px;border-bottom:1px solid var(--n9)
+}
+.appShell .emptyStage .slateRail{
+  display:flex;align-items:center;gap:12px;width:100%;margin:0 0 8px;color:var(--n19)
+}
+.emptyStage .slateRail i{height:1px;flex:1;background:var(--n11)}
+.appShell .emptyStage .slateRail span{font:500 12px/1.25 var(--rail-mono);color:var(--n18)}
+.appShell .emptyStage .slateRail svg{color:var(--n21);margin:0}
+.appShell:not(.atHome) .emptyStage .slateName strong{
+  margin:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font:650 clamp(24px,4.3cqi,34px)/1.3 var(--rail-ui);
+  letter-spacing:normal;color:var(--n22);text-shadow:none
+}
+.appShell .emptyStage .slateName:hover strong{color:var(--n23);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.appShell .emptyStage .slateData{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.appShell .emptyStage .slateData span{color:var(--n18);font:500 13px/1.35 var(--rail-mono);font-variant-numeric:tabular-nums}
+.appShell:not(.atHome) .stage .emptyStage>.flex{justify-content:space-between;align-items:center;gap:4px;margin-top:16px}
+.appShell:not(.atHome) .stage .emptyStage .btn{
+  gap:4px;flex:auto;padding:0 4px;border:0;border-radius:4px;box-shadow:none;background:none;color:var(--n20)
+}
+.appShell:not(.atHome) .stage .emptyStage .btn:first-child{
+  background:var(--n22);color:var(--n0);box-shadow:none;border:0;border-radius:4px;padding:0 8px;gap:4px
+}
+.appShell:not(.atHome) .stage .emptyStage .btn svg{color:inherit}
+.appShell:not(.atHome) .stage .emptyStage .btn:hover{background:var(--n8);color:var(--n23)}
+.appShell:not(.atHome) .stage .emptyStage .btn:first-child:hover{background:var(--n19);color:var(--n1)}
+.appShell:not(.atHome) .stage .emptyStage .btn:first-child:focus-visible{outline-color:var(--n2);outline-offset:-4px}
+.appShell .stage .viewport:has(.emptyStage){container:blankStage / size}
+@container blankStage (height < 250px){
+  .appShell .emptyStage .slateRail{display:none}
+  .appShell .emptyStage .slateName{padding-bottom:8px;gap:4px}
+  .appShell:not(.atHome) .stage .emptyStage>.flex{margin-top:8px}
+}
+@container blankStage (height < 150px){
+  .appShell .emptyStage .slateName{display:none}
+  .appShell:not(.atHome) .stage .emptyStage>.flex{margin-top:0}
+}
+@container blankStage (width < 350px){
+  .appShell .emptyStage .slateData span{font-size:11px}
+  .appShell:not(.atHome) .stage .emptyStage .btn svg{display:none}
+}
+
+
+@container(max-width:1290px){
+  .appShell.editing .upper.directorDeck .timeline .tlTools .motionTools .btn:first-child span{display:none}
+}
+
+
+/* Input edges and comfortable hit areas in the editing surface. */
+.appShell.editing{
+  --field-edge:var(--n14)
+}
+:root[data-theme="cloud"] .appShell.editing{--field-edge:var(--n16)}
+.appShell.editing .upper.directorDeck .inspector{overflow-y:auto;overscroll-behavior:contain}
+.appShell.editing .upper.directorDeck .inspector .inspectorScroll{min-height:0}
+.appShell.editing .upper.directorDeck :is(.search,.drop,textarea.copy,.layerName>input,.tc.inputTime){
+  box-shadow:inset 0 -1px 0 var(--field-edge)
+}
+.appShell.editing .upper.directorDeck :is(.search,.drop,textarea.copy,.layerName>input):focus-within{
+  box-shadow:inset 0 -2px 0 var(--n22)
+}
+.appShell.editing .upper.directorDeck .libraryTools .search{height:32px}
+.appShell.editing .upper .libraryTools .search input{height:30px}
+.appShell.editing .upper.directorDeck .libraryTools :is(.contactSwitch,.btn.solid){height:32px}
+.appShell.editing .upper .library .shelfTabs button,.appShell.editing .upper .library .presetKinds button,
+.appShell.editing .upper .library .speechEntries button.btn{height:32px}
+.appShell.editing .upper .libraryScroll .dropHere.virgin{justify-content:center;align-items:center;gap:4px}
+.importBlank{
+  display:flex;flex-direction:column;flex:none;align-items:center;justify-content:center;
+  background:none;color:var(--n20);border:none;gap:4px;height:52px;padding:0 8px
+}
+.appShell.editing .upper .libraryScroll .importBlank:is(:hover,:focus-visible) b{text-decoration:underline;text-underline-offset:4px}
+.appShell.editing .upper.directorDeck .inspector .layerName>input{height:32px;opacity:1}
+.appShell.editing .upper.directorDeck .inspector .sectionHead{min-height:32px}
+.appShell.editing .upper.directorDeck .inspector :is(.groupTitle,button.num,.sectionHead .btn:not(.icon),.openTrack,.two .btn:not(.icon),.pivotOptions .checkbox,.row>.btn:not(.icon)){min-height:30px}
+.appShell.editing .upper.directorDeck .inspector .fieldValue .flex .btn:not(.icon){min-height:30px}
+.appShell.editing .upper.directorDeck .stage :is(.stageHead,.transport) .btn:not(.icon){min-height:30px;font-size:11px}
+.appShell.editing .upper.directorDeck .timeline .tlTools>.btn:not(.icon){min-height:30px;font-size:11px}
+.appShell.editing .upper.directorDeck .timeline .keyRow{height:32px}
+.appShell.editing .upper.directorDeck .timeline .trackLabel button.layerText,
+.appShell.editing .upper.directorDeck .timeline .keyVector button.num{min-height:30px}
+.appShell.editing .upper.directorDeck .timeline .keyVector button.num b,
+.appShell.editing .upper.directorDeck .timeline .ruler span.tick{font-size:11px}
+.appShell.editing .upper.directorDeck .timeline .trackLabel button.layerText{line-height:1.2}
+
+
+.appShell.editing .upper.directorDeck .timeline .tlTools input[type=range]{min-width:32px;flex-shrink:1}
+@container(max-width:640px){
+  .appShell.editing .upper.directorDeck .timeline .tlTools:has(.scrubUnit){padding-inline:4px;gap:1px}
+  .appShell.editing .upper.directorDeck .timeline .tlTools .scrubUnit .tc{font-size:14px}
+  .appShell.editing .upper.directorDeck .timeline .tlTools .tempoTool span{display:none}
+  .appShell.editing .upper.directorDeck .timeline .tlTools .tempoTool svg{display:block}
+}
+
+
+/* Keep the view switcher and the window commands fixed in every project view. */
+.appShell.editing>header .headerRight{grid-column:3}
+.appShell.editing.modelingMode main.modelStudio{margin-left:var(--axis);padding-left:0}
+.appShell.editing.focusMode .upper.directorDeck{margin-left:var(--axis);padding:0}
+.appShell.editing.focusMode .upper .directorWing{grid-template-rows:minmax(0,1fr)}
+.appShell.editing.focusMode .upper.directorDeck .stage{border-radius:0}
+.appShell.editing.focusMode>header .createTools{display:none}
+@media(max-height:530px){
+  .appShell.editing>header .modeStrip{gap:2px;padding-top:3px;padding-bottom:48px}
+  .appShell.editing:not(.atHome)>header .modeStrip>button{flex-basis:40px;height:40px;gap:2px;font-size:10px}
+  .appShell.editing>header .backHome{top:calc(100dvh - 43px)}
+}
+@media(max-height:415px){
+  .appShell.editing>header .modeStrip{overflow-y:auto}
+  .appShell.editing:not(.atHome)>header .modeStrip>button{flex-basis:30px;height:30px;font-size:0;gap:0}
+  .appShell.editing>header .backHome{background:var(--rail-ground)}
+}
+
+/* The outer panels retain their real dimensions on the first paint. */
+.appShell[data-opening] .inspector:not(:hover):not(:focus-within) .inspectorScroll,
+.appShell[data-opening] .library:not(:hover):not(:focus-within){
+  content-visibility:hidden;
+}

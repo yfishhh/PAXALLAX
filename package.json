@@ -1,0 +1,32 @@
+{
+  "name": "paxallax3",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Windows motion graphics and compositing editor for music videos",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "desktop": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/desktop.ps1",
+    "test": "node --test tests/*.test.mjs",
+    "test:rig": "node tests/rig-reference.mjs",
+    "test:render": "node tools/build.mjs --test && node tests/nested-preview-render.mjs",
+    "test:locale": "node tools/locale-check.mjs --inventory --strict"
+  },
+  "dependencies": {
+    "lucide-react": "0.561.0",
+    "mp4box": "2.6.0",
+    "planck": "1.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "esbuild": "0.27.7",
+    "playwright-core": "1.66.1"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yfishhh/PAXALLAX.git"
+  }
+}

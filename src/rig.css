@@ -1,0 +1,116 @@
+.appShell:not(.atHome) main.modelStudio:has(.rigDock){
+  grid-template-rows:minmax(0,1fr) auto;
+  grid-template-columns:clamp(205px,17vw,285px) minmax(0,1fr) clamp(285px,22.8vw,360px)
+}
+.modelStudio:has(.rigDock)>.meshProperties{grid-column:3;grid-row:1/-1}
+.modelStudio:has(.rigDock)>.meshView{grid-column:2;grid-row:1}
+.rigDock{grid-row:2;grid-column:1/3;position:relative;display:flex;min-height:0;min-width:0}
+.rigDock>.divider{position:absolute;top:-7px;height:7px;left:0;right:0;z-index:9;cursor:ns-resize}
+.appShell:not(.atHome) .rigDock .timeline{grid-row:auto;height:auto;width:100%;flex:1;min-height:0;border-radius:8px;border:1px solid var(--n6);background:var(--n2);color:var(--text)}
+.appShell:not(.atHome) .rigDock .timeline .tlFilm{display:none}
+.appShell:not(.atHome) .rigDock .timeline .tlTools{height:39px;gap:4px;padding-inline:8px;overflow-x:auto;scrollbar-width:none}
+.appShell:not(.atHome) .rigDock .timeline .tlTools .tc{font-size:14px;height:28px;font-variant-numeric:tabular-nums}
+.appShell:not(.atHome) .rigDock .timeline .tlTools .tc:before{display:none}
+.appShell .rigDock .trackRow .trackLabel{background:var(--n2);gap:6px}
+.appShell .rigDock .trackRow.labelTitle,.appShell .rigDock .trackRow.rulerRow .trackLabel{background:var(--n3)}
+.rigDock .trackLabel.labelTitle>b,.rigDock .sourceTake b{white-space:nowrap;text-overflow:ellipsis;min-width:0;overflow:hidden}
+.rigDock .sourceTake .trackLabel{padding-inline:13px 18px;font-size:12px}
+.rigDock .sourceTake .trackLabel>span{color:var(--n15);flex:none}
+.rigDock .sourceTake .trackLabel>small{margin-left:auto;color:var(--n16);flex:none}
+.rigDock .poseTrackBlock .trackRow {height:30px;min-height:30px}
+.rigDock .trackRow .keyLabel{padding-left:14px}
+.takeStrip{position:absolute;top:6px;bottom:6px;border-radius:3px;background:#303d4b linear-gradient(to right,#a6c8e433 0 1px,transparent 1px 100%) var(--shift,0) center/var(--period,100%) 100%;border:1px solid #7894ae66;pointer-events:none}
+.takeStrip.baked{filter:grayscale(1);opacity:.55}
+.rigShelf .meshTitle small,.rigHeading small{color:var(--n16);font-family:var(--mono);font-size:11px}
+.rigShelf .meshTitle .btn{font-size:11px;color:var(--n19);padding:3px 4px}
+.rigChoices{padding:10px 9px;display:grid;gap:6px;border-bottom:1px solid var(--n5)}
+.rigChoices>div,.rigChoices>div>label{display:flex;align-items:center;gap:6px;min-width:0}
+.rigChoices>div>label{flex:1;max-width:100%;min-height:29px}
+.rigChoices label:not(.drop){padding-inline:8px;background:var(--n3);border:1px solid var(--n6);border-radius:5px;color:var(--n17)}
+.rigChoices label>input{flex:1;min-width:0;width:0;background:transparent;color:var(--n22);border:none!important;outline:none;box-shadow:none!important;padding:1px}
+.rigChoices label:focus-within{border-color:var(--n14)}
+.rigChoices select,.poseControls select{min-width:0;width:100%;text-overflow:ellipsis}
+.rigShelf .jointList{padding:6px;scrollbar-gutter:auto}
+.jointLine{display:flex;align-items:center;min-height:28px;gap:0;min-width:0;padding-left:calc(5px + var(--indent)*10px);border-radius:5px;position:relative}
+.jointLine:hover{background:var(--n4)}
+.jointLine.selected{background:var(--n7);color:var(--n23)}
+.jointLine.selected:before{position:absolute;content:"";left:1px;top:7px;bottom:7px;width:2px;border-radius:2px;background:var(--n22)}
+.jointLine>i,.jointLine>.treeToggle{width:15px;flex:none;color:var(--n16);display:grid;place-items:center;min-height:24px}
+.jointLine>.treeToggle:hover{color:white}
+.boneSelect{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center;gap:7px;text-align:left;color:var(--n18);padding:5px 7px 5px 2px;font:12px "Segoe UI","Microsoft YaHei UI",sans-serif}
+.boneSelect>span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.boneSelect>svg{flex:none;opacity:.72}
+.jointLine.selected .boneSelect,.boneSelect:hover{color:var(--n23)}
+.jointLine.selected .boneSelect>svg{opacity:1}
+.poseControls,.rigSection{display:flex;flex-direction:column;min-width:0}
+.rigSection{padding:13px;gap:9px;border-bottom:1px solid var(--n6)}
+.rigSection:last-child{border:0}
+.poseControls.compact .rigSection{padding:5px 0 9px;gap:7px}
+.poseControls .drop{flex:1;width:100%;min-width:0;min-height:29px}
+.rigHeading,.rigLine,.jointAuto,.motionStatus,.clipTiming,.poseButtons,.bakeCheck>div,.jointChannel>div,.jointChannel>div>button:first-child{display:flex;align-items:center;gap:7px}
+.rigHeading{height:25px;color:var(--n21)}
+.rigHeading b{font-size:13px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+.rigHeading .btn.icon{margin-inline:-3px}
+.rigLine,.jointAuto,.motionStatus{justify-content:space-between;color:var(--n17);font-size:12px;min-height:21px}
+.motionStatus{font-size:11px;min-height:14px}
+.motionStatus>span{font-family:Consolas,monospace;letter-spacing:.02em}
+.motionStatus>button{color:var(--n19)}
+.motionStatus>button:hover{color:var(--n23)}
+.motionBar{height:3px;background:var(--n7);border-radius:3px;overflow:hidden}
+.motionBar>i{display:block;height:100%;background:var(--n21)}
+.poseControls .clipTiming>.num,.poseControls .rigLine>.num{width:calc(50% - 4px);height:28px}
+.poseControls .field{min-width:0;font-size:12px;margin:0;height:auto}
+.poseControls .fieldValue{max-width:64%}
+.poseControls .field .num{max-width:92px}
+.jointChannel{display:flex;flex-direction:column;gap:5px}
+.jointChannel>div{gap:4px}
+.jointChannel>div:first-child>button:first-child{font-weight:500;color:var(--n16);padding:2px;gap:6px;font-size:12px}
+.jointChannel.current>div:first-child>button:first-child,.jointChannel>div:first-child>button:first-child:hover{color:var(--n23)}
+.jointChannel>div:first-child>.btn.icon,.jointChannel>div:first-child>.diamond{width:23px;height:22px;min-height:22px;flex:none}
+.jointChannel .diamond{display:grid;place-items:center;color:var(--n14)}
+.jointChannel .diamond.animated,.jointChannel .diamond.keyed{color:var(--n23)}
+.poseControls .jointNumbers .num{flex:1;min-width:0;width:0;max-width:100%;height:29px;gap:2px;padding:2px 5px;overflow:hidden;font-size:12px}
+.poseControls .jointNumbers .num i{font-size:10px;color:var(--n15)}
+.poseControls .jointNumbers .num b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.poseControls .jointNumbers .num small{font-size:10px}
+.poseControls .jointChannel.current .jointNumbers .num{border-color:var(--n10)}
+.poseButtons{margin-top:6px}
+.poseButtons .btn:not(.icon){flex:1}
+.poseButtons>.btn.icon{border:1px solid var(--n7);border-radius:4px}
+.poseControls .btn{font-size:12px}
+.bakeCheck,.rigNote{font-size:11.5px;line-height:1.65;color:var(--n16);margin:0}
+.bakeCheck{padding:9px;border:1px solid var(--n8);background:var(--n4);border-radius:6px;color:var(--n19)}
+.bakeCheck>div{margin-top:8px;justify-content:end}
+.poseOverlay{width:100%;height:100%;position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;touch-action:none}
+.poseOverlay :is(.jointBody,.jointNode,.jointRing,.jointAxis,.poseOrigin){pointer-events:visiblePainted;cursor:pointer}
+.poseOverlay .poseHit{pointer-events:all}
+.poseOverlay :is(.poseOrigin,.jointAxis,.jointRing){cursor:grab}
+.poseOverlay :is(.jointNode,.jointBody):hover>:last-child{fill:#ffcc83;stroke:#161616}
+.poseOverlay :is(.jointAxis,.jointRing):hover{filter:brightness(1.4)}
+.poseOverlay .jointRing:hover .jointNub{r:5}
+.poseOverlay text{font:bold 11px "Segoe UI",sans-serif}
+.modelStudio .poseTools{z-index:5}
+@media(max-width:1150px){
+  .appShell:not(.atHome) main.modelStudio:has(.rigDock){grid-template-columns:192px minmax(0,1fr) 267px}
+  .rigSection{padding:9px}
+  .modelStudio:has(.rigDock) .meshViewHead{padding-inline:5px;gap:4px}
+  .modelStudio:has(.rigDock) .meshViewHead .drop{min-width:0;flex:1}
+  .modelStudio:has(.rigDock) .meshViewHead select{min-width:0}
+  .modelStudio .poseTools .btn{font-size:0;gap:0}
+}
+@media(max-height:812px){
+  .poseControls .rigSection{padding-block:9px;gap:6px}
+  .modelStudio .jointLine{min-height:25px}
+  .modelStudio:has(.rigDock) .meshToolDock{bottom:10px}
+  .modelStudio:has(.rigDock) .meshFoot{height:26px}
+}
+.rigDock .trackRow.sourceTake .trackLabel{display:flex;align-items:center;gap:9px}
+.rigDock .sourceTake .trackLabel>small{white-space:nowrap;width:auto;min-width:max-content}
+.modelStudio:has(.rigDock) .meshToolDock.poseTools{flex-direction:column;top:50%;bottom:auto;left:12px;transform:translateY(-50%);padding:4px;gap:2px}
+.modelStudio:has(.rigDock) .meshToolDock.poseTools i{width:26px;height:1px;margin:3px 0}
+.modelStudio:has(.rigDock) .meshToolDock.poseTools .btn{width:43px;height:42px}
+.appShell .assetList .dropHere span,.appShell .dropHere>span{white-space:normal;text-align:center;line-height:1.6;max-width:100%}
+@media(max-height:790px),(max-width:1150px){
+ .modelStudio:has(.rigDock) .meshToolDock.poseTools{top:55%}
+ .modelStudio:has(.rigDock) .meshToolDock.poseTools .btn{font-size:0;gap:0;height:32px;width:32px}
+}

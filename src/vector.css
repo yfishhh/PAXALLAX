@@ -1,0 +1,31 @@
+.maskSeed{padding:10px 9px 3px;display:flex;flex-direction:column;gap:9px;margin-bottom:3px}
+.seedHeader,.seedFooter,.vectorTabs,.mattePick,.matteLabel,.shapePathRow,.maskSizes{display:flex;align-items:center;gap:5px}
+.seedHeader b{font-weight:600;color:var(--text);font-size:12px}
+.vectorTabs,.shapeTypes{background:var(--inset);border-radius:7px;gap:2px;padding:3px}
+.vectorTabs button,.shapeTypes button{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 7px;min-height:22px;border-radius:5px;color:var(--sub);font-size:11px}
+.seedShapes,.shapeTypes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.seedShapes button{height:57px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;font-size:11px;background:var(--low);color:var(--sub);border-radius:7px;border:1px solid var(--line);padding:0}
+.seedShapes b{font-weight:500;white-space:nowrap;letter-spacing:-.025em}
+.seedShapes svg,.shapeTypes svg{transition:transform .16s cubic-bezier(.17,.8,.35,1)}
+.seedShapes button:hover svg,.shapeTypes button:hover svg{transform:scale(1.11)}
+.seedShapes button:active svg,.shapeTypes button:active svg{transform:scale(.9)}
+.shapeTypes{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.shapeTypes button{padding:3px 0;min-height:29px;min-width:0}
+.shapeTypes button:is(:hover,[aria-pressed=true]),.vectorTabs button:is(:hover,[aria-pressed=true]),.seedShapes button:is(:hover,[aria-pressed=true]){color:var(--text);background:var(--n7);border-color:var(--n13)}
+.seedShapes button[aria-pressed=true],.shapeTypes button[aria-pressed=true],.vectorTabs button[aria-pressed=true]{background:var(--n20);color:var(--n1);border-color:transparent}
+.seedFooter .num,.maskSizes .num{flex:1;min-width:0;width:0}
+.seedFooter>.drop,.mattePick>.drop,.shapePathRow>.drop{flex:1.4;min-width:0}
+.seedFooter>.btn{font-size:11px;padding:0 6px}
+.maskSeed .drop select,.maskSizes,.shapePathRow,.seedFooter{font-size:11.5px}
+.maskSizes span,.shapePathRow span,.seedFooter span{color:var(--sub)}
+.maskSizes .btn.icon{width:22px;height:22px}
+.matteExtra{display:flex;flex-direction:column;gap:6px;background:var(--inset);border-radius:7px;padding:5px}
+.matteLabel>button:not(.btn){flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.matteLabel .btn.icon{width:22px;height:22px}
+.matteExtra .two{grid-template-columns:.8fr 1.2fr}
+.mattePick .btn:first-child{cursor:crosshair}
+.vectorMore[open],.maskPanel details[open]{display:flex;flex-direction:column;gap:6px}
+.vectorMore>div,.maskPanel details>div{margin:6px 0}
+.maskPanel details>.btn,.vectorMore>.btn{width:100%;margin:3px 0}
+@media(prefers-reduced-motion:reduce){.seedShapes svg,.shapeTypes svg{transition:none}}
+

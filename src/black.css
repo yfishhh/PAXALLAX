@@ -1,0 +1,246 @@
+/* Studio shell. Neutral surfaces keep artwork and scene tools distinguishable. */
+:root[data-theme=graphite]{
+  --oo-glass:var(--n2);--oo-glass-deep:var(--n1);--oo-blur:none;--oo-cta:var(--n22);
+  --oo-signal-soft:var(--n7);--oo-signal-line:var(--n11);--oo-signal-glow:transparent;
+  --oo-edge:none;--oo-shadow-card:none;--oo-silver:linear-gradient(#fff,#dcdcdc);--oo-bracket:#bfbfbf;
+  --amber:var(--c-accent);--accent:var(--c-accent);--accentInk:var(--c-accentInk);
+  --gx:#ff7867;--gy:#ffc05c;--gz:#69adff;--ui:"Segoe UI Variable Text","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+}
+:root[data-theme=graphite] .appShell:not(.atHome){background:#050505}
+.appShell:not(.atHome)::after{content:none}
+:root .appShell :is(.brandButton,.homeBrand) img{border-radius:0}
+:root[data-theme=cloud] :is(.brandButton,.homeBrand) img{filter:invert(1)}
+.appShell:not(.atHome) .upper :is(.panel,.stage,.library,.timeline,.inspector){border-radius:var(--radius)}
+:root[data-theme=graphite] .appShell:not(.atHome) :is(header,.panel,.stage,.createTools){backdrop-filter:none}
+.appShell:not(.atHome) .upper .createTools{align-self:stretch;width:56px;max-height:none;padding:5px;gap:2px;border-radius:var(--radius);justify-content:flex-start;box-shadow:none;min-height:0}
+.appShell:not(.atHome) .upper .createTools>.btn{width:100%;min-height:24px;flex:0 1 46px;height:46px;gap:3px;border-radius:5px;padding:0;font:500 10.5px/1.3 var(--ui);color:var(--n18)}
+.appShell:not(.atHome) .upper .createTools>.btn svg{width:17px;height:17px;stroke-width:1.65;color:var(--n21)}
+.appShell:not(.atHome) .upper .createTools>.btn.openComponents{color:var(--text);background:var(--n7);font-weight:600}
+.appShell:not(.atHome) .upper .createTools>.btn:hover{color:var(--text);background:var(--n8)}
+.railRule{margin:4px auto;width:65%;height:1px;flex:none;background:var(--n8)}
+@container (height < 396px){
+  .appShell:not(.atHome) .upper .createTools{width:44px;gap:1px}
+  .appShell:not(.atHome) .upper .createTools>.btn{font-size:0;gap:0;flex-basis:35px}
+  .railRule{margin:2px 0}
+}
+@container (height < 230px){.appShell:not(.atHome) .upper .createTools{overflow-y:auto}}
+.appShell:not(.atHome) :is(.modeStrip,.stageHead .toolVeil){border-radius:7px;box-shadow:none}
+.appShell:not(.atHome) .modeStrip button{border-radius:5px;min-width:50px;padding:0 15px}
+.appShell:not(.atHome) .modeStrip button[aria-pressed=true]{background:var(--n7);box-shadow:none}
+.appShell:not(.atHome) .modeStrip button:after{content:none}
+.appShell:not(.atHome) .stageHead .toolVeil .btn.icon{border-radius:5px}
+:root[data-theme=graphite] .appShell :is(.btn.solid,.exportBtn,.playBtn,.trackModeTabs button[aria-selected=true]){color:var(--accentInk);background:var(--n22);border-color:transparent;box-shadow:none;text-shadow:none}
+:root[data-theme=graphite] .appShell :is(.btn.solid,.exportBtn,.playBtn) svg{color:inherit}
+:root[data-theme=graphite] .appShell .btn.solid:enabled:hover{background:var(--n20);color:var(--accentInk)}
+:root[data-theme=graphite] .appShell .startPage .btn.solid:enabled:hover{color:var(--accentInk)}
+:root[data-theme=graphite] .appShell :is(.brandButton b,.homeBrand b){letter-spacing:.055em}
+:root[data-theme=graphite] .appShell :is(.toast.show,.tipText){background:#242424;color:#fafafa;border:1px solid #555;box-shadow:0 7px 26px #0008;line-height:1.55}
+:root[data-theme=graphite] .appShell .timeline .playLine{background:#fff;box-shadow:0 0 0 1px #0007;width:1px}
+:root[data-theme=graphite] .appShell .timeline .playLine:before{box-shadow:0 0 0 1px #0008}
+:root[data-theme=graphite] .appShell .viewport{background-color:#080808}
+:root[data-theme=graphite] .appShell :is(.trackGraphSmooth,.trackGraphPlay){stroke:#eee}
+:root[data-theme=graphite] .appShell .trackGraphPlay{stroke-dasharray:2 2}
+.appShell .towerModes button{height:23px}
+.appShell :is(input,button,select,textarea,summary,[tabindex]):focus-visible,.componentPalette button:focus-visible{outline:2px solid var(--n21);outline-offset:-2px}
+.appShell :is(.btn.solid,.playBtn):focus-visible{outline-color:var(--accentInk);outline-offset:-4px}
+@media(max-width:1220px){.appShell:not(.atHome) .modeStrip button{min-width:42px;padding:0 10px}}
+@media(max-width:1030px){.appShell:not(.atHome) .modeStrip button{min-width:36px;padding:0 6px}.appShell:not(.atHome) .headerProject .compMeta{display:none}}
+@media(prefers-reduced-motion:reduce){
+  .appShell *,.appShell *::after,.appShell *::before,.crashBackdrop *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+dialog.componentPalette{
+  color:var(--text);background:var(--n2);border:1px solid var(--n9);border-radius:12px;
+  width:min(620px,94vw);max-width:94vw;max-height:90vh;
+  padding:0;box-shadow:0 28px 110px #000a;overscroll-behavior:contain;
+  margin:auto;position:fixed;inset:0;font:400 13px/1.4 var(--ui)
+}
+.componentPalette::backdrop{background:var(--scrim)}
+.paletteTitle{height:49px;padding:0 14px 0 19px;border-bottom:1px solid var(--n7);display:flex;align-items:center;gap:8px}
+.paletteTitle b{font-size:14px}
+.paletteTitle kbd{font:11px var(--digits);background:var(--n5);border:1px solid var(--n9);padding:2px 6px;border-radius:4px;color:var(--sub)}
+.paletteBody{display:grid;grid-template-columns:155px minmax(0,1fr);height:min(440px,calc(90vh - 52px))}
+.paletteBody nav{display:flex;flex-direction:column;gap:4px;background:var(--n1);padding:14px 9px}
+.paletteBody button{display:flex;justify-content:flex-start;align-items:center;gap:10px;height:36px;padding:0 11px;color:var(--sub);border-radius:6px;font-size:12px}
+.paletteBody button svg{flex:none;stroke-width:1.75}
+.paletteBody nav button[aria-pressed=true]{background:var(--n7);color:var(--text);font-weight:600}
+.paletteContent{padding:14px 10px 8px 14px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.paletteContent label{display:flex;align-items:center;gap:9px;padding:0 11px;min-height:34px;border:1px solid var(--n9);background:var(--n1);border-radius:6px;color:var(--sub);margin-right:5px}
+.paletteContent label:focus-within{border-color:var(--n16)}
+.paletteContent input,.paletteContent input:focus-visible{width:100%;background:none;outline:none!important;border:0;color:var(--text);font:inherit}
+.paletteList{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.paletteList section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding-bottom:10px}
+.paletteList h3{margin:4px 0 3px 9px;grid-column:1/-1;color:var(--sub);font-size:12px;font-weight:500}
+.paletteList button{color:var(--text);font-weight:500;gap:9px;white-space:normal;height:auto;min-height:37px;text-align:start}
+.paletteList button svg{color:var(--n18)}
+.paletteBody button:hover,.paletteList button:focus-visible{background:var(--n6);color:var(--text)}
+.paletteEmpty{display:flex;gap:10px;align-items:center;justify-content:center;padding:28px 8px;color:var(--sub)}
+@media(max-width:570px){.paletteBody{grid-template-columns:1fr;grid-template-rows:auto 1fr}.paletteBody nav{flex-direction:row;flex-wrap:wrap}.paletteBody nav button{height:28px;gap:4px}.paletteList section{grid-template-columns:1fr}}
+.modelStudio{display:grid;grid-template-columns:285px minmax(0,1fr) 299px;gap:8px;padding:8px;min-height:0;background:var(--n0)}
+
+.appShell .spatialGizmo .axisLetter{font:700 11px/1 var(--ui);stroke:none;text-shadow:none}
+.spatialGizmo .originKnob{cursor:move;touch-action:none}
+.spatialGizmo .originKnob:hover>circle:first-child{stroke:#fff;stroke-width:1.8}
+.spatialGizmo .planeQuad{fill-opacity:.27;stroke-opacity:.91;stroke-width:1}
+.spatialGizmo .planeHandle:is(:hover,:focus-visible) .planeQuad{fill-opacity:.56;stroke:#fff}
+.spatialGizmo .scaleCube:focus-visible,.spatialGizmo .axisTip:focus-visible,.spatialGizmo .ringHit:focus-visible,.spatialGizmo .planeHandle:focus-visible{outline:none}
+.spatialGizmo .gizmoBubble{fill:#09090bf5;stroke:#777;stroke-width:.8}
+.spatialGizmo .axisValue{fill:#fff}
+.spatialGizmo .depthValue{fill:#c2dfff}
+.spatialGizmo .scaleCube:focus-visible circle,.spatialGizmo .axisTip:focus-visible{stroke:white;stroke-width:1.2}
+.spatialGizmo .planeHandle:focus-visible .planeQuad{stroke-width:2.2}
+.spatialGizmo :is(.axisArm,.rotateRing,.planeHandle){transition:opacity .1s ease-out}
+.appShell:not(.atHome) .stageHead .gizmoMode{width:65px;flex:none;background:var(--n5)}
+.appShell:not(.atHome) .stageHead .gizmoMode select{font-size:12px}
+@container (width < 670px){
+.appShell:not(.atHome) .stageHead{overflow-x:auto;overflow-y:hidden}
+.appShell:not(.atHome) .stageHead .drop{max-width:82px;flex:none}
+.appShell:not(.atHome) .stageHead .layoutDrop{width:68px}
+}
+.lightOverlay :is(.lightAimHandle,.lightConeHandle){pointer-events:all}
+.lightOverlay .lightHit:focus-visible{stroke:white;stroke-width:2;outline:0}
+.stage .groundGrid3D line{stroke:#ababab}
+
+
+dialog.crashBackdrop{padding:0;margin:auto;inset:0;width:min(93vw,600px);height:auto;max-height:94vh;max-width:none;border:none;border-radius:12px;background:#111;color:#eee;color-scheme:dark}
+dialog.crashBackdrop::backdrop{background:#000a;backdrop-filter:blur(4px)}
+dialog.crashBackdrop .crashDialog{position:relative;width:100%;max-height:92vh;background:#121213;color:#ededee;border:1px solid #38383b;border-radius:12px;box-shadow:none}
+.crashBackdrop .crashHead{background:#19191a;border-bottom:1px solid #303033;padding:13px 16px 13px 22px}
+.crashHead h2{display:flex;align-items:center;gap:9px;font-size:15px;color:#fafafa}
+.crashHead h2:before{content:'!';display:grid;place-items:center;border-radius:50%;border:1.5px solid #ff998c;color:#ffa497;width:19px;height:19px;font:600 13px/1 system-ui}
+.issueBackdrop .crashHead h2:before{border-color:#d5d5d5;color:#ddd}
+.crashBody{padding:20px 22px;gap:17px}
+.crashFields{grid-template-columns:62px minmax(0,1fr);font-size:13px}
+.crashFields p,.crashDetail pre,.crashLogHint,.rescueStatus{user-select:text;color:#e1e1e4}
+.crashFields>span{color:#ababaf;font-size:12px}
+.crashFields strong.crashKind{color:#fff}
+.crashDetail{background:#0c0c0d;border:1px solid #303034;border-radius:6px}
+.crashDetail summary{color:#c5c5c9;font-size:12px;padding:9px 11px}
+.crashLogHint{padding:10px;color:#ababaf}
+.crashActions .btn{height:34px;padding:0 12px;font-size:12px;background:#242426;color:#eee;border:1px solid #36363b;border-radius:6px}
+.crashActions .btn:hover{background:#303032}
+.crashActions .btn.solid{background:#f7f7f7;color:#111;border-color:transparent}
+.crashActions .btn.solid:hover{background:white}
+.crashActions .btn:disabled{opacity:.45}
+.crashBackdrop :focus-visible{outline:1.5px solid #eee;outline-offset:2px}
+.rescueStatus{border-left:2px solid #dcdcdc;line-height:1.6;background:#1e1e20;padding:9px 12px;font-size:12px;overflow-wrap:anywhere}
+.rescueStatus.warning{color:#ffac9a;border-color:currentColor}
+.guardRecovery{display:flex;gap:15px;align-items:center;justify-content:center;height:100vh;background:#09090a;color:#eee}
+.rescuePanel{background:#19191a;border:1px solid #373739;color:#eee;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;margin-top:14px;min-width:0;flex:none}
+.rescuePanel>div{flex:1;display:grid;gap:3px;min-width:0;font-size:13px}
+.rescuePanel :is(select,span:not(.btn *)){min-width:0;color:#bbb;background:transparent;font-size:12px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rescuePanel select{max-width:100%;color-scheme:dark;cursor:pointer}
+.rescuePanel option{background:#222}
+.rescuePanel .btn{flex:none;min-height:32px;padding:0 12px!important;color:#fff!important}
+
+
+dialog.crashBackdrop{height:fit-content;overflow:hidden}
+.appShell .errorStage{padding:20px;pointer-events:auto;display:grid;gap:12px;max-width:min(420px,92%);z-index:5;text-align:center;border:1px solid #454548;background:#141416;color:white}
+.errorStage>span{font-size:12px;white-space:pre-wrap;overflow:auto;max-height:100px;color:#bebec2;user-select:text}
+.errorStage .flex{justify-content:center;gap:8px}
+
+.appShell:not(.focusMode):not(.atHome):has(.modelStudio) .toast{bottom:18px;max-width:50vw}
+.appShell .startPage::after{content:none}
+.appShell .meshTabs .on{background:var(--n6)}
+.appShell .meshProperties .meshTabs{padding-block:5px;gap:3px}
+.appShell .meshTabs button.on:after{content:none}
+
+
+.spatialGizmo .axisBadge{cursor:grab;touch-action:none}
+.spatialGizmo .axisBadge:active{cursor:grabbing}
+.handleOptions{display:grid;gap:10px;width:100%;border-top:1px solid var(--line);padding:16px 0 0;margin-top:10px}
+.handleOptions .row{grid-template-columns:106px minmax(0,1fr)}
+.handleScale{display:flex;align-items:center;gap:12px;min-width:0}
+.handleScale input{min-width:60px;flex:1;accent-color:var(--accent)}
+.handleScale output{font-variant-numeric:tabular-nums;min-width:40px;text-align:right}
+
+.customSurface .observerCanvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+:root[data-theme=graphite] .appShell .customView3D{background:#111}
+:root[data-theme=graphite] .appShell .customViewTip{background:#111e;border-color:#363636;color:#c4c4c4}
+.toast.show:has(.cancelRead){pointer-events:auto}
+.toast .cancelRead{margin-left:12px;padding:2px 9px;border-radius:4px;border:1px solid #777;color:inherit;cursor:pointer;background:#1a1a1a}
+.toast .cancelRead:hover{background:#f4f4f4;color:#111}
+.meshTopology[disabled]{opacity:.55;pointer-events:none}
+.meshTopology:empty{display:none}
+.meshWarning{line-height:1.6;overflow-wrap:anywhere}
+
+
+dialog.modal.help{width:min(796px,94vw);max-width:94vw;max-height:92vh}
+dialog.modal.help .modalBody{display:block;overflow:hidden}
+.guideBook{width:100%;display:flex;flex-direction:column;gap:16px}
+.guideSearch{height:36px;display:flex;align-items:center;gap:10px;background:var(--n1);border:1px solid var(--line);border-radius:6px;padding:0 10px;color:var(--sub)}
+.guideSearch:focus-within{border-color:var(--mid)}
+.guideSearch input{border:none;color:var(--text);background:transparent;flex:1;outline:none;font-size:13px}
+.guideLayout{display:grid;grid-template-columns:134px 1fr;gap:20px;min-height:0}
+.guideSections,.guideRows{height:clamp(240px,calc(92vh - 185px),438px);overflow-y:auto}
+.guideSections{display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line);padding-right:12px}
+.guideSections button{border:none;text-align:left;flex:none;padding:10px 12px;color:var(--mid);background:transparent;border-radius:5px;cursor:pointer}
+.guideSections button:hover,.guideSections button[aria-pressed=true]{color:var(--text);background:var(--n5)}
+.guideRows{padding-right:12px}
+.guideRow{display:grid;grid-template-columns:36% 1fr;align-items:baseline;border-bottom:1px solid var(--line);padding:10px 0;gap:12px;line-height:1.62}
+.guideRow kbd{color:var(--text);font:600 12px/1.5 var(--ui);overflow-wrap:anywhere}
+.guideRow span{color:var(--mid);font-size:12px}
+.guideRow small{display:block;font-size:11px;color:var(--sub)}
+
+
+dialog.modal.error{width:min(530px,95vw);max-width:95vw}
+.exportIssue{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;line-height:1.6}
+.exportIssue p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.exportIssue p.summary{overflow-y:auto;max-height:125px;font-family:inherit;text-align:left;padding:12px 14px;user-select:text}
+.exportIssue summary{cursor:pointer;font-size:12px;color:var(--muted)}
+.exportIssue pre{white-space:pre-wrap;user-select:text;overflow-y:auto;max-height:140px;font-size:11px;overflow-wrap:anywhere;line-height:1.6;padding:10px;border:1px solid var(--line);border-radius:5px}
+.exportIssue .modalFoot{margin:2px 0 0}
+
+
+/* A scrolling track must never show through a frozen ruler or label column. */
+.appShell .directorWing .timeline .trackLabel,.appShell .directorWing .timeline .trackBlock>.trackRow>.trackLabel{background-color:var(--n2)}
+.appShell .directorWing .timeline .trackBlock>.trackRow:hover>.trackLabel{background-color:var(--n4)}
+.appShell .directorWing .timeline .trackBlock.selected>.trackRow>.trackLabel{background-color:var(--n6)}
+.appShell:not(.atHome) .directorWing .timeline .rulerRow,
+.appShell:not(.atHome) .directorWing .timeline .rulerRow .labelTitle{background:var(--n3)}
+.appShell:not(.atHome) .directorWing .timeline .labelTitle{overflow:visible}
+.appShell .directorWing .timeline .labelTitle .findLayer{width:22px;height:22px;margin-left:-5px}
+.appShell .timeline .labelTitle .findLayer svg{width:14px;height:14px;color:var(--n20)}
+.timeLabelSplit{position:absolute;right:0;top:0;bottom:0;width:10px;display:grid;place-items:center;cursor:col-resize}
+.timeLabelSplit:after{content:'';height:14px;width:4px;box-sizing:border-box;border-inline:1px solid currentColor;color:var(--n13)}
+.timeLabelSplit:hover,.timeLabelSplit:focus-visible{background:var(--n7);outline:none}
+.timeLabelSplit:is(:hover,:focus-visible):after{color:var(--n23)}
+.appShell .timeline .trackRow .layerText{padding-right:2px}
+
+
+dialog.modal.findLayer{width:min(600px,94vw);max-width:94vw}
+dialog.modal.findLayer .modalBody{display:block;padding:16px}
+.findPanel{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.findPanel .guideSearch small,.findRows small,.findRows time{font:11px var(--digits);color:var(--n17);white-space:nowrap}
+.findRows{max-height:min(42vh,368px);min-height:100px;overflow:auto}
+.findRows button{display:grid;width:100%;align-items:center;grid-template-columns:28px 20px minmax(84px,1fr) 34px minmax(84px,.7fr) 84px;gap:7px;padding:0 10px 0 4px;height:40px;text-align:left;border-radius:6px;font-size:13px;color:var(--n20)}
+.findRows button small{text-align:right;padding-right:5px}
+.findRows button b,.findRows button em{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.findRows button b{font-weight:500}
+.findRows button span{display:flex;gap:5px}
+.findRows button em{font-size:11px;font-style:normal;color:var(--n17)}
+.findRows button:hover{background:var(--n5)}
+.findRows button[aria-selected=true]{background:var(--n7);color:var(--n23)}
+.findRows p{padding:20px 10px}
+.findPanel footer,.findPanel footer span{display:flex;align-items:center;gap:5px}
+.findPanel footer{gap:18px;font-size:11px;color:var(--n17);border-top:1px solid var(--n7);padding:12px 4px 0}
+
+
+.overlayTools{display:flex;align-items:center;gap:0;flex:none}
+.overlayTools>button+button{display:grid;place-items:center;padding:0;height:28px;width:15px;border-radius:4px;color:var(--n17)}
+.overlayTools>button+button:is(:hover,[aria-expanded=true]){background:var(--n7);color:var(--n23)}
+.viewControls{position:fixed;z-index:750;display:grid;gap:7px;background:var(--n4);border:1px solid var(--n9);padding:10px 14px 13px;width:263px;border-radius:10px;box-shadow:0 15px 44px #0009;animation:pxPopIn .14s ease-out}
+.viewControls header,.viewChoice{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.viewControls header{font-size:13px;font-weight:600;padding-bottom:4px;margin-bottom:3px;border-bottom:1px solid var(--n7)}
+.viewControls .row{grid-template-columns:70px minmax(0,1fr)}
+.viewControls .drop,.viewControls select{max-width:none;width:100%}
+.viewChoice{height:26px;font-size:12px;cursor:pointer}
+.viewControls p{font-size:11px;color:var(--n17);line-height:1.6;margin:4px 0 0}
+.lightOverlay .compactLight:hover>g{filter:drop-shadow(0 0 4px #ddd6)}
+.viewportGrid .viewPane:not(.activePane):not(:hover) .spatialGizmo{opacity:.54}
+.viewportGrid.activeGizmoOnly .viewPane:not(.activePane) :is(.spatialGizmo,.axisOverlay,.modelBounds){display:none}
+
+.observerTools{position:absolute;top:7px;right:8px;display:flex;align-items:center;gap:1px;z-index:10;border:1px solid var(--rule);border-radius:6px;background:#131313de;padding:2px;cursor:default}
+.observerTools button{width:26px;height:24px;padding:0;justify-content:center;border-radius:4px}
+.observerTools button:hover:not(:disabled){background:#ffffff20;color:white}
+.customView3D{container-type:inline-size}
+@container (max-width:275px){.customView3D .customViewTip{display:none}.observerTools{top:auto;bottom:7px}}

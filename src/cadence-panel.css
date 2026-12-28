@@ -1,0 +1,10 @@
+.cadencePanel{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:3px}
+.cadencePanel .cadenceChoice{grid-template-columns:1fr 1fr}
+.cadencePanel .slowRates .btn{flex:1}
+.cadencePanel .cadencePlot{padding:8px 9px 6px;background:var(--inset);border:1px solid var(--line);border-radius:6px;margin-top:2px}
+.cadencePlot>div{display:flex;align-items:center;justify-content:space-between;color:var(--sub);font-size:11.5px;line-height:16px}
+.cadencePlot b{font:12px Consolas,monospace;color:var(--text)}
+.cadencePlot svg{margin-top:4px;display:block;width:100%;height:21px;color:var(--text)}
+.cadencePanel .hint{margin:0}
+.cadencePanel button:focus-visible{outline:1px solid var(--text);outline-offset:1px}
+.inspector .cadenceShortcut{width:100%;height:28px}

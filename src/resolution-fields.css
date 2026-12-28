@@ -1,0 +1,19 @@
+.resolutionFields{display:flex;flex-direction:column;gap:6px;min-width:0}
+.resolutionFields .row>div{min-width:0;gap:4px}
+.resolutionSelect,.dimension{display:flex;align-items:center;flex:1;min-width:0;height:30px;background:var(--input,var(--n5));border:1px solid var(--rule);border-radius:5px}
+.resolutionSelect select,.dimension input{color:var(--text);border:0;background:transparent;outline:none;height:100%;min-width:0;width:100%;font:inherit;font-variant-numeric:tabular-nums}
+.resolutionSelect select{appearance:auto;padding:0 5px;cursor:pointer;text-overflow:ellipsis}
+.resolutionSelect select option,.resolutionSelect optgroup{color:var(--text);background:var(--panel)}
+.resolutionFields .dimension{padding:0 6px;gap:4px}
+.resolutionFields .dimension:focus-within,.resolutionSelect:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent10)}
+.dimension input::-webkit-inner-spin-button,.dimension input::-webkit-outer-spin-button{appearance:none;margin:0}
+.dimension input{text-align:center;font-size:13px}
+.dimension span,.dimension small,.sizeMeta,.sizeFeedback{font-size:11px;color:var(--mid)}
+.sizeMeta,.sizeForm{display:flex;align-items:center;gap:8px;min-width:0}
+.sizeMeta{justify-content:flex-end;line-height:15px;font-variant-numeric:tabular-nums}
+.sizeForm{border:1px solid var(--rule);border-radius:6px;padding:6px}
+.sizeForm .textInput,.sizeForm>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.sizeForm .btn,.resolutionFields .btn{flex:none}
+.sizeFeedback{margin:0;text-align:right}
+.resolutionFields .dangerText{margin:0}
+@media(max-width:480px){.resolutionFields .dimension small{display:none}}

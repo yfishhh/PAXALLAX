@@ -1,0 +1,78 @@
+.trackLabel .graphSwitch{gap:3px}
+.trackLabel .graphSwitch .btn{min-width:0;padding:0 3px;gap:4px;font-size:11.5px}
+.trackLabel .graphSwitch .btn.icon{flex:0 0 26px;height:24px;padding:0}
+.graphRow.groupedPlot{border-bottom:1px solid var(--n9)}
+.groupedPlot .graphBody{padding:6px 9px;gap:4px}
+.groupedPlot .graphLayer{display:block;flex:none;font-size:12px;color:var(--text);font-weight:550}
+.groupCurveTitle{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:5px;line-height:16px;font-size:11px;color:var(--mid)}
+.groupCurveTitle>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.groupCurveTitle>small{flex:none;font-size:10px;color:var(--sub)}
+.groupedPlot .axisTabs button{height:20px;font-size:11px}
+.groupedPlot .graphParam{height:23px}
+.groupedPlot .graphParam .num{max-width:58%}
+.groupedPlot .graphBody .axisTabs.modes{margin-top:auto}
+
+.appShell .curveShelf{position:fixed;z-index:39;top:68px;right:20px;width:min(336px,calc(100vw - 12px));max-height:calc(100vh - 80px);display:flex;flex-direction:column;min-height:0;background:var(--n4);border:1px solid var(--n12);border-radius:11px;box-shadow:0 14px 60px #000a;overflow:hidden;color:var(--text);font-size:12px;isolation:isolate}
+.curveShelf header,.curveOperations,.curveSource,.curveSave,.curveRemove{display:flex;align-items:center;gap:6px}
+.curveShelf header{padding:5px 8px 5px 13px;cursor:grab;min-height:38px;flex:none;touch-action:none;background:var(--n6);border-bottom:1px solid var(--rule)}
+.curveShelf header strong{font-size:12.5px;font-weight:550}
+.curveGrip{flex:1;color:var(--n14)}
+.curveShelf .btn{font-size:11.5px;height:27px;gap:4px;min-width:0;padding:0 7px}
+.curveShelf .btn.icon{width:26px;height:26px;flex:none;padding:0}
+.curveShelf header .folded{transform:rotate(-90deg)}
+.curveShelfBody{padding:11px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.curveOperations .btn{flex:1}
+.curveOperations .btn.solid{flex:.72}
+.curveSource{margin-top:8px}
+.curveSource .drop{flex:1;min-width:0}
+.curveSource .drop select{height:25px;font-size:11px}
+.curveSketch{display:block;width:100%;height:clamp(132px,21vh,189px);margin:10px 0 5px;border:1px solid var(--n8);border-radius:6px;color:var(--n22);background:var(--n1);touch-action:none}
+.curveSketch .minor{stroke:var(--n5);stroke-width:1}
+.curveSketch .major{stroke:var(--n9);stroke-width:1}
+.curveInk,.curveThumb path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.curveSketch .curveBaseline,.curveThumb .curveBaseline{fill:none;stroke:var(--n13);stroke-width:.8;stroke-dasharray:2 4}
+.shelfArm{stroke:var(--n15);stroke-width:1.2}
+.shelfKnob{cursor:grab}
+.shelfKnob circle+circle{fill:var(--n20);stroke:var(--n1);stroke-width:1.4}
+.shelfKnob:hover circle+circle{fill:white;stroke:var(--n20)}
+.curveNumbers{display:flex;gap:5px;justify-content:space-between;margin-bottom:10px}
+.curveNumbers label{flex:1;min-width:0;font:10px var(--digits);color:var(--sub);text-align:center}
+.curveNumbers .num{width:100%;max-width:100%;min-width:0;display:flex;justify-content:center;text-align:center;font:11px var(--digits);height:25px;margin-top:3px;padding:1px 3px}
+.curveThumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.curveThumb{display:flex;align-items:center;flex-direction:column;gap:1px;padding:4px 4px 5px;color:var(--n19);background:var(--n6);border:1px solid transparent;border-radius:6px;min-width:0}
+.curveThumb:hover{color:var(--text);background:var(--n8)}
+.curveThumb[aria-pressed=true]{border-color:var(--n21);color:var(--text)}
+.curveThumb svg{width:56px;height:31px}
+.curveThumb span{max-width:100%;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.curveSave{border-top:1px solid var(--rule);padding-top:10px;margin:10px 0 7px}
+.curveSave input{height:28px;min-width:0;flex:1;background:var(--n2);color:var(--text);border:1px solid var(--n10);border-radius:5px;padding:0 8px}
+.curveRemove{margin-bottom:8px}
+.curveRemove span{flex:1;font-size:11px}
+.curveShelf p{margin:8px 0 0;color:var(--sub);font-size:11px;line-height:1.55}
+@media(max-height:760px){.curveThumb svg{height:24px}.curveShelfBody{padding:9px}.curveSketch{height:128px}}
+.groupedPlot .groupCurveTitle small{white-space:nowrap}
+
+.graphRow.compactPlot .graphBody{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);grid-template-rows:20px 23px 20px;align-content:center;padding:3px 8px;gap:3px 6px;container-type:inline-size}
+.compactPlot .graphLayer,.compactPlot .groupCurveTitle{align-self:center;min-width:0;line-height:16px;font-size:11px}
+.compactPlot .groupCurveTitle small{display:none}
+.compactPlot .graphBody:has(.compactAxes) .groupCurveTitle{display:none}
+.compactAxes{display:flex;gap:2px;align-items:center;min-width:0}
+.compactAxes .drop{min-width:0;flex:1;height:21px}
+.compactAxes .drop select{padding:1px 14px 1px 5px;height:20px;font-size:11px}
+.compactAxes button{font-size:10px;color:var(--sub);padding:2px 5px;border-radius:4px}
+.compactAxes button[aria-pressed=true]{background:var(--n9);color:var(--text)}
+.compactPlot .axisTabs.modes,.compactPlot[data-curve-mode=value] .graphParam{grid-column:1/-1}
+.compactPlot .graphParam{min-width:0;gap:3px}
+.compactPlot .graphParam .num{height:21px;overflow:hidden;padding:0 4px;max-width:100%;font-size:11px}
+.compactPlot .graphParam span{white-space:nowrap;font-size:10px}
+.compactPlot .twoSides{padding:0;gap:0}
+.compactPlot .twoSides button{height:19px;width:19px}
+.compactPlot .axisTabs button{height:19px}
+.compactPlot .yScale small{top:0}
+@container(max-width:242px){.compactPlot .graphParam+.graphParam span{display:none}.compactPlot .graphParam+.graphParam .num{flex:1}.compactPlot .compactAxes button{padding-inline:1px}}
+.curveKind{flex:1;padding-left:4px;font-size:11px;color:var(--sub)}
+.curveSource .drop select{min-width:0;text-overflow:ellipsis;padding-left:4px;padding-right:14px}
+.curveSource .btn.icon{height:23px;width:22px;flex:none}
+.curveTrial{fill:var(--n22);stroke:var(--n2);stroke-width:1.6;opacity:0}
+.curveShelf .curveSketch{margin-top:6px}
+.compactPlot .graphLayer small{font-size:10px;color:var(--mid)}

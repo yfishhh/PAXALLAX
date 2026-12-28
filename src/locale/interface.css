@@ -1,0 +1,59 @@
+/* Match the user's editor theme. Language choices always use their own names. */
+.uiLanguage{display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;min-inline-size:0;padding:0;margin:10px 0 0;color:var(--text);font:inherit}
+.uiLanguage legend{float:left;font-size:13px;line-height:32px;font-weight:550;padding:0}
+.uiLanguage>div{display:flex;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:2px}
+.uiLanguage label{position:relative;cursor:pointer}
+.uiLanguage input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.uiLanguage label>span{display:flex;align-items:center;justify-content:center;gap:5px;height:28px;min-width:90px;padding:0 13px;border-radius:4px;color:var(--muted);font-size:12px}
+.uiLanguage label>span svg{display:none}
+.uiLanguage label:hover span{color:var(--text);background:var(--high)}
+.uiLanguage input:checked+span{background:var(--text);color:var(--bg);font-weight:600}
+.uiLanguage input:checked+span svg{display:block}
+.uiLanguage input:focus-visible+span{outline:2px solid var(--text);outline-offset:3px}
+@media (prefers-reduced-motion:no-preference){.uiLanguage label>span{transition:color .1s,background-color .12s}}
+html[lang=en] .handleOptions .row{grid-template-columns:126px minmax(0,1fr)}
+html[lang=en] .themeCard small{white-space:normal;line-height:1.4}
+html[lang=en] .modal.prefs{width:min(94vw,620px);max-width:min(94vw,620px)}
+
+html[lang=en] .themeGrid .themeCard{display:flex;justify-content:flex-start;align-items:stretch}
+html[lang=en] .appShell.editing .upper .inspector>.tabs{display:flex;justify-content:space-between;padding-inline:5px;gap:1px}
+html[lang=en] .appShell.editing .upper .inspector>.tabs button{flex:1 0 auto;min-width:0;padding-inline:3px;font-size:12px}
+html[lang=en] .appShell.editing .upper .library :is(.shelfTabs,.presetKinds){gap:1px;padding-inline:6px}
+html[lang=en] .appShell.editing .upper .library :is(.shelfTabs,.presetKinds) button{padding-inline:3px;flex:1 0 auto}
+html[lang=en] .appShell.editing .upper .library .speechEntries .btn{padding-inline:3px;gap:4px;min-width:0}
+html[lang=en] .appShell.editing .upper .library .libraryHint{white-space:normal;line-height:15px;height:auto;min-height:30px;flex:none;display:flex;align-items:center;justify-content:center;text-align:center}
+html[lang=en] dialog.modal:is(.export,.precompose,.motion,.comp,.new,.camera,.beats,.lyrics,.cache) .modalBody .row{grid-template-columns:159px minmax(0,1fr)}
+html[lang=en] dialog.modal .speechOptions .row{grid-template-columns:82px minmax(0,1fr)}
+html[lang=en] :is(.newton .modalBody .phyScroll,.inspector,.modal .modalBody,.voicePanel) :is(.row,.field)>span:first-child{white-space:normal;text-overflow:clip;overflow-wrap:anywhere;line-height:1.19}
+html[lang=en] .newton .modalBody .phyScroll .row{grid-template-columns:minmax(80px,38%) minmax(0,1fr);padding-block:2px}
+html[lang=en] .appShell.editing .upper .inspector .row{grid-template-columns:minmax(68px,32%) minmax(0,1fr)}
+html[lang=en] .appShell.editing .upper .inspector :is(.row,.field){height:auto;min-height:30px}
+html[lang=en] .appShell.editing .upper .inspector .field>span:first-child{max-width:100%}
+html[lang=en] .appShell.editing>header .modeStrip>button span{letter-spacing:0}
+@media(max-width:1200px){
+  html[lang=en] .appShell.editing .upper.directorDeck .timeline .tlTools{gap:1px;padding-inline:6px}
+  html[lang=en] .appShell.editing .upper.directorDeck .timeline .tlTools .btn:not(.icon):has(svg){padding-inline:4px;gap:3px}
+  html[lang=en] .appShell.editing .upper.directorDeck .timeline .tlTools .sep{margin-inline:1px}
+  html[lang=en] .appShell.editing .upper.directorDeck .timeline .tlTools input[type=range]{width:50px}
+}
+@media(max-width:1100px){
+  html[lang=en] .appShell.editing .upper.directorDeck .timeline .tlTools .tc{font-size:17px;width:106px;min-width:106px}
+  html[lang=en] .appShell.editing .upper.directorDeck .timeline .tlTools .btn[title^="Toggle marker"] svg{display:none}
+  html[lang=en] .appShell.editing .upper .inspector>.tabs button{font-size:11.5px;padding-inline:1px}
+}
+
+/* Size native controls for their selected label. The recording panel also
+   narrows the preview on small screens, independently of viewport width. */
+html[lang=en] .appShell.editing .upper.directorDeck .stageHead .drop:is(.cameraDrop,.layoutDrop,.gizmoMode){
+  flex:none;width:var(--view-label,135px);max-width:none
+}
+html[lang=en] .stageHead .layoutDrop{--view-label:147px}
+html[lang=en] .stageHead .layoutDrop:has(option[value="1"]:checked,option[value="4"]:checked){--view-label:82px}
+html[lang=en] .stageHead .gizmoMode{--view-label:86px}
+@container (max-width:660px){
+  html[lang=en] .appShell.editing .upper.directorDeck .stageHead .drop select{padding:0 16px 0 5px;font-size:11.5px}
+  html[lang=en] .stageHead .cameraDrop{--view-label:124px}
+  html[lang=en] .stageHead .layoutDrop:has(option[value="1"]:checked,option[value="4"]:checked){--view-label:74px}
+  html[lang=en] .stageHead .gizmoMode{--view-label:78px}
+}
+

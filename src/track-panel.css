@@ -1,0 +1,79 @@
+dialog.modal.track{width:min(1152px,96vw);min-width:0;max-width:96vw;max-height:96vh}
+dialog.track .modalBody{display:flex;flex-direction:column;gap:12px;max-height:none;overflow:visible}
+.track .trackHead{flex-direction:row-reverse;justify-content:space-between}
+.trackHead strong{max-width:42%;color:var(--sub)}
+.track .trackModeTabs button{height:29px;padding:0 15px;font-size:12px}
+.trackWorkbench{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,30%);grid-template-rows:minmax(0,1fr);height:clamp(390px,calc(100vh - 238px),650px);gap:18px}
+.trackSetup{grid-row:1;grid-column:2;display:flex;flex-direction:column;gap:14px;padding:4px 13px 6px 16px;border-left:1px solid var(--line);overflow:auto;scrollbar-gutter:stable}
+.track .trackGrid2{grid-template-columns:1fr;gap:9px}
+.track .trackRanges{gap:8px}
+.trackRanges .row{display:flex;flex-direction:column;align-items:stretch;height:auto;gap:7px}
+.track .trackResult,.track .trackIdle{grid-column:1;grid-row:1;min-width:0;min-height:0}
+.trackIdle{display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--n1);border-radius:var(--controlR);overflow:hidden;border:1px solid var(--line)}
+.trackIdle .trackStill{min-width:0;min-height:0;width:100%;height:100%;object-fit:contain;background:#050505}
+.trackIdle>div{display:grid;grid-template-columns:auto 1fr;align-content:center;align-items:center;gap:7px 12px;padding:17px 20px}
+.trackIdle>div>span{grid-column:2;line-height:1.65;color:var(--sub)}
+.trackViewport{display:grid;place-items:center;flex:1;container-type:size;min-height:122px;background:#040404;overflow:hidden;border-radius:6px}
+.trackViewport .trackStage{width:min(100cqw,calc(100cqh * var(--ar)));aspect-ratio:var(--ar);border:0;border-radius:0}
+.trackViewport .trackStage img.trackPreview{width:100%;height:100%;max-height:none}
+.track .solveStatus{font-size:12px;color:var(--mid);display:flex;align-items:center;gap:6px;line-height:1.5;min-height:28px}
+.track .solveStatus>span{flex:1}
+.track .solveStatus>.btn{flex:none}
+.track .trackScrubBar{gap:4px;flex-wrap:wrap}
+.track .trackSummary{padding:8px 12px;line-height:1.4}
+.track .trackGraph{height:38px}
+.trackResult{overflow:auto}
+.trackSetup .trackProgress{order:-1;padding:12px;background:var(--n3);border-radius:6px}
+.trackProgress progress{width:100%;accent-color:var(--amber)}
+.track .trackSetup .trackProgress .modalFoot{margin:0;padding:0;border:0}
+@media(max-width:850px){
+.trackWorkbench{height:auto;display:flex;flex-direction:column-reverse;gap:12px}
+.track .trackResult,.track .trackIdle{height:420px}
+.trackSetup{overflow:visible;border:none;padding:0}
+.track .trackRanges{grid-template-columns:1fr 1fr}
+.trackHead strong{display:none}
+.track .trackModeTabs button{padding-inline:6px}
+}
+@media(max-height:680px){.track .trackSummary{font-size:11px;gap:4px 8px}.track .trackGraph{height:26px}}
+.trackNote{font-size:12px;color:var(--sub);line-height:1.65}
+
+.trackViewport .trackStage canvas.recipeFrame{display:block;width:100%;height:100%;max-height:none;pointer-events:none}
+.trackHead>.trackNote{font-size:12px;color:var(--n19)}
+.track .trackOptsBar{flex-wrap:wrap}
+
+
+.trackWipe{position:absolute;inset-block:0;width:26px;transform:translateX(-50%);cursor:ew-resize;display:grid;place-items:center;touch-action:none}
+.trackWipe::before{content:"";position:absolute;inset-block:0;width:2px;background:white;box-shadow:0 0 5px #000;pointer-events:none}
+.trackWipe b{position:relative;width:35px;height:26px;display:flex;align-items:center;justify-content:center;color:#111;background:#fff;border-radius:16px;box-shadow:0 1px 5px #0009;pointer-events:none}
+.trackWipe:hover b,.trackWipe:focus-visible b{box-shadow:0 0 0 2px #090909,0 0 0 4px white}
+.trackWipe:focus-visible{outline:none}
+.wipeMark{position:absolute;top:9px;background:#000c;border:1px solid #fff3;border-radius:4px;pointer-events:none;color:white;line-height:1;font-size:11px;padding:6px 9px}
+.wipeMark.left{left:9px}.wipeMark.right{right:9px}
+.track .inspectMotion{display:flex;align-items:center;gap:10px;min-height:22px;color:var(--sub);font-size:11px;padding:0 3px;white-space:nowrap}
+.inspectMotion>div{min-width:min(200px,41%);max-width:65%;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.inspectMotion>.btn{min-height:22px;height:22px;padding:0 6px;color:var(--text);font-size:11px}
+.inspectMotion .reviewIssue{color:#f5a374}
+.inspectMotion .reviewRail{color:var(--text);height:19px;flex:1;min-width:44px}
+.track .reviewRail,.track .trackGraph{cursor:ew-resize;touch-action:none}
+.track .telemetry{display:flex;align-items:center;gap:9px}
+.track .telemetry .drop{flex:none;width:63px}
+.track .telemetry .trackGraph{min-width:60px;flex:1}
+.telemetryValues{font:10.5px/1.6 var(--digits);color:var(--sub);min-width:111px;display:grid}
+.telemetryValues b{font-weight:500;color:var(--text)}
+.track .repairTools{display:grid;gap:7px;padding:9px;background:var(--n1);border:1px solid var(--border);border-radius:6px}
+.repairModes{display:flex;gap:3px}
+.repairModes button{flex:1;font-size:11px;min-height:28px;border:1px solid var(--border);color:var(--mid);border-radius:4px;white-space:nowrap}
+.repairModes button[aria-pressed=true]{color:var(--n1);background:var(--text)}
+.repairModes button:hover:not([aria-pressed=true]){color:var(--text);background:var(--n4)}
+.repairTools .trackNote{margin:0;font-size:11px;line-height:1.6}
+.repairTools .btn{height:25px;font-size:11px}
+@media(max-height:750px){.track .trackResult{gap:5px}.track .trackSummary{padding:6px 10px}.track .telemetryValues{font-size:10px}}
+@media(max-width:900px){.track .inspectMotion{gap:5px}.inspectMotion>div{max-width:54%;min-width:0}.telemetryValues{display:none}}
+
+.anchorTools{display:grid;gap:7px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--n2);font-size:11.5px}
+.anchorTools .trackNote{line-height:1.6;color:var(--sub)}
+.anchorTools .flex{gap:4px}
+.anchorTools .btn{padding:0 5px;color:var(--text)}
+.anchorTools b,.pinReport{font-weight:500;font-variant-numeric:tabular-nums}
+.pinReport{display:flex;align-items:center;gap:5px;justify-content:space-between;color:var(--sub);font-size:11px;line-height:1.45}
+.pinReport>.btn{flex:none;padding:0 6px}

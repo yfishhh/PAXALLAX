@@ -1,0 +1,24 @@
+.keymapPanel{min-width:0;display:flex;flex-direction:column;gap:8px}
+.keyFilters,.keyFilters label,.keyFeedback,.keyCommand,.keyCommand>div,.keyCapture{display:flex;align-items:center;gap:6px}
+.keyFilters label:first-child{height:32px;color:var(--mid);padding:0 10px;flex:1;background:var(--n5);border:1px solid var(--rule);border-radius:6px}
+.keyFilters label:first-child:focus-within{border-color:var(--accent)}
+.keyFilters input{color:var(--text);background:none;font-size:13px;min-width:0;flex:1;outline:0;border:none}
+.keyFilters .drop{flex:0 0 104px}
+.keyFeedback{min-height:35px;font-size:12px;line-height:1.55;color:var(--mid)}
+.keyFeedback span{flex:1;overflow-wrap:anywhere}
+.keyFeedback strong{color:var(--text)}
+.keyRows{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;height:clamp(118px,calc(100dvh - 382px),405px);border-block:1px solid var(--rule)}
+.keyCommand{min-height:44px;border-bottom:1px solid var(--rule);padding:4px 6px;font-size:12px}
+.keyCommand>div{flex:1;flex-wrap:wrap}
+.keyCommand small,.keyCapture span,.keymapPanel .modalFoot>span{font-size:11px;color:var(--muted)}
+.keyCommand:hover,.keyCommand.recording{background:var(--n5)}
+.keyCommand.recording .keyCapture{background:var(--text);color:var(--panel)}
+.keyCapture{flex:0 1 176px;min-height:31px;padding:4px 8px;justify-content:center;border:1px solid var(--rule);background:var(--n4);border-radius:5px;color:var(--text);font-size:12px;transition:background .12s,border-color .12s}
+.keyCapture:hover{border-color:var(--mid)}
+.keyCapture kbd{color:inherit;font-family:inherit;font-size:12px;line-height:1.35;font-weight:500}
+.keyCommand .btn.icon{width:26px;height:26px;flex:none}
+.keyCommand .btn:disabled{opacity:.18}
+.keymapPanel .modalFoot{margin-top:2px;gap:12px}
+.keymapPanel .modalFoot>span{white-space:nowrap}
+.prefsTabs{min-height:32px;flex-shrink:0}
+@media(max-width:540px){.keyCapture{flex-basis:124px}.keyCommand small,.keymapPanel .modalFoot>span{display:none}}
