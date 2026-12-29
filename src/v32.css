@@ -1,0 +1,124 @@
+/* 3.2. Keep additional tools inside the active inspector or project dialog. */
+.p32{min-width:0;font-variant-numeric:tabular-nums;color:var(--n21)}
+.p32 :is(button,input,select,textarea,summary):focus-visible,.p32Cut:focus-visible{outline:2px solid var(--c-accent);outline-offset:-2px}
+.p32 .hint{font-size:11px;line-height:1.55;color:var(--n17);overflow-wrap:anywhere;white-space:normal;margin:1px 0}
+.p32 .p32Parts{display:flex;flex-direction:column;gap:7px;min-width:0}
+.p32 summary{display:flex;min-height:26px;align-items:center;gap:7px;cursor:pointer;color:var(--n19);font-size:12px;list-style:none}
+.p32 summary:before{content:"";display:block;width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin:0 3px;opacity:.8}
+.p32 details[open]>summary:before{transform:rotate(45deg) translateY(-1px)}
+.p32 details[open]>summary{color:var(--n21);margin-bottom:4px}
+.p32 .p32Bar{display:flex;gap:5px;align-items:center;min-width:0;flex-wrap:wrap}
+.p32 .p32Bar>.btn:not(.icon),.p32 .p32Bar>.drop,.p32 .p32Bar>.num{flex:1 1 auto;min-width:0;max-width:100%;min-height:26px}
+.p32 .p32Bar>.num{flex:1 1 48px}
+.p32 .p32Bar>.btn:not(.icon){font-size:12px;white-space:normal;line-height:1.35;padding-inline:6px;height:auto;padding-block:5px}
+.p32 .p32Bar>.btn>span,.p32 .p32Ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.p32 .p32Bar>.icon{flex-shrink:0;min-width:25px;min-height:25px}
+.p32 .p32Stat{font-size:11px;color:var(--n17);text-align:center;flex:auto}
+.p32Scroll{max-height:210px;overflow-y:auto;overscroll-behavior:contain}
+.p32 .p32Scroll>.p32Bar{flex-wrap:nowrap}
+.p32 .p32Scroll>.p32Bar>.btn:not(.icon){justify-content:flex-start;white-space:nowrap}
+.p32Cut{position:absolute;z-index:4;bottom:15px;transform:translateX(-50%);width:14px;height:12px;background:var(--n21);color:var(--n2);display:grid;place-items:center;padding:0;border-radius:2px;cursor:ew-resize}
+.railOverlay{z-index:7;pointer-events:none}
+.railOverlay [pointer-events=all]{pointer-events:all}
+
+.p32 input:is([type=search],[aria-label="滑块名称"]),.p32 .p32Bar>input:not([type=range]){min-width:60px;flex:1 1 84px;height:28px}
+.p32 input.p32Slider{width:100%;accent-color:var(--n21);height:18px;padding:0;cursor:ew-resize}
+.p32 .p32Targets{display:flex;flex-direction:column;gap:1px;align-items:stretch;overflow-y:auto;overscroll-behavior:contain;max-height:138px;background:var(--n3);padding:3px;border:1px solid var(--n9);border-radius:5px}
+.p32 .p32Targets>.checkbox{display:flex;justify-content:flex-start;gap:7px;min-height:25px;padding-inline:6px;width:100%;text-align:left}
+.p32 .p32Targets>.checkbox>span:last-child{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;width:auto;height:auto;max-width:calc(100% - 25px);border:0;background:none;border-radius:0}
+.p32 .p32Targets>.checkbox:hover,.p32 .p32Binding>summary:hover{background-color:var(--n8)}
+.p32 .p32Binding{border-top:1px solid var(--n8);padding-block:3px}
+.p32 .p32Binding>.p32Parts{margin:0;padding:4px 0;border:0}
+.p32 .p32Binding>summary>span{flex:1}
+.p32 .p32Binding>summary>small{font-size:11px;white-space:nowrap}
+.p32 .p32Binding>summary>span:first-of-type{color:var(--n16)}
+.p32 .p32Routes>.hint{margin-bottom:6px}
+.p32 .p32Boolean{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.p32 .p32Boolean button{min-height:30px;gap:6px;white-space:normal;height:auto}
+.p32 .p32Boolean button svg{flex-shrink:0}
+
+dialog.modal:is(.shotLibrary32,.queue){width:min(590px,calc(100vw - 24px));min-width:0;max-width:none;max-height:calc(100dvh - 28px);overscroll-behavior:contain}
+dialog.modal:is(.shotLibrary32,.queue) .modalBody{padding:14px 20px 18px;color:var(--n21)}
+.p32 :is(.p32Parts,.p32Bar,.row,.modalFoot){min-inline-size:0}
+.p32 fieldset{min-width:0;border:0;margin:0;padding:0}
+.p32 .p32Parts>.row>div>*{min-width:0}
+.p32 .p32Parts>.row>div>.textInput{width:100%}
+.p32.shotLibrary>fieldset.p32Parts{gap:13px}
+.p32.shotLibrary>.p32Bar{flex-wrap:nowrap;margin-bottom:14px}
+.p32.shotLibrary>.p32Bar>.btn,.p32.shotLibrary fieldset>.p32Bar>.btn{flex:0 0 auto}
+.p32 .p32Shots,.p32 .p32Slots{display:flex;flex-direction:column;max-height:50dvh;overflow-y:auto;overscroll-behavior:contain;gap:2px}
+.p32 .p32Shots:empty,.p32 .p32Slots:empty{display:none}
+.p32Shot{display:flex;gap:10px;align-items:center;padding-right:7px;border-bottom:1px solid var(--n8)}
+.p32Shot>button:first-child{display:flex;align-items:center;flex:1;gap:15px;min-width:0;padding:12px 8px;text-align:left;color:var(--n21);border-radius:5px;background:transparent}
+.p32Shot>button:first-child:not(:disabled):hover{background:var(--n7)}
+.p32Shot>button:first-child>span{display:flex;gap:3px;flex-direction:column;min-width:0}
+.p32Shot small{color:var(--n17);font-size:11px}
+.p32Lanes{width:24%;max-width:116px;flex-shrink:0;padding:6px 9px;color:var(--n19);background:var(--n3);border:1px solid var(--n9);border-radius:4px}
+.p32Empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:40px 12px;line-height:1.6}
+.p32Empty span{color:var(--n17);font-size:12px;max-width:310px}
+.p32 .p32Slots{gap:9px;padding-block:9px;border-block:1px solid var(--n9);max-height:36dvh}
+.p32Slots>*{display:grid;grid-template-columns:32% minmax(0,1fr);align-items:center;gap:10px}
+.p32Slots>*>span{font-size:12px;color:var(--n19)}
+.p32Slots textarea{padding:6px 9px;line-height:1.45;min-width:0;resize:vertical;color:var(--n21);background:var(--n3);border:1px solid var(--n11);border-radius:4px}
+.p32Problem{color:var(--n21);padding:8px 10px;border-inline-start:2px solid currentColor;background:var(--n6)}
+
+/* Queue status is scoped to its own region, never the timeline or timecode. */
+.modal.export .modalFoot{flex-wrap:wrap;gap:6px}
+.modal.export .modalFoot .btn{padding-inline:10px}
+.modal.export .modalTitle .p32QueueGo{margin-left:auto;margin-right:6px}
+.headerRight .p32JobStatus{padding-inline:6px;font-size:11px;font-variant-numeric:tabular-nums}
+dialog.modal.renderQueue32{width:min(680px,94vw)}
+.renderQueue32 .modalBody{gap:12px;min-height:0}
+.renderQueue32 .modalFoot{margin-top:0;flex-wrap:wrap}
+.renderQueue32 .hint{line-height:1.6;font-size:12px;margin:0;color:var(--n17)}
+.p32JobBar,.p32Job,.p32JobTitle,.p32Commands{display:flex;gap:8px;align-items:center;min-width:0}
+.p32JobBar{min-height:31px;font-size:12px}
+.p32JobList{margin:0;padding:0;list-style:none;overflow:auto;max-height:min(480px,53vh);min-height:125px;overscroll-behavior:contain;scrollbar-gutter:stable;font-variant-numeric:tabular-nums}
+.p32Job{border-top:1px solid var(--n8);padding:15px 6px 15px 0;gap:24px}
+.p32WorkInfo{flex:1;min-width:0;display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+.p32JobTitle b,.p32Job summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.p32JobTitle b{font-size:13px}
+.p32JobTitle span,.p32Job small>span{margin-left:auto;white-space:nowrap}
+.p32JobTitle span,.p32Job small{font-size:11.5px;color:var(--n17)}
+.p32Job small{display:flex;flex-wrap:wrap;gap:7px}
+.p32Job progress{display:block;width:100%;height:3px;appearance:none;border:0;overflow:hidden;border-radius:2px;margin:2px 0}
+.p32Job progress::-webkit-progress-bar{background:var(--n8)}
+.p32Job progress::-webkit-progress-value{background:var(--n21)}
+.p32Job summary{display:flex;list-style:none;gap:3px;align-items:center;font-size:11.5px;color:var(--n16);cursor:pointer;min-height:20px}
+.p32Job summary:hover{color:var(--n21)}
+.p32Job summary svg{flex:none}
+.p32Job details[open] svg{transform:rotate(90deg)}
+.p32JobPath,.p32JobError{white-space:normal;overflow-wrap:anywhere;user-select:text;color:var(--n19);font-size:12px;line-height:1.5;padding:5px 0}
+.p32JobError{border-left:2px solid var(--n17);padding-left:10px}
+.p32Commands{border:0;margin:0;padding:0;flex-wrap:wrap;justify-content:flex-end;max-width:42%;gap:5px}
+.p32Commands .btn{min-height:28px}
+.p32JobEmpty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;justify-content:center;min-height:172px;color:var(--n17);font-size:12px}
+.p32JobEmpty b{color:var(--n21);font-size:14px}
+@media(max-width:560px){
+  .p32Job{align-items:stretch;flex-direction:column;gap:6px}
+  .p32Commands{max-width:100%}
+}
+@media(max-width:1240px){.headerRight .p32JobStatus svg{display:none}}
+
+.p32LinkSummary{display:flex;align-items:baseline;justify-content:space-between;color:var(--n17);font-size:11.5px;gap:8px;flex-wrap:wrap;padding-block:3px 6px}
+.p32 .btn.p32LinkSource{display:grid;grid-template-columns:minmax(0,1fr) auto 13px;grid-template-rows:repeat(2,auto);gap:3px 8px;text-align:left;min-width:0;width:100%;padding:7px 8px;height:auto;line-height:1.3;background:var(--n6)}
+.p32 .btn.p32LinkSource:hover{background:var(--n9)}
+.p32LinkSource b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.p32LinkSource span:nth-child(3),.p32LinkSource small{color:var(--n17);font-size:11px}
+.p32LinkSource small{text-align:right}
+.p32LinkSource svg{grid-row:1 / 3;grid-column:3}
+
+.inspectorScroll .p32 input.p32Slider[type=range]{appearance:none;margin:0;height:23px;border:0;box-shadow:none;background:transparent;border-radius:4px;accent-color:var(--n21)}
+.p32 input.p32Slider[type=range]::-webkit-slider-runnable-track{background:var(--n12);height:3px;border-radius:3px}
+.p32 input.p32Slider[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;background:var(--n21);border-radius:50%;margin-top:-4.5px;box-shadow:0 0 0 2px var(--n3)}
+.p32 input.p32Slider[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--n12)}
+
+.stage .p32RailBar{display:flex;align-self:stretch;min-height:0;border-bottom:1px solid var(--n7);background:var(--n2);align-items:center;gap:6px;min-width:0;padding-inline:10px;overflow:auto;white-space:nowrap}
+.p32RailBar b{font-size:12px;flex-shrink:0}
+.p32RailName{font-size:12px;color:var(--n17);text-overflow:ellipsis;overflow:hidden;min-width:0}
+.stage .p32RailBar .drop{flex:0 0 65px;max-width:65px}
+.stage .p32RailBar>.spacer{flex:1 1 0}
+.stage .p32RailBar>.btn{display:inline-flex;width:auto;flex:none;white-space:nowrap;padding-inline:8px;min-height:27px}
+.stage .p32RailBar>.btn.icon{padding:0;width:28px;height:28px}
+@container (max-width:490px){.stage .p32RailBar>:is(b,.p32RailName){display:none}}
+@media(max-width:1000px){.stage .p32RailBar>:is(b,.p32RailName){display:none}}

@@ -1,5 +1,6 @@
 import {get,patch,toast,editTracks,pause} from './state.mjs'
 import {copyShape,pasteShape,shapeTargets,validShape} from './curve-shapes.mjs'
+import {activeTrack,isPath,indexAt,refFor} from './keyframes.mjs'
 import {id} from './project.mjs'
 import {useSyncExternalStore} from 'react'
 
@@ -41,9 +42,19 @@ export function saveCurve(name,shape,replace=''){
 export function removeCurve(id){
   return commit(shelf.presets.filter(v=>v.id!==id))
 }
+function targetsFor(s){
+  if(s.keySelection.length||!s.graph)return s.keySelection
+  const layer=s.p.layers.find(l=>l.id===s.selected)
+  if(!layer||layer.locked)return []
+  const props=Object.keys(layer.k).filter(p=>!isPath(p)&&activeTrack(layer,p)&&layer.k[p]?.length)
+  const prop=props.includes(s.graphProp)?s.graphProp:props[0],track=layer.k[prop]
+  if(!track||track.length<2)return []
+  const i=Math.min(track.length-2,Math.max(0,indexAt(track,s.frame)))
+  return [refFor(layer,prop,track[i].f),refFor(layer,prop,track[i+1].f)]
+}
 export const selectionShape=()=>{
   const s=get()
-  return copyShape(s.p,s.keySelection,s.graph?s.graphAxis:undefined)
+  return copyShape(s.p,targetsFor(s),s.graph?s.graphAxis:undefined)
 }
 // A save request is separate from the curve clipboard. Reopening from
 // the key menu should also replace a previously edited draft in the shelf.
@@ -66,7 +77,7 @@ export function copyCurve(){
 }
 export function pasteCurve(data=shelf.clipboard){
   if(!validShape(data)){patch({keyMenu:null});toast('请先复制曲线');return}
-  const s=get(),targets=shapeTargets(s.p,s.keySelection)
+  const s=get(),targets=shapeTargets(s.p,targetsFor(s))
   if(!targets.length){patch({keyMenu:null});toast('请选中相邻的数值关键帧');return}
   pause()
   let n=0

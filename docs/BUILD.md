@@ -1,4 +1,4 @@
-# Building PAXALLAX 3.0
+# Building PAXALLAX 3.2
 
 [English](#english) · [简体中文](#中文) · [Home](../README.md)
 
@@ -9,7 +9,7 @@ Use Windows x64, Windows PowerShell 5.1, the 64-bit .NET Framework 4.8 C# compil
 ```powershell
 npm ci
 npm run desktop
-.\PAXALLAX3.0\PAXALLAX3.0.exe
+.\PAXALLAX3.2\PAXALLAX3.2.exe
 ```
 
 The desktop script builds the React UI, fetches and verifies WebView2 SDK 1.0.4402.50 from NuGet, then compiles the Windows host. Keep the entire output folder together. For an offline build, place the matching NuGet package at `build\webview2.zip` and provide an npm cache containing the locked packages. The SDK hash is in [desktop.ps1](../tools/desktop.ps1). A web-only `npm run build` updates UI files. It cannot create the native host.
@@ -42,6 +42,8 @@ npm run desktop -- -Full -EncoderDir .\build\ffmpeg
 
 ```powershell
 npm test
+npm run test:31
+npm run test:32
 npm run test:locale
 npm run test:rig
 npm run test:render
@@ -70,7 +72,7 @@ The source test creates two short H.264 clips with FFmpeg. It keeps the playhead
 ```powershell
 npm ci
 npm run desktop
-.\PAXALLAX3.0\PAXALLAX3.0.exe
+.\PAXALLAX3.2\PAXALLAX3.2.exe
 ```
 
 桌面构建脚本会先打包界面，从 NuGet 下载并校验 WebView2 SDK 1.0.4402.50，然后编译 Windows 主程序。运行和移动软件时请保留完整目录。离线构建需将对应的 NuGet 包存放在 `build\webview2.zip`，并准备好锁定版本的 npm 缓存。SDK 校验值见 [desktop.ps1](../tools/desktop.ps1)。单独执行 `npm run build` 只会更新界面。
@@ -122,3 +124,51 @@ python tools/slow-model.py $weights tools/motion/motion-flow.onnx --packed --par
 **Depth / 深度图** · Save [Depth Anything V2 Small ONNX](https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx) as `tools/depth/depth-v2-small.onnx`. 将该文件按此名称放到指定路径。桌面构建脚本会验证模型校验值。
 
 SHA-256 `afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c`
+
+
+## 3.1 verification · 验证
+
+Run `npm run test:31` from the project root to build the test UI and exercise the six new tools, the combined PSD and motion workflow, and the offline guide with synthetic assets. The Windows tests below use an isolated test host built with `-Test`. The moving-video test also needs a local FFmpeg encoder, supplied via `-EncoderDir` when building the test host.
+
+在项目根目录执行 `npm run test:31`，可验证六项功能、分层 PSD 与动画组合操作及离线图解。以下本机测试需先用 `-Test` 构建隔离测试程序。视频测试需要在构建时指定 `-EncoderDir`，用本机 FFmpeg 生成测试片段。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/dx-native.ps1 -Script native31.js
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/dx-native.ps1 -Script native31-video.js -Media
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/dx-native.ps1 -Script native31-bench.js
+```
+
+## Verify 3.2 · 验证 3.2
+
+Use `npm run test:32` for the 2D character rig, camera, controller, vector, template and localization tests, the integrated workflow and the offline guide. The browser checks require Microsoft Edge or Chromium. The demo files come from the tests. They do not populate the user library.
+
+For the Windows rendering tests, provide an FFmpeg directory with bin, ffmpeg.exe and ffprobe.exe under bin, shared DLLs and LICENSE.txt at the root. Set the path in the current PowerShell session. Keep the DirectX renderer enabled and install the toolchain described above. The scripts use isolated profiles.
+
+```powershell
+$env:PAXALLAX_ENCODER_DIR = 'C:\Tools\FFmpeg'
+npm run test:32:native
+```
+
+The paired 3.2.0 desktop release uses the pax3 build with the separate FFmpeg-Corresponding-Source.zip. The build script checks the encoder files before copying version-specific license notices. Supply the appropriate notices and sources if you distribute a different build.
+
+安装依赖后，执行 `npm run test:32` 测试包括 2D 人物布控在内的六项工具、组合操作、双语界面和离线图解。上面的 Windows 测试需要本机 DirectX 构建环境、WebView2 和 FFmpeg，编码器目录需包含 bin 与 LICENSE.txt。示例路径应指向自己的编码器。测试使用单独的配置目录。完整发行版的编码组件配套源码另见 FFmpeg-Corresponding-Source.zip。
+
+To regenerate the offline guide after changing the UI, build the test app and run both language passes. For the last argument to the guide builder, use the path printed by the queue test under build/32. The checked-in guide uses the minified desktop UI.
+如需重新生成图解，先运行桌面测试，把下方最后一个路径换成队列测试输出的目录。发行包所附图解取自正式界面。
+
+```powershell
+node tools/build.mjs --stage
+node tests/pv32-workflow.mjs build/distribution/PAXALLAX3.2
+node tests/pv32-workflow.mjs build/distribution/PAXALLAX3.2 en
+node tests/figure32-ui.mjs build/distribution/PAXALLAX3.2
+node tests/figure32-ui.mjs build/distribution/PAXALLAX3.2 en
+node tools/guide32.mjs build/32/portable build/32/native-XXXXXXXX
+node tests/guide32.mjs
+```
+
+
+### Character rig checks · 人物布控验证
+
+Run `node --test tests/figure32.test.mjs` for IK, alpha fit, pose transfer, animation curves and project validation. After `node tools/build.mjs --test`, run `node tests/figure32-ui.mjs` and `node tests/figure32-render.mjs` to exercise the editor and compare the rendered joint positions. The native suite compares the WebGL and Direct3D renderers and measures the moving wrist in a decoded ProRes 4444 file. With FFmpeg on PATH, `node tools/figure32-preview.mjs` regenerates the silent README animation from the synthetic cutout.
+
+`node --test tests/figure32.test.mjs` 覆盖关节求解、透明轮廓、姿势适配、动作曲线与工程校验。运行 `node tools/build.mjs --test` 后，再运行 `node tests/figure32-ui.mjs` 和 `node tests/figure32-render.mjs` 验证界面和关节位置。桌面测试对比两种渲染后端，并从导出的 ProRes 4444 中解码测量手腕位置。将 FFmpeg 加入 PATH 后，运行 `node tools/figure32-preview.mjs` 可使用测试立绘重新生成首页的无声演示。

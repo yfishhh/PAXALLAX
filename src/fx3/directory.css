@@ -56,3 +56,6 @@ html:lang(en) .fxBrowse .categories button{flex:1 0 max-content;padding-inline:5
 @media(hover:none){.fxProof .fxStar{opacity:1}}
 @media(prefers-reduced-motion:reduce){.fxProof .fxStar,.fxBrowse button,.fxFlip select{transition:none;transform:none}}
 
+
+.fxBrowse button.fxLatest{min-width:36px;background:var(--n8);color:var(--n22);border:1px solid var(--n11);font-size:11px}
+.fxBrowse button.fxLatest[aria-pressed=true]{background:var(--n22);color:var(--n3)}

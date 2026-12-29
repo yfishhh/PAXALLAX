@@ -1,7 +1,8 @@
 import {tr} from './locale/i18n.mjs'
 import React,{useState,useMemo,useRef,useEffect} from 'react'
-import {ModelScene,SceneProperties,soloModel} from './model-scene.jsx'
+import {ModelScene,SceneProperties,soloModel,pickModels} from './model-scene.jsx'
 import {Box,Boxes,Plus,Import,Copy,Trash2,Lock,LockOpen,EyeOff,Eye,ChevronRight,CornerDownLeft,ArrowLeft,FolderInput,FolderOpen,ArrowDownToLine,PenLine,Move3d} from 'lucide-react'
+import {TripoLauncher} from './tripo-panel.jsx'
 import {JointShelf,PoseControls} from './rig-controls.jsx'
 import {Timeline} from './timeline.jsx'
 import {poseJoint} from './rig-edit.mjs'
@@ -36,8 +37,9 @@ function make(kind){
   addLayer('model',options)
 }
 const load=()=>importFiles(null,undefined,{modelsOnly:true})
-function chooseObject(l){
+function chooseObject(l,e){
   pause()
+  if(e&&(e.ctrlKey||e.metaKey||e.shiftKey))return pickModels(l.id,e)
   if(!live(l,get().frame))seek(l.start)
   select(l.id,{showHandles:true,inspect:'属性'})
 }
@@ -45,6 +47,7 @@ function ModelShelf({s,l}){
   const layers=s.p.layers.filter(x=>x.type==='model'),sources=s.p.assets.filter(a=>a.type==='model')
   return <aside className="meshShelf">
     <div className="meshTitle"><Boxes size={17}/><b>模型库</b><span className="spacer"/><Button icon={Import} tip="导入模型" title={modelTip('loadModel')} kind="solid" onClick={load}>导入</Button></div>
+    <TripoLauncher/>
     <div className="modelShelfMode">
       <Button icon={Boxes} size={14} tip="全部模型场景" title={modelTip('switchMode','全部模型场景')} disabled={!layers.length} active={!!s.modelScene&&!!layers.length} onClick={()=>{pause();patch({modelScene:true,graph:null,rigFocus:null,openRig:null,tool:'select'})}}>全部模型{layers.length?' · '+layers.length:''}</Button>
       <Button icon={Plus} size={14} kind="soft" tip="新建模型图层" title={modelTip('createCube','添加独立的立方体图层，也可选择下方任一几何体')} onClick={()=>make('cube')}>新建</Button>
@@ -58,8 +61,8 @@ function ModelShelf({s,l}){
       </div>
       <div className="shelfLabel"><span>合成中的模型</span><small>{layers.length}</small></div>
       <div className="sceneObjects">
-        {layers.map(t=><div key={t.id} className={l===t?'current':''}>
-          <button translate="no" aria-pressed={l===t} title={t.name} onClick={()=>chooseObject(t)} onDoubleClick={soloModel}>
+        {layers.map(t=><div key={t.id} className={l===t?'current':s.modelScene&&s.layerIds.includes(t.id)?'peer':''}>
+          <button translate="no" aria-pressed={l===t||!!s.modelScene&&s.layerIds.includes(t.id)} title={t.name} onClick={e=>chooseObject(t,e)} onDoubleClick={soloModel}>
             {t.modelKind!=='mesh'?<ShapeSwatch kind={t.modelKind}/>:<Box size={16}/>}<span translate="no">{t.name}</span>
           </button>
           <Button size={14} icon={t.hidden?EyeOff:Eye} tip={t.hidden?'在合成中显示':'在合成中隐藏'} onClick={()=>edit(p=>{p.layers.find(x=>x.id===t.id).hidden=!t.hidden})}/>
@@ -82,7 +85,7 @@ function ModelEmpty(){
       <h2>创建或导入模型</h2>
       <p>从左侧选择几何体，或拖入 FBX、GLB、GLTF、OBJ 文件</p>
       <div className="flex"><Button kind="solid" icon={Import} onClick={load}>导入模型文件</Button>
-        <Button kind="soft" icon={Box} onClick={()=>make('cube')}>新建立方体</Button></div>
+        <Button kind="soft" icon={Box} onClick={()=>make('cube')}>新建立方体</Button><TripoLauncher compact/></div>
     </div>
   </section>
 }
@@ -95,7 +98,10 @@ function NameField({l}){
   return <button className="meshName" title={modelTip('rename','点击重命名')} disabled={l.locked} onClick={()=>set(l.name)}><span translate="no">{l.name}</span><PenLine size={13}/></button>
 }
 function Desk({s,l}){
-  const [tool,setTool]=useState('orbit'),[tab,setPage]=useState(()=>s.openFracture===l.id?'破碎':resources.get(l.asset)?.model?.rig?.bones.length?'骨骼':'形体')
+  const savedDesk=s.modelDesk?.id===l.id?s.modelDesk:null
+  const [tool,setTool]=useState(savedDesk?.tool||'orbit')
+  const [tab,setPage]=useState(()=>s.openFracture===l.id?'破碎':savedDesk?.tab||(resources.get(l.asset)?.model?.rig?.bones.length?'骨骼':'形体'))
+  useEffect(()=>{patch({modelDesk:{id:l.id,tab,tool}})},[l.id,tab,tool])
   const [labels,setLabels]=useState(331),[dockHeight,setDock]=useState(224)
   const rig=l.modelKind==='mesh'?resources.get(l.asset)?.model?.rig:null
   const hasRig=!!rig?.bones.length,index=hasRig?poseJoint(s,l,rig):-1

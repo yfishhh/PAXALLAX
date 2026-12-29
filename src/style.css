@@ -294,10 +294,22 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:10px;height:10px;b
 .trim{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize}
 .trim.left{left:0}
 .trim.right{right:0}
+.tlScroll[data-trim-edge=start] .selected .trim.left,.tlScroll[data-trim-edge=end] .selected .trim.right{background:var(--n23);box-shadow:0 0 0 1px #0006}
+.tlTools .splitCount{font-variant-numeric:tabular-nums;font-size:11px;font-weight:600}
+.inspector .splitSelection{width:100%;justify-content:flex-start;gap:6px;min-width:0}
+.inspector .splitSelection kbd{margin-left:auto;color:var(--n18);font:11px var(--oo-mono);white-space:nowrap}
+@media(max-width:1180px){.tlTools .btn.splitMany{position:relative}.tlTools .splitCount{font-size:10px}}
+.trimInfo{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.trimReadout{position:fixed;transform:translateX(-50%);z-index:1200;pointer-events:none;padding:5px 10px;border:1px solid #ffffff26;border-radius:5px;background:#151516f5;color:#f4f4f5;font-size:12px;line-height:18px;font-variant-numeric:tabular-nums;white-space:pre;box-shadow:0 3px 12px #0005}
 .clip.short{overflow:visible;border-radius:2px;background:var(--track)}
 .clip.short .trim{width:4px}
 .clip.short .trim.left{left:-4px}
 .clip.short .trim.right{right:-4px}
+/* Keep a short clip's edge inside the lane at project bounds.
+   The lower part of the clip is still available for sliding. */
+.clip.short.atStart .trim.left{left:-1px;bottom:40%}
+.clip.short.atEnd .trim.right{right:-1px;bottom:40%}
+.clip.short .trim:hover{background:var(--n23)}
 .clip.short span,.clip.short .tinyKey{display:none}
 .audioRow{height:calc(var(--trackH) + 7px)}
 .wave{display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none;color:var(--track,var(--linkColor))}

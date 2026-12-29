@@ -1,0 +1,66 @@
+.trLauncher{
+  display:flex;align-items:center;justify-content:flex-start;gap:7px;min-width:0;flex:none;
+  height:34px;padding:0 12px;border-block:1px solid var(--n6);background:var(--n3);font-size:12px;color:var(--n21)
+}
+.trLauncher b{font-weight:600;letter-spacing:.01em}
+.trLauncher span{margin-left:auto;color:var(--n16);font-size:11.5px;white-space:nowrap}
+.trLauncher small{font:11px var(--digits)}
+.trLauncher:hover,.trLauncher:focus-visible{background:var(--n6);color:white}
+.trLauncher.compact{height:29px;border:1px solid var(--n7);border-radius:5px;gap:5px;padding:0 8px}
+.meshZero .trLauncher{height:31px}
+dialog.modal.tripo{width:min(830px,calc(100vw - 48px));max-width:none;padding:0;overflow:hidden}
+dialog.modal.tripo .modalBody{display:block;padding:0;max-height:calc(100dvh - 128px);overflow:auto}
+.trWorkspace{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(290px,1fr);font-size:12px;color:var(--n21);height:clamp(400px,68dvh,540px)}
+.trWorkspace .trMain,.trWorkspace .trHistory{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:auto;padding:17px 21px;gap:14px}
+.trWorkspace .trMain{background:var(--n2)}
+.trWorkspace .trHistory{border-left:1px solid var(--n6);background:var(--n1);padding:18px 15px;gap:12px}
+.trWorkspace .trForm{min-width:0;display:flex;flex:1;flex-direction:column;gap:13px}
+.trWorkspace .trBar{justify-content:space-between;gap:10px;min-height:25px}
+.trWorkspace .trBar>span,.trWorkspace p{font-size:12px;line-height:1.6;color:var(--n16);margin:0}
+.trWorkspace h3{font-weight:600;font-size:13px;display:flex;align-items:center;gap:8px;margin:0;color:var(--n23)}
+.trWorkspace h3 small{margin-left:auto;font-weight:400;color:var(--n15);font-size:11px}
+.trWorkspace .trGroups,.trWorkspace .trMode,.trWorkspace .trControls,.trWorkspace .trSource{display:flex;align-items:center;gap:7px;min-width:0}
+.trWorkspace .trGroups{padding:3px;border-radius:6px;border:1px solid var(--n6);background:var(--n1);gap:3px}
+.trGroups button,.trMode button{font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--n16);gap:7px;white-space:nowrap}
+.trGroups button{height:30px;flex:1;border-radius:4px}
+.trWorkspace .trGroups button[aria-pressed=true]{background:var(--n7);color:white}
+.trMode button{height:30px;border-bottom:2px solid transparent;margin-right:10px}
+.trMode button[aria-pressed=true]{color:white;border-color:white}
+.trGroups button:hover,.trMode button:hover{color:white}
+.trWorkspace .trField{display:grid;grid-template-columns:minmax(98px,.48fr) minmax(0,1fr);align-items:center;gap:10px;min-height:30px;color:var(--n18)}
+.trWorkspace .trField .drop,.trWorkspace .trSource>*:first-child,.trWorkspace input,.trWorkspace textarea{min-width:0;width:100%;flex:1}
+.trWorkspace .trSource>.btn{flex:none}
+.trWorkspace .trField .switch{justify-self:end}
+.trWorkspace .trKey,.trWorkspace .trPrompt{display:flex;flex-direction:column;gap:7px;position:relative}
+.trWorkspace input,.trWorkspace textarea{font:12px/1.5 var(--ui,system-ui);color:var(--n22);border-radius:5px;border:1px solid var(--n7);background:var(--n0);padding:6px 9px;outline:none}
+.trWorkspace input:focus,.trWorkspace textarea:focus,.trWorkspace button:focus-visible{border-color:var(--n17);box-shadow:0 0 0 1px var(--n12)}
+.trWorkspace textarea{height:96px;min-height:78px;max-height:150px;resize:vertical;padding-bottom:20px}
+.trWorkspace .trPrompt small{position:absolute;bottom:5px;right:12px;color:var(--n15);font:11px var(--digits);pointer-events:none}
+.trWorkspace .trAccount .trControls,.trWorkspace .trActions{flex-wrap:wrap}
+.trWorkspace .trFoot{margin-top:auto;justify-content:space-between;padding-top:10px;border-top:1px solid var(--n6)}
+.trWorkspace .trControls>.btn{gap:5px;font-size:12px;flex:none}
+.trWorkspace code{font:11.5px var(--digits);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;user-select:text}
+.trWorkspace .trSummary{margin:0}
+.trWorkspace .trSummary>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--n5)}
+.trWorkspace .trSummary dt{color:var(--n16)}
+.trWorkspace .trSummary dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;color:var(--n22)}
+.trWorkspace .trError{line-height:1.5;color:#ffd2b0;background:#33231a;border:1px solid #613f2a;padding:7px 10px;border-radius:5px;overflow-wrap:anywhere}
+.trWorkspace .trZero{display:grid;justify-items:center;margin:auto;gap:9px;max-width:220px;text-align:center}
+.trWorkspace .trZero svg{color:var(--n15)}
+.trWorkspace .trList{min-height:126px;overflow:auto;flex:1;overscroll-behavior:contain}
+.trWorkspace .trJob{display:flex;flex-direction:column;gap:6px;padding:11px 2px 13px;border-bottom:1px solid var(--n6)}
+.trWorkspace .trJob strong{margin-right:auto;font-weight:600}
+.trWorkspace .trJob span,.trWorkspace .trID{font-size:11.5px;color:var(--n16)}
+.trWorkspace .trJob .trID .btn{margin-left:auto}
+.trWorkspace .trJob .btn.icon{height:25px;width:24px}
+dialog.modal.tripo .trWorkspace .trActions .btn:not(.icon){font-size:11.5px;gap:4px;padding-inline:7px;height:27px}
+.trWorkspace .trJob progress{height:3px;border-radius:2px;accent-color:#8bbcff;width:100%}
+@media(max-width:760px){
+  .trWorkspace{grid-template-columns:1fr;height:auto}
+  .trWorkspace .trHistory{border:0;border-top:1px solid var(--n6);min-height:280px}
+}
+@media(max-height:760px){
+  .trWorkspace .trMain,.trWorkspace .trHistory{padding:10px 14px;gap:8px}
+  .trWorkspace .trForm{gap:9px}
+  .trWorkspace textarea{height:80px}
+}

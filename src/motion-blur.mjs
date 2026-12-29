@@ -26,7 +26,7 @@ export function sampleCount(p,scene,playing){
     if(l.matteSource)for(const m of activeMattes(l))ids.add(m.id)
     if(l._poseFrame!=null)continue
     if(l.expr&&Object.values(l.expr).some(Boolean))return n
-    if(l.physics==='layer'||Object.values(l.k).some(keys=>keys.length>1&&keys[0].f<=f&&keys.at(-1).f>=f))return n
+    if(l.links?.length||l.pathFollow||l.type==='camera'&&(l.breathing||l.handheld||l.shakeAmount||l.focusTarget||l.railEase)||l.musicDrive||l.puppet?.enabled||l.physics==='layer'||Object.values(l.k).some(keys=>keys.length>1&&keys[0].f<=f&&keys.at(-1).f>=f))return n
     if(l.type==='particles')return n
     if(l.type==='text'&&(l.physics==='glyph'||['wave','swing','float','tremor','heartbeat'].includes(l.anim)||
       l.anim!=='none'&&f-.5-l.origin<l.animDur*p.fps||l.out!=='none'&&l.end-f-.5<l.outDur*p.fps))return n

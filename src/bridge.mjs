@@ -5,7 +5,7 @@ export const native=!!bridge
 const waiting=new Map(),listeners=new Map(),receipts=new Map()
 import {projectBudget,ProjectUpload} from './project-encode.mjs'
 export {projectBudget}
-const isProject=cmd=>cmd==='packProject'||cmd==='save'||cmd==='backup'||cmd==='rescueWrite'
+const isProject=cmd=>cmd==='shotSave'||cmd==='queueAdd'||cmd==='packProject'||cmd==='save'||cmd==='backup'||cmd==='rescueWrite'
 function receipt(ticket){
   const cached=receipts.get(ticket)
   if(cached)return cached
@@ -36,7 +36,7 @@ async function unpackProject(data,segmented){
   if(data?.project?.projectTicket)return {...data,project:await projectText(data.project,segmented)}
   return projectText(data,segmented)
 }
-const canLoad=new Set(['init','recent','open','recover','rescueRead','import','resolve','drop'])
+const canLoad=new Set(['shotRead','queueRead','init','recent','open','recover','rescueRead','import','resolve','drop'])
 export function on(name,fn){listeners.set(name,fn)}
 export let frameBuffer
 if(native){
@@ -175,7 +175,7 @@ export function previewRange(url,start,length,signal){
 // including recovery copies, still receive the complete original string.
 export const projectCall=(cmd,data,files)=>call(cmd,data,files,true)
 export function call(cmd,data={},files=null,segmented=false){
-  if(!native)throw Error('此功能请在 PAXALLAX3.0 桌面版中使用')
+  if(!native)throw Error('此功能请在 PAXALLAX3.2 桌面版中使用')
   return new Promise((resolve,reject)=>{
     const token=id()
     const msg={id:token,cmd,...data}
@@ -198,7 +198,10 @@ export function call(cmd,data={},files=null,segmented=false){
       msg.projectBytes=bytes.length
       delete msg.json
     }
-    if(cmd==='dxOpen'||cmd==='dxFrame'||cmd==='dxVideo'){
+    if(cmd==='aiHttp'&&data.method==='GET'){
+      const timer=setTimeout(()=>{waiting.delete(token);reject(Error('AI GET timeout'))},Math.min(300000,Number(data.timeoutMs)||12000)+3000)
+      waiting.set(token,{cmd,resolve:v=>{clearTimeout(timer);resolve(v)},reject:e=>{clearTimeout(timer);reject(e)}})
+    }else if(cmd==='dxOpen'||cmd==='dxFrame'||cmd==='dxVideo'){
       const timer=setTimeout(()=>{waiting.delete(token);reject(Error('Direct3D 11 timeout'))},9000)
       waiting.set(token,{cmd,resolve:v=>{clearTimeout(timer);resolve(v)},reject:e=>{clearTimeout(timer);reject(e)}})
     }else if(cmd==='depthOpen'){

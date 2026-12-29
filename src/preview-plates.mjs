@@ -1,4 +1,5 @@
 import {equalValue} from './preview-impact.mjs'
+import {beatFx} from './fx3/beat.mjs'
 import {videoFx} from './retime.mjs'
 
 // Store only a finished RGBA8 background at a 2D boundary. Never retain
@@ -6,8 +7,8 @@ import {videoFx} from './retime.mjs'
 // sole supported solid is completely shaded before the 2D overlays begin.
 function independent(l){
   return !(l.parent||l.motionBlur||l.board||l.depthMap||l.surfaceTrack||l.planePin||l.matteSource||
-    l.reactive&&l.reactive!=='none'||l.blend!=='normal'||l.masks?.length||l.mask&&l.mask!=='none'||
-    l.physics&&l.physics!=='off'||Object.values(l.expr||{}).some(Boolean)||l.fx?.some(f=>f.enabled&&f.type==='stepTime'))
+    l.musicDrive||l.reactive&&l.reactive!=='none'||l.blend!=='normal'||l.masks?.length||l.mask&&l.mask!=='none'||
+    l.puppet||l.physics&&l.physics!=='off'||Object.values(l.expr||{}).some(Boolean)||l.fx?.some(f=>f.enabled&&f.type==='stepTime'))
 }
 function shaded(p,layers){
   const lights=layers.filter(l=>l.type==='light')
@@ -52,6 +53,9 @@ function eligible(p){
   const flow=base.fx?.some(f=>f.enabled&&['flowSlow','flowBlur'].includes(f.type))
   if(!flow&&!(asset.width*asset.height>=1920*1080))return null
   const {layers:ignored,assets,comps,title,markers,beatTracks,...root}=p
+  // A finished video plate can include a beat-driven pass. Keep marker
+  // dependencies for that plate, but reuse it when only upper layers pulse.
+  if(base.fx?.some(f=>f.enabled!==false&&beatFx(f.type)))Object.assign(root,{markers,beatTracks})
   const input=effectInput(base)
   if(input)return {base:input,asset,root,flow,input:true}
   return layers.length>=2?{base,asset,root,flow}:null

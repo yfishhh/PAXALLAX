@@ -4,6 +4,7 @@ import {Button,Switch,Field,Drop,NumberField} from './ui.jsx'
 import {get,patch,pause,assign,seek,toast,importFiles,select} from './state.mjs'
 import {value} from './keyframes.mjs'
 import {round,clamp} from './math.mjs'
+import {TripoLauncher} from './tripo-panel.jsx'
 import {boneTrack,boneChannels,identityPose,clipTime} from './rig.mjs'
 import {keyedBone,channels} from './rig-edit.mjs'
 import {pickBone,editJoint,keyBone,keyPose,stepBone,resetBone,bakeSelected,poseCopy,posePaste,motionWindow} from './rig-actions.mjs'
@@ -60,6 +61,7 @@ export function JointShelf({rig,index,s,l,setTab}){
   return <aside className="meshShelf rigShelf">
     <div className="meshTitle"><ListTree size={16}/><b>骨骼层级</b><small>{rig.bones.length}</small><span className="spacer"/>
       <Button icon={Box} tip="返回模型库" onClick={()=>setTab('形体')}>模型库</Button></div>
+    <TripoLauncher/>
     <div className="rigChoices">
       <div><Drop rawLabels tip="当前角色" options={modelList.map(m=>[m.id,m.name,true])} value={l.id} onChange={id=>{pause();select(id)}}/>
         <Button tip="导入绑定模型" icon={Import} onClick={()=>importFiles(null,undefined,{modelsOnly:true})}/></div>

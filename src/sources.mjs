@@ -1,3 +1,5 @@
+import {pathPose} from './path-flow.mjs'
+import {letterSurface} from './letters.mjs'
 import {drawCanvas} from './draw-canvas.mjs'
 import {paintParticles} from './particle-canvas.mjs'
 import {spreadOf} from './particles.mjs'
@@ -30,9 +32,9 @@ export function textLayout(l){
   return {glyphs,w:l.vertical?height:max,h:l.vertical?max:height}
 }
 export function dimensions(l){
-  if(l.type==='text')return textLayout(l)
+  if(l.type==='text')return l._pathRun?{w:l._pathRun.w+l.size*2,h:l._pathRun.h+l.size*2}:textLayout(l)
   if(l.type==='null')return {w:100,h:100}
-  if(l.type==='shape'&&l.repeater&&l.repeater!=='none')return shapeBounds(l)
+  if(l.type==='shape'&&(l._pathBlend||l.repeater&&l.repeater!=='none'))return shapeBounds(l)
   if(l.type==='particles'){const [w,h]=spreadOf(l);return {w:Math.max(1,w),h:Math.max(1,h)}}
   return {w:l.w,h:l.h}
 }
@@ -57,7 +59,8 @@ function drawText(canvas,l,t,left,q,memo){
     layout=textLayout(l)
     if(key){memo.layout=layout;memo.layoutKey=key}
   }
-  const {glyphs,w,h}=layout
+  const {glyphs}=layout,run=l._pathRun
+  const w=run?run.w+2*Math.abs(l.followNormal):layout.w,h=run?run.h+2*Math.abs(l.followNormal):layout.h
   const len=glyphs.length,s=l.size,a=l.anim
   let mx=s*.8+l.stroke,my=s*.95+l.stroke
   if(a==='space'||a==='cinema')mx+=Math.min(1600,w*.55+s*.5)
@@ -70,6 +73,8 @@ function drawText(canvas,l,t,left,q,memo){
   if(l.physics==='glyph'){my+=l.distance+l.velocity**2/(2*l.gravity);mx+=Math.min(2200,Math.abs(l.drift)*t)}
   if(l.out==='down')my+=s*2
   if(l.out==='blurOut'){mx+=s*.5;my+=s*.5}
+  const custom=l.letterIds&&letterSurface(l)
+  if(custom){mx+=custom.x;my+=custom.y}
   const width=w+2*mx,height=h+2*my,ctx=surface(canvas,width,height,q)
   ctx.font=font(l);ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round'
   ctx.lineWidth=l.stroke;ctx.strokeStyle=l.outline
@@ -83,7 +88,7 @@ function drawText(canvas,l,t,left,q,memo){
     else ctx.rect(-w/2-s*.12,-height/2,(w+s*.24)*u,height)
     ctx.clip()
   }
-  if(memo&&(a==='none'||a==='fade')&&(l.out==='none'||l.out==='fade')&&l.physics!=='glyph'){
+  if(!run&&!custom&&memo&&(a==='none'||a==='fade')&&(l.out==='none'||l.out==='fade')&&l.physics!=='glyph'){
     // A whole-title fade has a common paint but each glyph keeps its
     // measured origin. Preserve the original order and alpha compositing
     // (including glyph overlap and strokes), even for 16 shutter poses.
@@ -207,6 +212,19 @@ function drawText(canvas,l,t,left,q,memo){
         if(l.out==='collapse'){const c=1-exit**1.8;x*=c;y*=c;sx*=c;sy*=c}
       }
     }
+    if(run){
+      const offset=(l.vertical?g.y:g.x)/Math.max(.01,run.length)
+      const u=l.pathFollow.fit?i/Math.max(1,len-(run.open?1:0))*l.followSpan:offset*100
+      const at=pathPose(run,l.followProgress+u,l.followNormal+(l.vertical?-g.x:g.y))
+      x+=at.x-g.x;y+=at.y-g.y
+      if(l.pathFollow.turn)r+=at.angle/rad
+    }
+    const mod=custom?.edits[i]
+    if(mod){
+      x+=mod.pos[0];y+=mod.pos[1];r+=mod.turn;sx*=mod.zoom;sy*=mod.zoom
+      alpha*=mod.alpha;blur+=mod.soft
+      if(mod.tint)fill=mod.tint
+    }
     if(alpha<.002)continue
     ctx.save();ctx.translate(x,y);ctx.rotate(r*rad)
     if(skewX)ctx.transform(1,0,Math.tan(skewX*rad),1,0,0)
@@ -257,13 +275,15 @@ function pathToken(path){
 }
 export function sourceSignature(l,t,left,q){
   if(l.type==='image')return l.asset
-  if(l.type==='video'||l.type==='particles')return null
-  const keys=['type','w','h','shape','radius','fill','stroke','outline','hollow']
+  if(l.type==='video'||l.type==='particles'||l._pathRun)return null
+  const keys=['type','w','h','shape','radius','fill','stroke','outline','hollow','openPath']
   if(l.type==='text'){
     if(l.anim!=='none'&&t<l.animDur||l.out!=='none'&&left<l.outDur||CONTINUOUS_TEXT.includes(l.anim)||l.physics==='glyph')return null
     keys.push('text','font','weight','size','tracking','leading','align','vertical','italic','anim','out','reverse','reveal')
+    if(l.letterIds)return JSON.stringify([q,...keys.map(k=>l[k]),letterSurface(l).values])
   }
   if(l.type==='shape')keys.push(...shapeKeys)
+  if(l._pathBlend)return JSON.stringify([q,...keys.map(k=>l[k]),pathToken(l.morph.a),pathToken(l.morph.b),l.morphAmount])
   if(l.shape==='path')return JSON.stringify([q,...keys.map(k=>l[k]),pathToken(l.path),...Object.keys(l).filter(k=>k.startsWith('sv')&&k.endsWith('_path')).map(k=>pathToken(l[k]))])
   return JSON.stringify([q,...keys.map(k=>l[k])])
 }

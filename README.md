@@ -1,8 +1,38 @@
-# PAXALLAX 3.0
+# PAXALLAX 3.2
 
-[**Download 3.0 for Windows x64 · 下载完整版**](https://github.com/yfishhh/PAXALLAX/releases/download/v3.0.0/PAXALLAX3.0-Windows-x64.zip)　·　[Release notes & checksums](https://github.com/yfishhh/PAXALLAX/releases/tag/v3.0.0)　·　[简体中文](README.zh-CN.md)
+[**Download the full Windows x64 build**](https://github.com/yfishhh/PAXALLAX/releases/download/v3.2.0/PAXALLAX3.2-Windows-x64.zip)　·　[Release notes and checksums](https://github.com/yfishhh/PAXALLAX/releases/tag/v3.2.0)　·　[English guide](docs/3.2.md#english)　·　[简体中文](README.zh-CN.md)
 
-PAXALLAX is a Windows editor for **music videos, animated lyrics and motion graphics**. Mark a drum hit on the waveform, tighten the spacing of a title on that beat, then give the camera the same easing. Text, footage, drawings and 3D models share a timeline so you can check the whole shot as you work.
+PAXALLAX is a Windows editor for **music videos, animated lyrics and motion graphics**. Give a cutout a two-beat wave as the chorus starts and move a camera in along a curved rail. Text, footage, 2D characters and 3D models share a timeline.
+
+![Character rig and rendered wave and stepping motion in PAXALLAX 3.2](docs/character-rig.gif)
+
+*Four seconds from one transparent image. The left view overlays the solved joints. The right shows the editor’s render. The diamonds mark the motion keys.*
+
+## Animate a cutout
+
+1. Import a transparent character image. Select it in the timeline and open **Props → Character Rig**. The same tool is available by right-clicking an image, video or precomp layer.
+2. Choose **Full body** for 16 joints or **Upper body** for 10. The initial fit uses the cutout’s alpha outline. For an off-center subject, choose **Draw bounds**. Align the joints, holding Shift to move both sides. Drag the diamond to move the rig or Alt-drag it to adjust only the pelvis.
+3. Click **Start posing**. Move to the next beat and drag a wrist or ankle. Two-bone inverse kinematics bends the limb. To make a knee bend, turn on **Pin feet** and lower the pelvis. **Key pose** records the entire rig.
+4. Under **Generate motion**, choose Wave, Nod, Breathe, Weight shift or, for a full rig, Step in place. Set the strength and frame count or click **2 beats** to follow the project tempo. Insert the keys, then press **U** to show the animated tracks and refine their curves.
+5. Save up to 32 poses per layer in the **Pose library**. Paste scales the pose to the new bone lengths. Full and upper body rigs share just the joints they have in common. Mirror a pose, reset it or rotate individual joints as you go.
+
+Use one rig per layer. A bounding box helps place joints. For group shots, crossing limbs or a busy background, isolate the subject or separate the artwork into layers first. Your keyframes drive video rigs. Add free Puppet pins for hair or clothing.
+
+[See the rig and timeline](docs/puppet-2d-en.png) · [Detailed instructions](docs/3.2.md#2d-character-rig) · [Download the bilingual offline guide](https://github.com/yfishhh/PAXALLAX/releases/download/v3.2.0/3.2-Guide.html)
+
+## More in 3.2
+
+| Shot | How to build it |
+| --- | --- |
+| Push along a curve and cut to a second camera on a beat | Draw a rail in camera properties. Edit the progress curve, handheld motion, focus target and cut timing. |
+| Tighten letter spacing and increase particle density during a zoom | Add a control slider to a null and map one value to several properties. Use a camera parent for the spatial motion. |
+| Morph an outline, animate dashes and wrap lyrics around an arc | Edit contours with vector animation and Boolean operations. Use Motion to place letters, layers or emitters along the path. |
+| Reuse a shot for a different track | Save and insert shots under Presets → Shot templates. Replace text and media, then retime by tempo or beat count. |
+| Keep editing while the previous shot renders | Press **Ctrl+M → Add to render queue**. Each job saves a snapshot of the composition. Keep the app running and the original media available. After quitting, retry unfinished jobs from the beginning. |
+
+Coming from 3.0? This build also includes [all six 3.1 tools](docs/3.1.md#english). Profile a frame and freeze a precomp, organize layer folders, import and refresh layered PSDs, add free Puppet pins, keyframe individual characters and drive animation with Beat Link. Press **F1 → New in 3.2** to find commands. Open `3.2-Guide.html` in the portable folder for six chapters, 34 bilingual screenshots and an interactive camera exercise.
+
+## 3.0 overview video
 
 **Every Beat · 每一拍**　2 min · Chinese titles, music and sound effects · [Download the 1080p60 film](https://github.com/yfishhh/PAXALLAX/releases/download/v3.0.0/PAXALLAX-3.0-Every-Beat-1080p60.mp4)
 
@@ -10,9 +40,11 @@ https://github.com/user-attachments/assets/9643d350-c5d3-4bbc-a80d-8df246dca3e3
 
 ## Run the portable edition
 
-[Download the complete ZIP](https://github.com/yfishhh/PAXALLAX/releases/download/v3.0.0/PAXALLAX3.0-Windows-x64.zip), extract the whole folder, then run `PAXALLAX3.0.exe`. Keep the files together. The package includes the Direct3D 11 renderer, FFmpeg, and local models for captions, foreground selection, slow motion and depth. You can skip the build steps below.
+[Download the complete ZIP](https://github.com/yfishhh/PAXALLAX/releases/download/v3.2.0/PAXALLAX3.2-Windows-x64.zip), extract the whole folder, then run `PAXALLAX3.2.exe`. Keep the files together. The package includes the Direct3D 11 renderer, FFmpeg, and local models for captions, foreground selection, slow motion and depth. You can skip the build steps below.
 
 Use **Windows x64** with [.NET Framework 4.8](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48), [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section) and a WebGL 2 graphics driver. The local model tools also need the [Visual C++ v14 x64 runtime](https://aka.ms/vc14/vc_redist.x64.exe).
+
+**Upgrading.** Save and quit the previous editor first. Versions share local preferences, media libraries and recovery data. Use **Ctrl+Shift+S** to keep a copy of an older project before adding new animation data. The [3.0 release](https://github.com/yfishhh/PAXALLAX/releases/tag/v3.0.0) remains available.
 
 To switch to English, open **偏好设置 → 外观与工作区 → 界面语言**. Press **F1** for shortcuts.
 
@@ -27,7 +59,7 @@ git clone https://github.com/yfishhh/PAXALLAX.git
 Set-Location PAXALLAX
 npm ci
 npm run desktop
-.\PAXALLAX3.0\PAXALLAX3.0.exe
+.\PAXALLAX3.2\PAXALLAX3.2.exe
 ```
 
 The first build verifies the WebView2 SDK from NuGet, installs the pinned shader tools and builds the C++ Direct3D 11 renderer. On a clean build, use `npm run desktop -- -SkipDirectX` for a WebGL-only build. [Build details](docs/BUILD.md) cover required downloads and offline use.
@@ -158,10 +190,13 @@ To follow a frame from the timeline to the screen, start at the [Direct clock](s
 npm test
 npm run test:locale
 npm run test:rig
+npm run test:32
 npm run test:render
 ```
 
 The last check renders synthetic scenes in headless Edge and compares RGBA values pixel by pixel. The [build guide](docs/BUILD.md#checks) also covers native audio and curve preset tests.
+
+The [rig solver](src/figure.mjs) and [alpha fitting](src/figure-fit.mjs) are separate from the [controls](src/figure-panel.jsx). Both renderers use the same [puppet mesh](src/puppet-draw.mjs). See [3.2 verification](docs/BUILD.md#verify-32--验证-32) for the Windows queue and GPU comparisons.
 
 ## License
 

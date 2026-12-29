@@ -17,10 +17,11 @@ export function restoreStyle(l){
   if(!/^#[0-9a-fA-F]{6}$/.test(l.fillB))throw Error('形状渐变颜色无效')
   for(const [k,v] of Object.entries(l)){
     const match=shapeTrack(k)
-    if(match&&(!l.path?.[+match[1]]||!Array.isArray(v)||v.length<18||v.length%6||!v.every(Number.isFinite)))throw Error('形状路径数据无效')
+    if(match&&(!l.path?.[+match[1]]||!Array.isArray(v)||v.length<(l.openPath?12:18)||v.length%6||!v.every(Number.isFinite)))throw Error('形状路径数据无效')
   }
 }
 export function shapePaths(l){
+  if(l._pathBlend)return l._pathBlend
   if(l.shape==='path'&&l.path?.length)return l.path.map((a,i)=>l['sv'+i+'_path']||a)
   const w=Math.max(1,l.w),h=Math.max(1,l.h)
   const main=silhouette(l.shape,w,h,l)
@@ -40,7 +41,7 @@ export function copiesOf(l){
 }
 export function shapeBounds(l,paths=shapePaths(l),copies=copiesOf(l)){
   let u=l.shape==='path'?0:Math.max(1,l.w)*.5,v=l.shape==='path'?0:Math.max(1,l.h)*.5
-  if(l.shape==='path')for(const path of paths){
+  if(l.shape==='path'||l._pathBlend)for(const path of paths){
     const b=contourBox(path)
     u=Math.max(u,Math.abs(b.x0),Math.abs(b.x1));v=Math.max(v,Math.abs(b.y0),Math.abs(b.y1))
   }

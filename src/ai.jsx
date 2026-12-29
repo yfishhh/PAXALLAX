@@ -1,7 +1,9 @@
+import {TripoLauncher} from './tripo-panel.jsx'
+import {isDeepSeekEndpoint,sameBalanceAccount} from './ai-balance.mjs'
 import React,{useState,useEffect,useRef} from 'react'
 import {Sparkles,X,Send,Square,Trash2,Copy,Check,Loader2,Bot,KeyRound,Server,RefreshCw,PlugZap} from 'lucide-react'
 import {useStudio} from './state.mjs'
-import {useAi,getAi,setAiPanel,setAiView,saveAiConfig,sendAiPrompt,stopAiRun,clearAiChat,testAiConnection,AI_PRESETS,isConfigReady} from './ai.mjs'
+import {useAi,getAi,setAiPanel,setAiView,saveAiConfig,sendAiPrompt,stopAiRun,clearAiChat,testAiConnection,refreshAiBalance,AI_PRESETS,isConfigReady} from './ai.mjs'
 import {Button,Switch} from './ui.jsx'
 import {copyText} from './crash.mjs'
 
@@ -39,6 +41,62 @@ const SUGGESTIONS=[
   '在播放头附近添加一个转场，并把工程打点整理到节拍上'
 ]
 
+function BalanceSummary({balance}){
+  if(!balance)return null
+  const text=balance.result?.rows.map(r=>r.currency+' '+r.total).join(' · ')
+  return <button type="button" className="aiBalanceMini" title="在接口设置中查看余额明细"
+      onClick={()=>{
+        setAiView('settings')
+        requestAnimationFrame(()=>{
+          const section=document.querySelector('.aiPanel .aiBalance')
+          section?.focus({preventScroll:true})
+          section?.scrollIntoView({block:'nearest'})
+        })
+      }}>
+    <span>余额</span>
+    {text?<b translate="no">{text}</b>:<span>{balance.busy?'查询中…':balance.error?'查询失败':'暂无可用余额'}</span>}
+  </button>
+}
+
+function DeepSeekBalance({form,ai}){
+  const ref=useRef(null)
+  const ready=sameBalanceAccount(form,ai.config)
+  const state=ready?ai.balance:null,data=state?.result
+  React.useLayoutEffect(()=>{
+    const section=ref.current,focus=document.activeElement
+    if(!section||!ready)return
+    // Keep a newly revealed result visible on short screens, without pulling
+    // the user back from the MCP fields after a delayed response.
+    if(section.contains(focus)||section.parentElement.querySelector('.aiButtons')?.contains(focus)){
+      section.scrollIntoView({block:'nearest'})
+    }
+  },[ready,state])
+  if(!isDeepSeekEndpoint(form.baseUrl))return null
+  const time=data&&new Date(data.at)
+  const stamp=time&&[time.getHours(),time.getMinutes(),time.getSeconds()].map(v=>String(v).padStart(2,'0')).join(':')
+  return <section className="aiBalance" tabIndex={-1} ref={ref} aria-label="DeepSeek 账户余额">
+    <div className="aiBalanceHead">
+      <b>DeepSeek 账户余额</b>
+      {time&&<time title="上次查询时间" dateTime={time.toISOString()}>{stamp}</time>}
+      <Button tip="刷新余额" kind="soft" size={12} disabled={!ready||state?.busy}
+        icon={state?.busy?Loader2:RefreshCw} onClick={()=>refreshAiBalance(true)}>{state?.busy?'查询中…':'刷新'}</Button>
+    </div>
+    <div role="status" aria-busy={!!state?.busy}>
+      {!ready?<p className="aiHint">{form.apiKey.trim()?'保存设置后自动查询余额':'填写并保存 API Key 后自动查询余额'}</p>
+        :state?.error?<p className="aiTestResult error">{state.error}</p>
+        :data?<>
+          {!data.available&&<p className="aiNoFunds">暂无可用余额</p>}
+          {data.rows.length>0&&<table>
+            <thead><tr><th scope="col">币种</th><th scope="col">可用余额</th><th scope="col">充值余额</th><th scope="col">赠送余额</th></tr></thead>
+            <tbody>{data.rows.map(r=><tr key={r.currency} translate="no">
+              <th scope="row">{r.currency}</th><td>{r.total}</td><td>{r.paid}</td><td>{r.grant}</td>
+            </tr>)}</tbody>
+          </table>}
+        </>:<p className="aiHint">{state?.busy?'正在查询余额…':'点击刷新查询余额'}</p>}
+    </div>
+  </section>
+}
+
 function ChatView(){
   const ai=useAi()
   const [draft,setDraft]=useState('')
@@ -65,7 +123,7 @@ function ChatView(){
       {ai.chat.length===0?<div className="aiEmpty">
         <div className="aiEmptyMark"><Sparkles size={20}/></div>
         <b>让 AI 直接操作时间轴</b>
-        <p>通过内置 MCP 工具读取工程、添加图层与关键帧、套用特效与转场。所有修改都可以一步撤销。</p>
+        <p>可编辑图层、特效、模型和骨骼动作。本地修改可以撤销，Tripo 云任务需在软件里单独确认。</p>
         <div className="aiSuggest" aria-label="示例指令">
           {SUGGESTIONS.map((text,i)=><button type="button" key={i} onClick={()=>submit(text)}>{text}</button>)}
         </div>
@@ -84,6 +142,7 @@ function ChatView(){
       <div className="aiFootNote">
         <Button icon={Trash2} tip="清空对话" size={13} disabled={ai.running||!ai.chat.length} onClick={clearAiChat}/>
         <span>Ctrl+Enter 发送 · 本轮改动可用 Ctrl+Z 一次撤销</span>
+        <BalanceSummary balance={ai.balance}/>
       </div>
     </div>
   </div>
@@ -105,7 +164,11 @@ function SettingsView(){
   function pickPreset(id){
     const p=AI_PRESETS.find(x=>x.id===id)
     if(!p)return
-    setForm(f=>({...f,preset:id,protocol:p.protocol,baseUrl:p.baseUrl,model:p.model}))
+    // A preset switch must not silently reuse a different provider's key.
+    setForm(f=>({...f,preset:id,protocol:p.protocol,baseUrl:p.baseUrl,model:p.model,
+      apiKey:p.baseUrl===f.baseUrl?f.apiKey:p.baseUrl===ai.config.baseUrl?ai.config.apiKey:''}))
+    setTestState({busy:false,ok:null,msg:''})
+    setShowKey(false)
     setSaved('');setFormError('')
   }
   function portValue(){
@@ -146,6 +209,7 @@ function SettingsView(){
     setTimeout(()=>setCopied(false),1800)
   }
   return <div className="aiSettings">
+    <TripoLauncher/>
     <div className="aiSection">
       <h3>AI 接口</h3>
       <label className="aiField"><span>服务预设</span>
@@ -174,12 +238,13 @@ function SettingsView(){
           <Button kind="soft" size={13} onClick={()=>setShowKey(v=>!v)}>{showKey?'隐藏':'显示'}</Button>
         </div>
       </label>
-      <p className="aiHint">API Key 仅保存在本机设置中，由 PAXALLAX3.0 桌面端直接请求你填写的接口；不会写入工程、日志或 MCP 响应。本地接口（localhost / 127.0.0.1）可留空 Key。</p>
+      <p className="aiHint">API Key 仅保存在本机设置中，由 PAXALLAX3.2 桌面端直接请求你填写的接口；不会写入工程、日志或 MCP 响应。本地接口（localhost / 127.0.0.1）可留空 Key。</p>
       <div className="aiButtons">
         <Button kind="solid" onClick={()=>applyConfig()}>保存设置</Button>
         <Button kind="soft" icon={PlugZap} disabled={testState.busy} onClick={runTest}>{testState.busy?'测试中…':'测试连接'}</Button>
         {saved&&<span className="aiTestResult ok" role="status">{saved}</span>}
       </div>
+      <DeepSeekBalance form={form} ai={ai}/>
       {formError&&<div className="aiTestResult error" role="alert">{formError}</div>}
       {testState.msg&&<div className={'aiTestResult '+(testState.ok===true?'ok':testState.ok===false?'error':'')} role="status">{testState.msg}</div>}
     </div>
@@ -189,7 +254,7 @@ function SettingsView(){
       <div className="aiMcpLine">
         <div className="aiMcpStatus">
           <span className={'aiDot'+(ai.mcp.running?' on':'')}/>
-          <span>{!ai.mcp.native?'仅 PAXALLAX3.0 桌面版可用':ai.mcp.starting?'正在启动…':ai.mcp.running?'运行中 · 127.0.0.1:'+ai.mcp.port:ai.mcp.error?'未启动：'+ai.mcp.error:'未启动'}</span>
+          <span>{!ai.mcp.native?'仅 PAXALLAX3.2 桌面版可用':ai.mcp.starting?'正在启动…':ai.mcp.running?'运行中 · 127.0.0.1:'+ai.mcp.port:ai.mcp.error?'未启动：'+ai.mcp.error:'未启动'}</span>
         </div>
         <Button icon={RefreshCw} tip="保存并重启 MCP 服务" disabled={!ai.mcp.native||ai.mcp.starting||!form.mcpEnabled} onClick={()=>applyConfig({restartMcp:true})}/>
       </div>
@@ -216,7 +281,7 @@ function SettingsView(){
           <Button icon={copied?Check:Copy} tip="复制 MCP 配置" kind="soft" onClick={copyMcp}>{copied?'已复制':'复制 MCP 配置'}</Button>
         </div>
       </>}
-      <p className="aiHint">MCP 服务只接受本机回环连接，请求需携带上方令牌。外部 AI 客户端（如 Claude Desktop、Cursor、Claude Code 等支持 Streamable HTTP 的 MCP 客户端）可连接该地址，直接调用与内置助手相同的剪辑工具；PAXALLAX3.0 关闭后服务自动停止。</p>
+      <p className="aiHint">MCP 服务只接受本机回环连接，请求需携带上方令牌。外部 AI 客户端（如 Claude Desktop、Cursor、Claude Code 等支持 Streamable HTTP 的 MCP 客户端）可连接该地址，直接调用与内置助手相同的剪辑工具；PAXALLAX3.2 关闭后服务自动停止。</p>
     </div>
     <p className="aiHint">AI 与外部 MCP 客户端的修改会进入撤销历史；内置助手的一轮任务合并为一步，按 Ctrl+Z 可整体撤销。</p>
   </div>

@@ -47,13 +47,13 @@ export const effects=[...new Set([...top,...keys])].filter(id=>specs[id]).map(id
   const fresh=id==='repeater'||id==='screenKey'||!!extra||info.cat==='时间'
   const animated=id==='repeater'||extra?.animated||info.cat==='震动'||info.cat==='时间'
   const translated=[name,info.cat,info.section].map(enText).join(' ')
-  return {id,name,...info,fresh,animated,index:(translated+' '+name+' '+id+' '+cat+' '+info.cat+' '+info.section+' '+(alias[id]||'')+' '+(extra?.tag||'')).toLowerCase()}
+  return {id,name,...info,fresh,animated,latest:!!extra?.latest,index:(translated+' '+name+' '+id+' '+cat+' '+info.cat+' '+info.section+' '+(alias[id]||'')+' '+(extra?.tag||'')).toLowerCase()}
 })
 export const facets=cat=>[...new Set(effects.filter(x=>cat==='全部'||x.cat===cat).map(x=>x.section))]
 export function matches(query='',cat='全部',section='',shelf='',prefs={}){
   const terms=query.toLowerCase().trim().split(/\s+/).filter(Boolean),recent=prefs.recent||[],stars=prefs.stars||[]
   const result=effects.filter(x=>(cat==='全部'||cat===x.cat)&&(!section||x.section===section)&&
-    (!shelf||(shelf==='fresh'?x.fresh:shelf==='stars'?stars.includes(x.id):recent.includes(x.id)))&&
+    (!shelf||(shelf==='latest'?x.latest:shelf==='fresh'?x.fresh:shelf==='stars'?stars.includes(x.id):recent.includes(x.id)))&&
     terms.every(t=>x.index.includes(t)))
   if(shelf==='recent')result.sort((a,b)=>recent.indexOf(a.id)-recent.indexOf(b.id))
   else if(terms.length){

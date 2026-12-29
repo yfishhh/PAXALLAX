@@ -27,13 +27,17 @@ export function nextCold(h,ready,contiguous){
 const fixedTypes=new Set(['shape','text','image','null','camera','adjust'])
 export function holdCuts(p){
   const cuts=new Set([0,p.frames])
+  for(const c of p.cameraCuts||[])if(c.f>0&&c.f<p.frames)cuts.add(c.f)
   for(const l of p.layers){
     if(l.type==='audio')continue
+    // Procedural movement continues without any authored keyframes. A
+    // control can animate the shake even when the base amplitude is zero.
+    if(l.type==='camera'&&(l.handheld||l.breathing||l.shakeAmount||l.links?.length))return null
     if(l.grade?.enabled!==false&&l.grade?.grain>0)return null
     if(!fixedTypes.has(l.type)||l.board||l.depthMap&&Object.keys(l.depthMap.keys).length||l.surfaceTrack||l.planePin?.enabled===true||l.fx?.some(fx=>fx.enabled!==false))return null
     if(l.type==='image'&&!/\.(jpe?g|bmp|png)$/i.test(p.assets?.find(a=>a.id===l.asset)?.name||''))return null
     if(l.type==='text'&&(l.anim!=='none'||l.out!=='none'))return null
-    if(l.reactive&&l.reactive!=='none'||l.physics&&l.physics!=='off')return null
+    if(l.puppet||l.musicDrive||l.reactive&&l.reactive!=='none'||l.physics&&l.physics!=='off')return null
     if(Object.values(l.k||{}).some(keys=>keys?.length>1)||Object.values(l.expr||{}).some(Boolean))return null
     if(l.start>0)cuts.add(l.start)
     if(l.end>0&&l.end<p.frames)cuts.add(l.end)

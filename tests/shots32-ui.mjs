@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict'
+import {runner} from './pv32.mjs'
+import {layer,empty,normalize,key} from '../src/project.mjs'
+const p={...empty(),width:960,height:540,title:'Moon',frames:120,bpm:100}
+const t=layer(p,'text',0,{text:'Lunar study'}),a=layer(p,'shape',0,{shape:'ellipse',w:180,h:180}),cam=layer(p,'camera')
+key(t,'x',0,20);key(t,'x',60,480);p.layers=[t,a,cam]
+await runner('shots',async({page,pick,find,open,select,save,shot,press})=>{
+  await open(p)
+  await select(t.id)
+  await find('[data-parent-target="'+t.id+'"] .layerText').click({button:'right'})
+  await pick('保存镜头模板').click()
+  await find('[aria-label="模板名称"]').fill('LUNAR 01')
+  await pick('保存模板').click()
+  await find('.p32Shot').waitFor()
+  await shot('saved')
+  await pick('归档此模板').click()
+  await find('.p32Empty').waitFor()
+  await pick('查看已归档模板').click()
+  await pick('恢复此模板').click()
+  await find('.p32Empty').waitFor()
+  const other={...empty(),title:'New',bpm:120,frames:60}
+  await open(other)
+  await page.locator('.libraryModes button').filter({hasText:'预设'}).first().click()
+  await pick('镜头模板').click()
+  await find('.p32Shot button').click()
+  await find('[aria-label="模板时间适配"]').selectOption('bpm')
+  await find('.p32Slots textarea').fill('New title')
+  await shot('replace')
+  await pick('插入镜头').click()
+  await find('.modal.shotLibrary32').waitFor({state:'hidden'})
+  const out=normalize(await save()),l=out.layers[0],inner=out.comps[l.compId]
+  assert.equal(l.end,100)
+  assert.equal(inner.layers.length,2)
+  assert.equal(inner.layers[0].text,'New title')
+  assert.equal(inner.layers[0].k.position.length,2)
+  assert.equal(l.remapOn,true)
+  assert.equal(inner.layers[1].type,'camera')
+  await pick('镜头模板').click()
+  await find('.p32Shot button').click()
+  await pick('插入镜头').click()
+  await find('.modal.shotLibrary32').waitFor({state:'hidden'})
+  const result=normalize(await save())
+  assert.equal(result.layers.length,2)
+  assert.equal(result.comps[result.layers[0].compId].layers[0].text,'Lunar study')
+  await press('Control+z')
+  assert.equal(Object.keys((await save()).comps).length,1)
+  await shot('inserted')
+})

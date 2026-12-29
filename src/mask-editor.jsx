@@ -35,7 +35,7 @@ export function MaskButton({s}){
 }
 export function MaskBar({s}){
   const drawing=s.tool==='maskDrawShape',nodes=s.tool==='maskNodes'
-  return <div className="maskStrip">{drawing||nodes?<span className="vectorStripTitle">{drawing?'钢笔形状　点回起点或按 Enter 闭合':'形状路径　拖动顶点，双击边线加点'}</span>:<ToolButtons s={s}/>}<div className="spacer"/>
+  return <div className="maskStrip">{drawing||nodes?<span className="vectorStripTitle">{drawing?'钢笔形状　Enter 闭合 · Shift+Enter 开放':'形状路径　拖动顶点，双击边线加点'}</span>:<ToolButtons s={s}/>}<div className="spacer"/>
     <Button size={14} icon={Check} tip="完成并退出蒙版工具" onClick={()=>{if(window.dispatchEvent(new Event('maskfinish',{cancelable:true})))exitMask()}}>完成</Button>
   </div>
 }
@@ -59,7 +59,8 @@ function changeMask(id,data,group=''){
 }
 function removeVertex(id,i){
   if(!id||i==null)return
-  if(selected()[id+'_path']?.length<=18){toast('闭合路径至少需要三个顶点');return}
+  const open=selected().openPath&&id.startsWith('sv')
+  if(selected()[id+'_path']?.length<=(open?12:18)){toast(open?'开放路径至少需要两个顶点':'闭合路径至少需要三个顶点');return}
   update(l=>changeTopology(l,id,i,true),'',{maskVertex:null})
 }
 function toggleCorner(id,i){
@@ -138,7 +139,8 @@ export function MaskOverlay({s,l,scene,scale}){
     const at=(ev,r)=>fromScreen(...xy(ev,r))
     return {display:(u,v)=>toScreen(...t.forward(u,v)),local:(ev,r)=>t.inverse(...at(ev,r)),at,toScreen,t}
   }
-  function close(path=draft){
+  function close(path=draft,open=false){
+    if(drawing&&open&&path.length>=12){closeVector(path,true);return}
     if(path.length<18){toast('至少需要三个顶点');return}
     if(drawing){closeVector(path);return}
     const extra={tool:'maskEdit',inspect:'蒙版',maskVertex:null,keySel:null}
@@ -151,7 +153,7 @@ export function MaskOverlay({s,l,scene,scale}){
       if(e.key==='Escape'){
         if(draft.length){setDraft([]);setCursor(null)}
         else exitMask()
-      }else if(e.key==='Enter'&&draft.length)close()
+      }else if(e.key==='Enter'&&draft.length)close(draft,e.shiftKey)
       else if(e.key==='Enter'&&(nodes||s.tool==='maskBox'))exitMask()
       else if((e.key==='Backspace'||e.key==='Delete')&&draft.length)setDraft(path=>path.slice(0,-6))
       else if((e.key==='Backspace'||e.key==='Delete')&&s.maskVertex!=null&&m&&!s.keySelection.length)removeVertex(m.id,s.maskVertex)
@@ -225,7 +227,7 @@ export function MaskOverlay({s,l,scene,scale}){
     e.preventDefault();e.stopPropagation()
     const {display}=coords(item),pt=xy(e)
     let choice,min=Infinity
-    for(const [i,seg] of segments(l[item.id+'_path']).entries()){
+    for(const [i,seg] of segments(l[item.id+'_path'],!nodes||!l.openPath).entries()){
       const t=nearestParameter(seg,display,pt),u=display(...cubicPoint(seg,t))
       const dist=Math.hypot(u[0]-pt[0],u[1]-pt[1])
       if(dist<min){choice={i,t};min=dist}
@@ -327,7 +329,7 @@ export function MaskOverlay({s,l,scene,scale}){
     {l.masks.map((item,i)=>{
       const path=l[item.id+'_path'],{display}=coords(item)
       const active=item===m,edit=s.tool==='maskEdit'||nodes
-      const d=pathD(path,display)
+      const d=pathD(path,display,!nodes||!l.openPath)
       return <g key={item.id} style={{'--lineColor':palette[i%palette.length],opacity:item.enabled?(active?1:.6):.3}}>
         <path className="pathShadow" d={d}/>
         <path className="maskEdge" d={d}/>

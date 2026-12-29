@@ -1,4 +1,4 @@
-import {tr,searchLabel} from './locale/i18n.mjs'
+import {tr,searchLabel,uiLanguage} from './locale/i18n.mjs'
 import React,{useState,useMemo,useRef,useEffect} from 'react'
 import {X,Check,Undo2,Redo2,Trash2,Save,Search,Blend,RotateCcw,ChevronDown,ChevronUp,Eye,EyeOff,SlidersHorizontal,ImagePlus} from 'lucide-react'
 import {Button,Drop,Field,Section} from './ui.jsx'
@@ -6,7 +6,7 @@ import {patch,edit,toast,update,modal} from './state.mjs'
 import {evaluate,value,visual,live,layer,setValue} from './project.mjs'
 import {clamp} from './math.mjs'
 import {parseCube} from './grade-lut.mjs'
-import {neutralGrade,cleanGrade,gradeSections,sampledTone,hueDegrees,whitePoint} from './grade.mjs'
+import {neutralGrade,cleanGrade,gradeSections,sampledTone,hueDegrees,whitePoint,insertRangePoint} from './grade.mjs'
 import {gradePresets,presetGroups} from './grade-presets.mjs'
 import {personalGrades,storeGrade,removeGrade,writeCube} from './grade-library.mjs'
 import {GradePreview} from './grade-preview.jsx'
@@ -72,7 +72,7 @@ function Library({base,engine,current,apply,items,group,select,onSave,onRemove})
   return <aside className="ccLibrary">
     <div className="ccCaption"><strong>调色预设</strong><button type="button" className="ccSavePreset" onClick={onSave} aria-label="保存调色预设"><Save size={13}/>保存预设</button></div>
     <label className="search"><Search size={14}/><input type="search" placeholder="查找预设" aria-label="搜索调色预设" value={query} onChange={e=>filter(e.target.value)}/></label>
-    <div className="ccCategories">{presetGroups.map(name=><button type="button" aria-pressed={!query&&group===name} key={name} onClick={()=>{select(name);filter('')}}>{name}</button>)}</div>
+    <div className="ccCategories">{presetGroups.map(name=><button type="button" aria-pressed={!query&&group===name} key={name} onClick={()=>{select(name);filter('')}}>{uiLanguage()==='en'&&name==='动画'?'Anime':name}</button>)}</div>
     <div className="ccGrid scroll" ref={box} key={group}>
       {choices.map(item=><div key={item.id} className="ccPreset">
         <button type="button" translate="no" title={item.group==='我的'?item.name:tr(item.name)} aria-label={tr('应用调色预设「')+(item.group==='我的'?item.name:tr(item.name))+tr('」')} aria-pressed={current===item.id} onClick={()=>apply(item)}>
@@ -99,6 +99,7 @@ export function GradeDialog({s,m}){
   const start=clamp(Math.round(s.frame),l.start,Math.min(l.end-1,p.frames-1))
   const [frame,move]=useState(start),[base,setBase]=useState(null),[section,go]=useState(0),[band,setBand]=useState(0)
   const [mode,setMode]=useState('after'),[mask,showMask]=useState(false),[picker,setPicker]=useState('')
+  const [outline,toggleOutline]=useState(true),[focusPoint,focus]=useState(null)
   const [items,replace]=useState([]),[group,select]=useState('日常'),[name,setName]=useState('')
   const [msg,say]=useState(''),[busy,lock]=useState(false),[ask,confirm]=useState(null)
   const timer=useRef(),engine=useRef(null)
@@ -139,7 +140,18 @@ export function GradeDialog({s,m}){
   function take(rgb){
     if(!rgb)return
     const tone=sampledTone(rgb)
-    if(picker==='white'){
+    if(picker.startsWith('ink')){
+      const color='#'+rgb.map(c=>c.toString(16).padStart(2,'0')).join('')
+      set({mapMix:g.mapMix||85,mapColors:g.mapColors.map((v,i)=>picker==='ink'+i?color:v)})
+    }else if(picker.startsWith('relation')){
+      const k=Number(picker.slice(8))
+      if(k<3&&tone.sat<.04){tell('请选择颜色更鲜明的位置');return}
+      const hi=Math.max(...rgb),lo=Math.min(...rgb)
+      const x=k<3?tone.hue/360:k===3?tone.y:(hi-lo)/Math.max(1,255-Math.abs(hi+lo-255))
+      const [points,index]=insertRangePoint(g.relations[k],x,k<3)
+      set({relations:g.relations.map((row,i)=>k===i?points:row)})
+      focus({index,k})
+    }else if(picker==='white'){
       if(tone.y<.03||tone.y>.985){tell('请选择未过曝的白色或中性灰位置');return}
       set(whitePoint(rgb));tell('已按取样点校正白平衡')
     }else{
@@ -227,15 +239,15 @@ export function GradeDialog({s,m}){
     </div>
     <div className="ccDesk" inert={!!ask||busy}>
       <Library key={items[0]?.id||'default'} {...{engine,base,items,group,select,apply}} current={draft.preset} onSave={()=>{setName(g.name==='自定义'?'':g.name);confirm({type:'save'})}} onRemove={item=>confirm({type:'delete',item})}/>
-      <GradePreview {...{p,target,mix,frame,move,mode,setMode,picker,take,mask,engine,base,setBase,info}} draft={g}/>
+      <GradePreview {...{p,target,mix,frame,move,mode,setMode,picker,take,mask,engine,base,setBase,info,set}} draft={g} outline={section===7&&outline}/>
       <aside className="ccSettings">
         <div className="ccIntensity"><div className="ccCaption"><strong title={g.name}>{g.name}</strong><small>{driven?'强度由表达式控制':l.k.gradeMix?.length?'强度已有关键帧':'图层调色'}</small></div>
           <fieldset disabled={driven} title={driven?'在效果面板停用调色强度的表达式后可手动调节':undefined}>
             <GradeSlider label="强度" value={mix} min={0} max={100} initial={100} unit="%" onChange={v=>{push({mix:v},'mix');setMode(mode==='before'?'after':mode)}}/>
           </fieldset>
         </div>
-        <div className="ccTabs">{gradeSections.map((tab,i)=><button type="button" aria-pressed={i===section} key={tab} onClick={()=>{go(i);showMask(false);setPicker('')}}>{tab}</button>)}</div>
-        <GradeTools key={section} {...{section,g,set,base,band,setBand,picker,setPicker,showMask,mask,save,load}}/>
+        <div className="ccTabs">{[0,1,2,3,6,7,4,5].map(i=><button type="button" aria-pressed={i===section} key={i} onClick={()=>{go(i);showMask(false);setPicker('');if(i===7)setMode('after')}}>{gradeSections[i]}</button>)}</div>
+        <GradeTools key={section} {...{section,g,set,base,band,setBand,picker,setPicker,showMask,mask,save,load,outline,toggleOutline,focusPoint}}/>
       </aside>
     </div>
     {ask&&<div className="ccCurtain">

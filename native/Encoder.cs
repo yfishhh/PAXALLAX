@@ -21,6 +21,7 @@ namespace Tideframe {
     byte[] pixels;
     int framesTotal,framesWritten;
     string temporary,destination,exported;
+    bool sequenceOutput;
     static string Quote(string s){
       if(s.Contains("\"")||s.Contains("\n")||s.Contains("\r"))throw new Exception("无效的文件名");
       return "\""+s+"\"";
@@ -161,20 +162,23 @@ namespace Tideframe {
     string BeginRender(Obj m){
       if(encoder!=null)throw new Exception("另一个渲染任务还在运行");
       string format=S(m,"format");
-      string label=format=="mp4"?UiLanguage.Pick("H.264 视频","H.264 video"):format=="mov"?UiLanguage.Pick("ProRes 4444 视频","ProRes 4444 video"):format=="png"?UiLanguage.Pick("PNG 图片","PNG image"):null;
-      if(label==null)throw new Exception("不支持的输出格式");
+      if(!ValidRenderFormat(format)||job!=null&&job.format!=format)throw new Exception("不支持的输出格式");
+      string label=FormatLabel(format),ext=VideoExt(format);
+      sequenceOutput=format=="pngseq";
       int w=N(m,"width",1,8192),h=N(m,"height",1,8192),fps=N(m,"fps",1,120),crf=N(m,"crf",0,40);
       if((long)w*h>33554432 || format=="mp4"&&((w|h)&1)!=0)throw new Exception("输出尺寸不支持，请检查总像素及 MP4 的偶数宽高");
       framesTotal=N(m,"frames",1,2160000);framesWritten=0;
-      var path=SavePath(S(m,"name")+"."+format,format,label);
+      var path=job!=null?job.destination:sequenceOutput?SequenceDestination(S(m,"name")):SavePath(S(m,"name")+"."+ext,ext,label);
       if(path==null)return null;
-      destination=path;temporary=Path.Combine(Path.GetDirectoryName(path),".tf-"+Guid.NewGuid().ToString("N")+"."+format);
+      if(job!=null&&(File.Exists(path)||Directory.Exists(path)))throw new IOException(UiLanguage.Pick("目标已存在，重试时请重新选择位置。","Destination exists. Choose a new location on retry."));
+      destination=path;temporary=Path.Combine(Path.GetDirectoryName(path),".tf-"+Guid.NewGuid().ToString("N")+"."+(sequenceOutput?"frames":ext));
       bool gpu=format=="mp4"&&S(m,"encoder")=="nvenc";
       bool nv12=gpu&&w%4==0&&S(m,"pixelFormat")=="nv12";
       var args=new StringBuilder("-f rawvideo -pixel_format "+(nv12?"nv12":"rgba")+" -video_size "+w+"x"+h+" -framerate "+fps+" -i pipe:0 ");
       var filters=new StringBuilder();var labels=new StringBuilder();
       int count=0;
       foreach(Obj a in (IEnumerable)m["tracks"]){
+        if(sequenceOutput||format=="png")throw new Exception("PNG does not support audio");
         string src=S(a,"builtin")=="skyline.wav"?Path.Combine(root,"ui","assets","skyline.wav"):MediaPath(a);
         double from=D(a,"from",0,86400),duration=D(a,"duration",.00001,86400),speed=D(a,"speed",.25,4),
           volume=D(a,"volume",0,1),delay=D(a,"delay",0,86400),fadeIn=D(a,"fadeIn",0,86400),fadeOut=D(a,"fadeOut",0,86400),skip=D(a,"skip",0,86400);
@@ -195,11 +199,14 @@ namespace Tideframe {
       }else args.Append("-map 0:v:0 -an ");
       if(format=="mp4")args.Append(H264(gpu,crf,nv12)+"-movflags +faststart ");
       if(format=="mov")args.Append("-c:v prores_ks -profile:v 4 -pix_fmt yuva444p10le -alpha_bits 16 ");
-      if(format=="png")args.Append("-c:v png -frames:v 1 -update 1 ");
+      if(format=="prores")args.Append("-c:v prores_ks -profile:v 3 -pix_fmt yuv422p10le ");
+      if(sequenceOutput)args.Append("-c:v png -pix_fmt rgba -start_number 0 -fps_mode passthrough -frames:v "+framesTotal+" ");
+      else if(format=="png")args.Append("-c:v png -frames:v 1 -update 1 ");
       else args.Append("-fps_mode cfr -video_track_timescale "+(fps*1000)+" -t "+Fmt((double)framesTotal/fps)+" ");
-      args.Append(Quote(temporary));
+      args.Append(Quote(sequenceOutput?Path.Combine(temporary.Replace("%","%%"),"frame_%06d.png"):temporary));
       if(args.Length>32000)throw new Exception("音频片段过多，请先混音或静音部分片段");
       try{
+        if(sequenceOutput)Directory.CreateDirectory(temporary);
         pixels=new byte[nv12?w*h*3/2:w*h*4];
         shared=web.Environment.CreateSharedBuffer((ulong)pixels.Length);
         web.PostSharedBufferToScript(shared,CoreWebView2SharedBufferAccess.ReadWrite,"{}");
@@ -245,9 +252,19 @@ namespace Tideframe {
       try{
         await DrainFrame(proc);
         proc.StandardInput.Close();await Task.Run(()=>proc.WaitForExit());
-        if(proc.ExitCode!=0||!File.Exists(temporary))throw new Exception("编码失败 "+await errors);
+        if(proc.ExitCode!=0||(!sequenceOutput&&!File.Exists(temporary)))throw new Exception("编码失败 "+await errors);
         string completed=temporary,output=destination;
-        await Task.Run(()=>Replace(completed,output));
+        await Task.Run(()=>{
+          if(sequenceOutput){
+            if(!Directory.Exists(completed)||Directory.EnumerateFiles(completed,"frame_*.png").Count()!=framesTotal||
+               !File.Exists(Path.Combine(completed,"frame_000000.png"))||
+               !File.Exists(Path.Combine(completed,"frame_"+(framesTotal-1).ToString("D6")+".png")))
+              throw new IOException(UiLanguage.Pick("PNG 序列不完整","Incomplete PNG sequence"));
+            Directory.Move(completed,output);
+          }else if(job!=null)File.Move(completed,output);
+          else Replace(completed,output);
+        });
+        if(job!=null)job.completed=true;
         temporary=null;exported=output;
         return exported;
       }finally{if(proc==encoder)AbortRender();}
@@ -259,7 +276,22 @@ namespace Tideframe {
         try{if(!encoder.HasExited){encoder.Kill();encoder.WaitForExit(3000);}}catch{}
         encoder.Dispose();encoder=null;
       }
-      if(temporary!=null){try{if(File.Exists(temporary))File.Delete(temporary);}catch{}temporary=null;}
+      if(temporary!=null){
+        string temp=temporary;temporary=null;
+        try{
+          if(sequenceOutput&&Directory.Exists(temp)&&(File.GetAttributes(temp)&FileAttributes.ReparsePoint)==0){
+            // Only names generated by this encoder, never a selected directory.
+            Task.Run(()=>{
+              try{
+                foreach(var file in Directory.EnumerateFiles(temp,"frame_*.png")){
+                  if(System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(file),@"^frame_[0-9]{6,7}\.png$"))File.Delete(file);
+                }
+                Directory.Delete(temp,false);
+              }catch{}
+            });
+          }else if(!sequenceOutput&&File.Exists(temp))File.Delete(temp);
+        }catch{}
+      }
     }
   }
 }

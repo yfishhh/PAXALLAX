@@ -2,7 +2,7 @@ import {tr} from './locale/i18n.mjs'
 import React,{useState,useMemo,useEffect,useRef} from 'react'
 import {AudioLines,ChevronDown,Minus,Plus,RotateCcw,Upload} from 'lucide-react'
 import {Button,CheckBox} from './ui.jsx'
-import {range,edit,toast,importFiles,addMedia} from './state.mjs'
+import {range,edit,toast,modal,importFiles,addMedia} from './state.mjs'
 import {resources} from './media.mjs'
 import {clamp} from './math.mjs'
 import {musicPlan,musicTracks,defaultMusicTrack} from './beat-clock.mjs'
@@ -149,6 +149,7 @@ function Analyze({track,s,work,close}){
     </div>
     <div className="modalFoot">
       {already>0&&<Button className="beatClear" title="只清除所选范围内本音轨的自动标记" onClick={()=>write(true)}>清除本轨{work?'区间':''}自动点</Button>}
+      <Button icon={AudioLines} size={14} onClick={()=>modal('music',{source:track.id})}>音乐联动</Button>
       <span className="spacer"/>
       <Button kind="soft" onClick={close}>取消</Button>
       <Button kind="solid" disabled={!count} onClick={()=>write()}>写入 {count} 个标记</Button>
@@ -166,6 +167,7 @@ export function BeatPanel({s,m,close}){
   if(!track)return <div className="beatIntro">
     <AudioLines size={35} strokeWidth={1.25} aria-hidden="true"/>
     <h3>先添加一条音轨</h3>
+    <Button kind="soft" icon={AudioLines} size={14} onClick={()=>modal('music',{page:s.keySelection.length?'keys':'layers'})}>音乐联动</Button>
     <p>把音乐或带声音的视频放到时间轴上，就能识别鼓点与重拍。</p>
     {pending&&<div className="beatFromBin">
       <Picker raw name="素材库中的音轨" options={available.map(a=>[a.id,a.name])} value={pending.id} change={pick}/>

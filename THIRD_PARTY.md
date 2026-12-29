@@ -51,3 +51,17 @@ The default source build omits the components below. Build scripts verify pinned
 - [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) for relative depth, [Apache-2.0](tools/depth/Apache-2.0.txt).
 - Microsoft ONNX Runtime DirectML 1.24.4 and Microsoft.AI.DirectML 1.15.4 for optional Windows acceleration. The installation script copies the corresponding license and third-party notices.
 - [FFmpeg and FFprobe](https://ffmpeg.org/legal.html) are invoked as separate command-line tools. Licenses and redistribution requirements depend on the build you supply. If you distribute them, provide the appropriate license, build information and corresponding source as required for that build.
+
+
+## PSD reader · PSD 分层读取
+
+The 3.1 desktop UI locally bundles ag-psd 34.4.1 (MIT), base64-js 1.5.1 (MIT) and pako 2.1.0 (MIT and Zlib). The build copies their notices into the licenses folder alongside the editor. See [credits](docs/组件与许可.txt) and the pinned npm lockfile.
+
+3.1 在本机工作线程中读取 PSD。打包时保留 ag-psd、base64-js、pako 和 zlib 的原始声明，详见[组件与许可](docs/组件与许可.txt)。
+
+
+## 3.2 vector geometry · 矢量轮廓
+
+The release bundles polygon-clipping 0.15.7 (MIT), splaytree 3.2.4 (MIT) and robust-predicates 3.0.3 (Unlicense). The build copies the original notices into the desktop licenses folder.
+
+矢量布尔运算涉及的三项组件及随附声明见 [组件与许可](docs/组件与许可.txt)。

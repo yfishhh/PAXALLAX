@@ -80,6 +80,7 @@ export function removePoint(p,f){
 }
 export function movePoint(p,f,to){
   if(!Number.isInteger(to)||to<0||to>=p.frames||to===f||!p.markers.includes(f)||p.markers.includes(to))return false
+  if(p.songMarks)p.songMarks=p.songMarks.map(m=>m.f===f?{...m,f:to}:m).sort((a,b)=>a.f-b.f)
   removePoint(p,f)
   p.markers.push(to);p.markers.sort((a,b)=>a-b)
   return true
@@ -94,6 +95,7 @@ export function transformMarkers(p,convert){
     if(!existing?.has(f))hand.add(k)
   }
   p.markers=sorted(frames)
+  if(p.linkedBeats||p.songMarks)reconcileBeats(p,convert)
   if(!existing)return
   setTracks(p,p.beatTracks.map(t=>{
     const accents=new Set(t.accents.map(convert).filter(f=>f!=null&&!hand.has(f)))
@@ -132,4 +134,35 @@ export function visibleMarkers(p,left,right,px){
     }else items.push({f,kind,priority,count:1})
   }
   return items
+}
+
+// Markers may also be cleared by the tempo panel, automatic re-analysis,
+// trimming, nesting or an older project. Never leave a hidden association
+// that could be reactivated by a later mark on the same frame.
+export function reconcileBeats(p,convert=null){
+  const marks=new Set(p.markers)
+  if(p.songMarks){
+    if(!Array.isArray(p.songMarks))throw Error('歌曲段落数据无效。')
+    const items=new Map()
+    for(const m of p.songMarks){
+      if(!Number.isInteger(m?.f)||!['intro','verse','chorus','peak','break','outro','part'].includes(m.kind))continue
+      const f=convert?convert(m.f):m.f
+      if(marks.has(f))items.set(f,{f,kind:m.kind})
+    }
+    if(items.size)p.songMarks=[...items.values()].sort((a,b)=>a.f-b.f)
+    else delete p.songMarks
+  }
+  let linked=false
+  function sync(owner,key){
+    if(owner[key]==null)return
+    const frame=convert?convert(owner[key]):owner[key]
+    if(!marks.has(frame))delete owner[key]
+    else{owner[key]=frame;linked=true}
+  }
+  for(const l of p.layers){
+    sync(l,'cueBeat')
+    for(const keys of Object.values(l.k||{}))for(const k of keys)sync(k,'beat')
+  }
+  if(linked)p.linkedBeats=true
+  else delete p.linkedBeats
 }

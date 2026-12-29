@@ -43,7 +43,7 @@ export function describeCrash(error,kind='界面脚本错误',source=''){
   const info=classifyError(err,kind)
   const lines=[]
   lines.push(tr('时间：')+' '+new Date().toLocaleString(uiLanguage(),{hour12:false}))
-  lines.push(tr('版本：PAXALLAX3.0'))
+  lines.push(tr('版本：PAXALLAX3.2'))
   lines.push(tr('崩溃类型：')+' '+tr(kind))
   lines.push(tr('原因分类：')+' '+tr(info.cause))
   lines.push(tr('出错原因：')+' '+tr(info.reason))
@@ -206,7 +206,7 @@ function normalizeCrash(entry){
   if(entry&&typeof entry==='object'&&(entry.kind||entry.reason)&&!entry.error&&!entry.stack&&!(entry instanceof Error)){
     const kind=entry.kind||'界面脚本错误',cause=entry.cause||'脚本运行错误',reason=String(entry.reason||'未知错误')
     const advice=entry.advice||'可以返回编辑重试，或重新载入界面；若问题反复出现，请把错误详情提供给开发者。'
-    const detail=entry.detail||['时间：'+new Date().toLocaleString('zh-CN',{hour12:false}),'版本：PAXALLAX3.0','崩溃类型：'+kind,'原因分类：'+cause,'出错原因：'+reason].join('\n')
+    const detail=entry.detail||['时间：'+new Date().toLocaleString('zh-CN',{hour12:false}),'版本：PAXALLAX3.2','崩溃类型：'+kind,'原因分类：'+cause,'出错原因：'+reason].join('\n')
     return {kind,cause,reason,advice,detail}
   }
   if(entry instanceof Error)return describeCrash(entry,'界面脚本错误')

@@ -10,7 +10,7 @@ import {Gizmo} from './gizmo.jsx'
 import {sceneItem} from './presentation-layers.mjs'
 import {live,layer,value,setValue,isSplitScale} from './project.mjs'
 import {clamp,round,rad,lookAt,mul,inverse,pos,timecode} from './math.mjs'
-import {get,select,update,pause,patch,seek,param,centerSelection,importFiles,toast} from './state.mjs'
+import {get,select,focusForDrag,startPositionDrag,update,pause,patch,seek,param,centerSelection,importFiles,toast} from './state.mjs'
 import {resources} from './media.mjs'
 import {modelGeometry} from './model-geometry.mjs'
 import {assemblyBounds,modelView} from './model-layout.mjs'
@@ -48,6 +48,19 @@ function sceneLayers(p,lamps,studio){
   })
   return {...p,layers:[...layers,...rig]}
 }
+export function pickModels(id,e){
+  const {p,layerIds,layerAnchor,selected}=get()
+  const ordered=p.layers.filter(l=>l.type==='model').map(l=>l.id)
+  const at=ordered.indexOf(id),anchor=ordered.indexOf(layerAnchor||selected)
+  if(at<0)return
+  let ids=layerIds.filter(v=>ordered.includes(v))
+  if(e.shiftKey&&anchor>=0)ids=ordered.slice(Math.min(anchor,at),Math.max(anchor,at)+1)
+  else if(ids.includes(id)&&ids.length>1)ids=ids.filter(v=>v!==id)
+  else if(!ids.includes(id))ids.push(id)
+  const active=ids.includes(id)?id:ids.at(-1)
+  select(active,{layerIds:ids,layerAnchor:e.shiftKey&&anchor>=0?ordered[anchor]:active,
+    modelScene:true,showHandles:true,openRig:null,openFracture:null,rigFocus:null,tool:'select'})
+}
 export const soloModel=()=>{pause();patch({modelScene:false,tool:'select'})}
 const modes=['all','move','rotate','scale']
 const gripKeys=['pick','move','rotate','scale']
@@ -78,6 +91,15 @@ export function ModelScene({s,l,tool,choose,mode,chooseMode}){
   const item=sceneItem(scene,l.id)
   const geometry=t=>modelGeometry(t,t.modelKind==='mesh'?resources.get(t.asset)?.model:null,preview.engine.current?.primitives)
   const frame=live(item,f)?boundShape(geometry(item),scene.info(item)):null
+  const peers=[]
+  if(s.layerIds.length>1&&!only){
+    const ids=new Set(s.layerIds)
+    for(const child of scene.order){
+      if(child.id===l.id||!ids.has(child.id)||child.type!=='model'||!live(child,f))continue
+      const outline=boundShape(geometry(child),scene.info(child))
+      if(outline)peers.push({id:child.id,outline})
+    }
+  }
   const reset=()=>{isolateOne(false);setFocus(null);view(home);refit(v=>v+1)}
   const isolateCurrent=()=>{
     if(!isolate&&!live(l,f))return toast('当前帧无法聚焦隐藏或帧外的模型')
@@ -129,13 +151,16 @@ export function ModelScene({s,l,tool,choose,mode,chooseMode}){
       return
     }
     const {obj,depth}=hit
-    select(obj.id,{showHandles:true,tool:'select'})
+    if(e.ctrlKey||e.metaKey){pickModels(obj.id,e);return}
+    focusForDrag(obj.id,{showHandles:true,tool:'select'})
     const raw=p.layers.find(t=>t.id===obj.id)
     if(!raw||raw.locked)return
-    const start=['x','y','z'].map(k=>value(raw,k,f))
+    const moveGroup=startPositionDrag(obj.id,scene,'modelSceneDrag')
+    let moved=false
     const transform=mul(inverse(scene.parentMatrix(obj)),scene.eye)
     drag(e,(dx,dy)=>{
-      if(Math.hypot(dx,dy)<2||get().selected!==obj.id||get().frame!==f||get().playing)return
+      if((!moved&&Math.hypot(dx,dy)<2)||get().selected!==obj.id||get().frame!==f||get().playing)return
+      moved=true
       if(mode==='rotate'){
         update(t=>{
           setValue(t,'rx',f,round(value(raw,'rx',f)-dy*.4,3),s.auto)
@@ -149,7 +174,7 @@ export function ModelScene({s,l,tool,choose,mode,chooseMode}){
         return
       }
       const d=pos(transform,dx*sx*depth/scene.focal,dy*sy*depth/scene.focal,0,0)
-      update(t=>setValue(t,'position',f,start.map((x,i)=>round(x+d[i],3)),s.auto),'modelSceneDrag')
+      moveGroup(d)
     },null,mode==='scale'?'nesw-resize':'move',true)
   }
   return <section className="meshView assemblyView">
@@ -173,6 +198,9 @@ export function ModelScene({s,l,tool,choose,mode,chooseMode}){
       }} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();e.stopPropagation();if(e.dataTransfer.files.length)importFiles(e.dataTransfer.files,null,{modelsOnly:true})}}>
       {grid&&<Floor box={box} preview={{scene,span:Math.max(...bounds.size)}} level={whole.center[1]+whole.size[1]/2} center={bounds.center}/>}
       <canvas id="modelScene" aria-label="多模型场景" ref={canvas} key={preview.key}/>
+      {peers.map(({id,outline})=><svg key={id} className="meshSelection meshPeer" data-peer={id} aria-hidden="true" viewBox={'0 0 '+w+' '+h}>
+        {outline.edges.map(({a,b,back},i)=><line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#fff" opacity={back?.18:.85} strokeDasharray="5 3"/>)}
+      </svg>)}
       {frame&&<svg className="meshSelection" viewBox={'0 0 '+w+' '+h}>{frame.edges.map(({a,b,back},i)=>
         <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#fff" opacity={back?.18:.56} strokeDasharray={back?'3 4':undefined}/>)}</svg>}
       {frame&&tool==='move'&&<Gizmo scene={scene} l={item} scale={1} observer s={{...s,gizmoMode:mode,showHandles:true,pathView:false,tool:'select'}}/>}
@@ -184,7 +212,7 @@ export function ModelScene({s,l,tool,choose,mode,chooseMode}){
       <button type="button" title="回到第一帧" onClick={()=>seek(0)}>{timecode(f,p.fps)}</button>
       <input type="range" min="0" max={Math.max(0,p.frames-1)} value={f} aria-label="模型场景时间" onChange={e=>seek(+e.target.value)}/>
     </div>
-    <div className="meshFoot"><span>{tool==='orbit'?'拖动环绕 · 中键平移 · 滚轮缩放':tool==='pan'?'拖动平移 · Alt 拖动环绕 · 滚轮缩放':mode==='rotate'?'拖动模型旋转 · 拖动轴环约束旋转':mode==='scale'?'向右上拖动放大 · 向左下拖动缩小':'拖动模型移动 · 拖空处环绕 · 中键平移 · 双击模型进入单独编辑'}</span><ModelShortcutButton/></div>
+    <div className="meshFoot"><span>{tool==='orbit'?'拖动环绕 · 中键平移 · 滚轮缩放':tool==='pan'?'拖动平移 · Alt 拖动环绕 · 滚轮缩放':mode==='rotate'?'拖动模型旋转 · 拖动轴环约束旋转':mode==='scale'?'向右上拖动放大 · 向左下拖动缩小':'Ctrl 单击多选 · 拖动模型移动 · 拖空处环绕 · 中键平移 · 双击单独编辑'}</span><ModelShortcutButton/></div>
   </section>
 }
 export function SceneProperties({s,l,tool,mode,chooseMode}){

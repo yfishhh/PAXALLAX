@@ -1,4 +1,4 @@
-param([string]$Target='PAXALLAX3.0')
+param([string]$Target='PAXALLAX3.2')
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 $kit=Join-Path (Split-Path -Parent $PSScriptRoot) 'build\motion-kit'

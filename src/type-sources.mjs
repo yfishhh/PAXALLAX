@@ -15,7 +15,7 @@ function* sources(p,r,scale){
     const c=p.comps?.[layer.compId]
     if(!c||r.compSurfaces?.slots.get('comp:'+layer.compId)?.engine.cache.size)continue
     const q=Math.min(2,Math.max(.55,Math.max(2,Math.round(c.width*scale))/c.width*1.6))
-    for(const l of c.layers)if(l.type==='text'&&!l.hidden&&l.anim==='none'&&!l.lyricTime?.length&&
+    for(const l of c.layers)if(l.type==='text'&&!l.hidden&&!l.letterIds&&l.anim==='none'&&!l.lyricTime?.length&&
       l.physics!=='glyph'&&!l.board&&!Object.values(l.expr||{}).some(Boolean)&&
       !Object.keys(l.k||{}).some(k=>!['position','rz','rx','ry','scale','opacity'].includes(k)))yield [c.layers,l,q]
   }

@@ -13,7 +13,7 @@ function indexLayers(p){
   return p.layers.map((l,i)=>{
     const anim=Object.keys(l.k||{}).filter(k=>activeTrack(l,k)&&l.k[k]?.length)
     const fx=l.fx?.map(f=>specs[f.type]?.[0]||f.type)||[]
-    const content=[l.name,types[l.type],l.type,l.type==='text'?l.text:'',assets.get(l.asset),parents.get(l.parent),
+    const content=[l.name,...(l.folders||[]).map(f=>f.name),types[l.type],l.type,l.type==='text'?l.text:'',assets.get(l.asset),parents.get(l.parent),
       ...fx,l.modelKind,l.type==='light'?l.lightType:'',l.three?'3d 三维':'2d 二维',l.locked?'锁定':'',l.hidden?'隐藏':'',
       l.masks?.length?'蒙版':'',anim.length?'动画 关键帧 '+anim.map(k=>names[k]||k).join(' '):'']
     return {l,index:i+1,search:normalize(content.concat(content.map(enText)).join(' ')),hint:fx[0]||parents.get(l.parent)||assets.get(l.asset)}
@@ -28,7 +28,9 @@ export default function LayerFinder({s}){
   },[items,text])
   function jump(l){
     if(!l)return
-    patch({selected:l.id,modal:null,menu:null,graph:null,focus:false,keySel:null,inspect:'属性',findTick:performance.now(),tool:'select'})
+    const folded={...s.folded}
+    for(const f of l.folders||[])delete folded[f.id]
+    patch({selected:l.id,folded,modal:null,menu:null,graph:null,focus:false,keySel:null,inspect:'属性',findTick:performance.now(),tool:'select'})
     if(s.frame<l.start||s.frame>=l.end)seek(l.start)
   }
   const n=results.length

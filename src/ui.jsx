@@ -77,7 +77,7 @@ export function drag(e,move,end,cursor='ew-resize',atRefresh=false){
   }
   window.addEventListener('pointermove',onMove);window.addEventListener('pointerup',onUp);window.addEventListener('pointercancel',onUp);window.addEventListener('blur',onUp)
 }
-export function NumberField({n,onChange,min=-100000,max=100000,step=1,unit='',tip,label='',disabled=false,precision=2,className='',reset,commitOnRelease=false}){
+export function NumberField({n,onChange,min=-100000,max=100000,step=1,unit='',tip,label='',disabled=false,precision=2,className='',reset,commitOnRelease=false,mixed=false}){
   const [editing,set]=useState(false),ref=useRef(null),[draft,showDraft]=useState(null)
   function change(v){if(Number.isFinite(v))onChange(round(clamp(v,min,max),precision))}
   function start(e){
@@ -92,13 +92,13 @@ export function NumberField({n,onChange,min=-100000,max=100000,step=1,unit='',ti
   }
   useEffect(()=>{if(editing)ref.current?.select()},[editing])
   const shown=Number.isFinite(n)?round(draft??n,precision):0
-  return editing?<input ref={ref} className={'num editing '+className} type="text" aria-label={tip} defaultValue={shown} onBlur={e=>{
+  return editing?<input ref={ref} className={'num editing '+className} type="text" aria-label={tip} placeholder={mixed?'—':undefined} defaultValue={mixed?'':shown} onBlur={e=>{
     if(e.target.value.trim()!=='')change(Number(e.target.value));set(false);breakGroup()
   }} onKeyDown={e=>{if(e.nativeEvent.isComposing||e.keyCode===229)return
-    if(e.key==='Enter')e.target.blur();if(e.key==='Escape'){e.target.value=String(n);e.target.blur()}
-    if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();e.target.value=String(round(clamp(Number(e.target.value)+(e.key==='ArrowUp'?1:-1)*step*(e.shiftKey?10:1),min,max),precision))}
+    if(e.key==='Enter')e.target.blur();if(e.key==='Escape'){e.target.value=mixed?'':String(n);e.target.blur()}
+    if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();e.target.value=String(round(clamp((mixed&&e.target.value===''?n:Number(e.target.value))+(e.key==='ArrowUp'?1:-1)*step*(e.shiftKey?10:1),min,max),precision))}
   }}/>:<button className={'num '+className} title={(tip||'数值')+' · 拖动调整，单击输入，Shift 加速，Alt 精调'} aria-label={tip} onPointerDown={start} disabled={disabled} onClick={e=>{if(e.detail===0)set(true)}} onContextMenu={e=>{if(reset!=null){e.preventDefault();change(reset)}}}>
-    {label&&<i>{label}</i>}<b>{shown}</b><small>{unit}</small>
+    {label&&<i>{label}</i>}<b>{mixed&&draft==null?'—':shown}</b><small>{unit}</small>
   </button>
 }
 export function ColorField({color,onChange,tip}){

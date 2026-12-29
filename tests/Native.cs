@@ -117,7 +117,7 @@ namespace Tideframe {
                 await web.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,target);
               }
             }
-            foreach(string panel in new[]{"encoder-zh","encoder-en","gpu-cache","encoder-done","encoder-auto","depth-zh","depth-en","depth-focus","depth-range","depth-video","depth-paint"}){
+            foreach(string panel in new[]{"queue32-zh","queue32-en","export32-zh","export32-en","queue32-run","encoder-zh","encoder-en","gpu-cache","encoder-done","encoder-auto","depth-zh","depth-en","depth-focus","depth-range","depth-video","depth-paint"}){
               if(status=="\"Capture "+panel+"\""){
                 using(var target=File.Create(Path.Combine(root,panel+".png"))){
                   await web.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,target);

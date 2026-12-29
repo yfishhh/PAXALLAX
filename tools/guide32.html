@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>PAXALLAX 3.2 · 使用指南</title>
+<style>
+:root{color-scheme:dark;--line:#363636;--soft:#aaa;--ink:#f4f4f4;--focus:#ddd;font:15px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;color:var(--ink);background:#101010}
+*{box-sizing:border-box}body{margin:0}button{font:inherit;color:inherit;background:none;cursor:pointer;border:0;border-radius:5px;padding:8px 12px;min-height:38px}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}button:hover{background:#292929}
+main,header{max-width:1850px;margin:auto;padding-inline:clamp(20px,4vw,78px)}
+header{display:flex;align-items:center;gap:12px;height:80px;border-bottom:1px solid var(--line)}header img{filter:invert(1)}header b{font-size:17px;font-weight:700;letter-spacing:.03em}
+#subtitle{border-inline-start:1px solid #4a4a4a;margin-left:8px;padding-left:18px;color:#ccc}
+#language{margin-left:auto;color:#ddd;font-weight:500;border:1px solid var(--line)}
+main{display:grid;grid-template-columns:clamp(240px,21vw,340px) minmax(0,1fr);align-items:start;column-gap:clamp(20px,3vw,54px);padding-block:clamp(24px,4vw,68px)}
+nav{grid-column:1;grid-row:1}nav button{display:flex;gap:16px;align-items:center;text-align:left;width:100%;letter-spacing:.015em;font-weight:550;padding:11px 14px;line-height:1.35;color:#bcbcbc}
+nav button[aria-current=step]{background:#f1f1f1;color:#111}
+nav button[aria-current=step] small{color:#404040}
+small,#index{font:13px/1.3 Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums;color:var(--soft)}
+aside{grid-column:1;grid-row:2;margin-top:28px;border-top:1px solid var(--line);padding-top:23px}
+h1{font-size:clamp(20px,1.43vw,27px);letter-spacing:-.02em;margin:0 0 12px;line-height:1.32;font-weight:600}
+p{margin:0 0 14px;line-height:1.8;color:#dedede;text-wrap:pretty;overflow-wrap:anywhere}
+#note{color:#b9b9b9;font-size:14px;line-height:1.7}
+#help{color:var(--soft);font-size:13px;margin:28px 0 0}kbd{margin:0 4px 0 0;font:13px/1.5 Consolas,monospace;border:1px solid #505050;border-bottom-width:2px;border-radius:4px;padding:2px 6px;color:white}
+article{grid-column:2;grid-row:1/4;min-width:0}
+.bar,.sub,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bar{justify-content:space-between;margin-bottom:15px}
+#views{display:flex;gap:5px;flex-wrap:wrap}
+#views button{font-size:14px;line-height:1.2;color:#bbb;padding-inline:12px}
+#views button[aria-pressed=true]{color:#fff;background:#2b2b2b}
+#zoom{border:1px solid #3d3d3d;display:flex;align-items:center;gap:7px;font-size:14px}
+#zoom[aria-pressed=true]{color:#181818;background:#eee}
+#stage{position:relative;overflow:hidden;background:#080808;border:1px solid #444;border-radius:6px;cursor:zoom-in}
+#stage img{display:block;width:100%;height:100%;object-fit:contain;transform-origin:0 0;user-select:none}
+#stage.close{cursor:zoom-out}
+footer{margin-top:16px;color:var(--soft);font-size:14px}
+#caption{flex:1;min-width:165px}
+footer button{font-size:20px;padding:3px 12px;line-height:1.1;border:1px solid var(--line)}
+#prev,#next{color:#eee}
+#prev:disabled,#next:disabled{opacity:.38;cursor:default}
+@media (max-width:960px){
+  header{height:64px}main{display:flex;flex-direction:column;padding-top:20px}nav{width:100%;display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:20px;gap:4px}
+  nav button{padding:8px;gap:8px;font-size:14px}aside{order:3;width:100%;margin-top:20px;padding-top:20px}article{width:100%;order:2}
+  p{max-width:72ch}#help{margin-top:15px}
+}
+@media(max-width:600px){
+  header{gap:8px}header b{font-size:15px}#subtitle{display:none}#language{padding:4px 10px}
+  nav{grid-template-columns:repeat(2,1fr)}nav button{padding:7px 6px;word-break:normal}nav button small{font-size:11px}
+  #views{gap:2px}#views button{padding:5px 8px}#caption{flex-basis:100%}.sub{margin-left:auto}
+}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .14s,color .14s}#stage img{transition:transform .22s ease-out}}
+
+#lab{border:1px solid var(--line);background:#121212;border-radius:6px}
+.labViews{display:grid;grid-template-columns:42% minmax(0,1fr);background:#0b0b0b;border-radius:6px}
+.labViews h2{font-size:13px;line-height:1.45;margin:0 0 10px;color:#d6d6d6;font-weight:500}
+.labViews>div{min-width:0;padding:clamp(15px,1.55vw,32px)}
+.labViews svg{width:100%;display:block;max-height:370px}
+.framing{border-inline-start:1px solid #292929;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.framing dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;line-height:1.4;margin:4px 0 0}
+.framing dt{font-size:12px;color:#aaa}
+.framing dd{margin:3px 0 0;font-size:clamp(12px,1vw,17px);font-variant-numeric:tabular-nums}
+.labControls{display:grid;grid-template-columns:35% minmax(0,1fr);gap:12px 18px;padding:clamp(14px,1.55vw,30px);border-top:1px solid #292929}
+.labControls label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+.labControls output{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.labControls input{display:block;width:100%;min-height:32px;cursor:ew-resize;accent-color:var(--ink);margin:0}
+.labControls input:focus-visible{outline:2px solid #ddd;outline-offset:3px}
+#stage[hidden],#zoom[hidden]{display:none}
+#stage:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+@media(max-width:1160px){.framing dl{grid-template-columns:repeat(2,1fr)}.labControls{grid-template-columns:43% minmax(0,1fr)}}
+@media(max-width:740px){.labControls{grid-template-columns:1fr;gap:5px}.labViews h2{font-size:12px}.labControls label{font-size:13px}}
+@media(max-width:540px){.labViews{grid-template-columns:1fr}.labViews>div{padding-block:10px}.labViews svg{max-height:155px}.framing{border-inline:0;border-top:1px solid #292929}.framing dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px}.framing dl{column-gap:20px;row-gap:0}.framing dd{font-size:12px}.framing dt{font-size:11px}.labViews h2{margin:0}}
+@media(max-width:380px){.framing dl>div{display:block}}
+</style>
+</head>
+<body>
+<header><img width="28" height="28" alt="" src="data:image/svg+xml;base64,@@mark@@"><b>PAXALLAX 3.2</b><span id="subtitle"></span><button id="language">English</button></header>
+<main>
+<nav id="steps"></nav>
+<aside aria-live="polite"><h1 id="title"></h1><p id="text"></p><p id="note"></p><div id="help"><kbd>F1</kbd><span id="helpText"></span></div></aside>
+<article>
+<div class="bar"><div id="views"></div><button id="zoom" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.9"/><path d="M13 13l5 5M5.5 8.5h6M8.5 5.5v6"/></svg><span id="zoomText"></span></button></div>
+<section id="lab" hidden>
+  <div class="labViews">
+    <div class="topDown">
+      <h2 id="orbitLabel"></h2>
+      <svg viewBox="0 0 340 300" aria-hidden="true">
+        <defs><pattern id="dots" patternUnits="userSpaceOnUse" width="17" height="17"><circle cx="8.5" cy="8.5" r=".85" fill="#393939"/></pattern></defs>
+        <rect width="340" height="300" fill="url(#dots)"/>
+        <g transform="translate(170 150)">
+          <circle r="115" fill="none" stroke="#606060" stroke-dasharray="3 5"/>
+          <path d="M-138 0H138 M0 -138V138" fill="none" stroke="#333"/>
+          <g id="rig">
+            <path id="fov" stroke="#bbb" stroke-width="1.25" fill="white" fill-opacity=".075"/>
+            <path d="M0 0V115" stroke="#aaa" stroke-dasharray="3 4"/>
+            <path d="M-9 108L-14 102H14L9 108Z" fill="#eaeaea"/>
+            <rect x="-12" y="110" width="24" height="14" rx="3" fill="white"/>
+          </g>
+          <circle r="10" stroke="#fff" stroke-width="1.5" fill="#141414"/>
+          <circle r="3.5" fill="white"/>
+        </g>
+      </svg>
+    </div>
+    <div class="framing">
+      <h2 id="pulseLabel"></h2>
+      <svg viewBox="0 0 440 254" aria-hidden="true">
+        <path d="M1 24V1H24 M416 1H439V24 M1 230V253H24 M416 253H439V230" fill="none" stroke="#aaa"/>
+        <g id="lensDemo">
+          <g id="shapeDemo" fill="none" stroke="#666" stroke-width=".8"></g>
+          <g id="starsDemo" fill="#ddd"></g>
+          <text id="wordDemo" x="220" y="140" text-anchor="middle" font-size="38" fill="white" font-weight="700" font-family="Segoe UI, sans-serif">ORBIT</text>
+        </g>
+      </svg>
+      <dl>
+        <div><dt id="lensLabel"></dt><dd id="lensNumber"></dd></div>
+        <div><dt id="spacingLabel"></dt><dd id="spacingNumber"></dd></div>
+        <div><dt id="trailLabel"></dt><dd id="trailNumber"></dd></div>
+        <div><dt id="particleLabel"></dt><dd id="particleNumber"></dd></div>
+      </dl>
+    </div>
+  </div>
+  <div class="labControls">
+    <label for="turn"><span id="turnText"></span><output id="angle" for="turn"></output></label>
+    <input id="turn" min="-135" max="135" step="1" value="-35" type="range">
+    <label for="pulse"><span id="pulseText"></span><output id="power" for="pulse"></output></label>
+    <input id="pulse" min="0" max="100" step=".5" value="50" type="range">
+  </div>
+</section>
+<div id="stage" role="button" tabindex="0"><img id="image" alt=""></div>
+<footer><span id="caption"></span><div class="sub"><button id="prev">←</button><span id="index"></span><button id="next">→</button></div></footer>
+</article></main>
+<script>
+const photos=@@photos@@
+const pages=[
+  {
+    "slug": "camera",
+    "nav": [
+      "摄像机与切镜",
+      "Camera & cuts"
+    ],
+    "title": [
+      "沿弧线推进，切到特写",
+      "Move in, then cut closer"
+    ],
+    "text": [
+      "选中摄像机，打开「属性 → 运镜轨道」。选「三点弧线」快速起步，或用「绘制轨道」自己落点。拖方点改位置，拖圆点调切线。",
+      "Select a camera, open Properties → Camera rail, then start with a three-point arc or draw a rail. Drag a square to move a point and a circle to change its tangent."
+    ],
+    "note": [
+      "在目标帧点「切到此机位」。拖动时间尺上的摄像机图标可改切镜时间，右键移除。景深对焦目标和镜头注视目标可分别选择。",
+      "At the cut frame, switch to the selected camera. Drag its icon on the ruler to retime the cut or right-click to remove it. You can focus on a different layer from the one the camera looks at."
+    ],
+    "views": [
+      [
+        "flight",
+        0.526,
+        0.117,
+        1.728,
+        "轨道",
+        "Rail",
+        "在左侧看构图，右侧拖动空间轨道。用 XY、XZ、YZ 换平面，按 Esc 返回。",
+        "Check the composition on the left and shape the rail on the right. Change planes with XY, XZ or YZ. Press Esc to return."
+      ],
+      [
+        "graph",
+        0.54,
+        1,
+        2.13,
+        "速度曲线",
+        "Speed",
+        "「匀速」和「缓入缓出」会重写轨道进度关键帧。打开速度曲线可进一步调节。",
+        "Constant speed and Ease in & out replace the rail progress keys. Refine the motion in the speed graph."
+      ],
+      [
+        "camera",
+        1,
+        0.72,
+        1.82,
+        "手持",
+        "Handheld",
+        "展开「手持与震动」，少量呼吸配合低强度手持，给镜头加一点漂移。",
+        "Open the handheld controls. Start with slight breathing and a low handheld amount for gentle drift."
+      ]
+    ]
+  },
+  {
+    "slug": "controller",
+    "nav": [
+      "父级与联动",
+      "Parents & links"
+    ],
+    "title": [
+      "让同一个空对象管两件事",
+      "One null, two jobs"
+    ],
+    "text": [
+      "让摄像机偏离主体，把它的父级设为主体中心的 3D 空对象 Orbit。转动 Orbit 的 Y 轴，摄像机就会绕着主体走。",
+      "Offset a camera from the subject. Parent it to a 3D null named Orbit at the center of the subject. Rotate Orbit on Y to move the camera around that center."
+    ],
+    "note": [
+      "再选 Orbit，点「添加联动滑块」，命名为 Pulse。给它绑定焦距、字距、路径进度和粒子密度。给滑块打一次关键帧，四项参数各按自己的范围变化。",
+      "Select Orbit, add a slider and name it Pulse. Link focal length, tracking, path progress and particle density. One set of slider keys now drives four independent ranges."
+    ],
+    "views": [
+      [
+        "demo",
+        0,
+        0,
+        1,
+        "拖动试试",
+        "Try it",
+        "独立示意图。拖上面的滑块看机位绕转，再拖下面的滑块看视角和排字变化。",
+        "An interactive diagram. Move the top slider to orbit the camera. Move the lower one to change the field of view and type."
+      ],
+      [
+        "rig",
+        1,
+        0.43,
+        1.96,
+        "空对象",
+        "Null",
+        "Orbit 有 1 个直接子级。Pulse 联动 4 个图层，四者不需要有同一个父级。",
+        "Orbit has one direct child. Pulse drives four layers, which can all have different parents."
+      ],
+      [
+        "lens",
+        1,
+        0.53,
+        2.05,
+        "绑定范围",
+        "Range",
+        "点开焦距一行，选择「映射」，输出 33 到 41 mm。对每个绑定单独设置曲线和响应区间。",
+        "Open the focal length row, choose Map and use 33 to 41 mm. Each binding can use its own curve and input range."
+      ],
+      [
+        "linked",
+        1,
+        0.07,
+        2.55,
+        "受控属性",
+        "Linked values",
+        "第 30 帧，焦距原值为 35 mm，联动后为 39.91 mm。点这一行能直接返回 Pulse。",
+        "At frame 30 the lens reads 39.91 mm after links, with a base of 35 mm. Click that row to return to Pulse."
+      ]
+    ]
+  },
+  {
+    "slug": "vector",
+    "nav": [
+      "矢量与路径",
+      "Vector paths"
+    ],
+    "title": [
+      "让字和星尘沿轨迹流动",
+      "Set text on an orbit"
+    ],
+    "text": [
+      "用钢笔画曲线，按 Shift + Enter 保留开放路径。选中多个闭合形状后可做布尔运算。形状的「矢量动画」还可以做描边生长、虚线流动和轮廓变形。",
+      "Draw with the pen. Shift + Enter keeps the path open. Combine closed shapes with Boolean operations. Vector animation also lets you grow strokes, animate dashes and morph outlines."
+    ],
+    "note": [
+      "选中文字或粒子，打开「动效 → 沿路径分布」。选择一个形状作路径来源。隐藏这个形状后，文字和粒子仍会沿线移动。",
+      "For text or particles, open Motion and choose a shape as the path source. Hide the guide layer when you want to see only the letters or particles."
+    ],
+    "views": [
+      [
+        "morph",
+        1,
+        0.47,
+        1.98,
+        "形状变形",
+        "Morph",
+        "先准备两个轮廓。选中起始形状，指定目标轮廓并生成变形关键帧。",
+        "Prepare two shapes. Select the starting shape, choose its target outline and generate morph keys."
+      ],
+      [
+        "letters",
+        1,
+        0.35,
+        1.98,
+        "沿线排字",
+        "Type",
+        "勾选「均匀排字」与「随切线旋转」，即使没有画出轨道，字也能围成一圈。",
+        "Set even spacing and tangent rotation to wrap the letters around a hidden ellipse."
+      ],
+      [
+        "emitter",
+        1,
+        0.4,
+        1.91,
+        "沿线发射",
+        "Particles",
+        "3D 粒子打开「沿路径保留粒子深度」。用「四拍走完全程」写入路径进度关键帧。",
+        "Enable depth along the path for 3D particles. Use the four-beat action to keyframe path progress."
+      ]
+    ]
+  },
+  {
+    "slug": "shots",
+    "nav": [
+      "镜头模板",
+      "Shot templates"
+    ],
+    "title": [
+      "保存镜头，下一次换标题",
+      "Reuse a layered shot"
+    ],
+    "text": [
+      "打开「预设 → 镜头模板 → 保存镜头」。保存整个合成，或框选图层后右键保存所选内容及关联图层。素材会复制进本机模板库。",
+      "Open Presets → Shot templates → Save shot. Capture the composition, or right-click a selection to include its dependencies. The library copies required files locally."
+    ],
+    "note": [
+      "新工程里打开模板，替换文字和素材，再按工程 BPM 或拍数调整时长。在播放头处插入独立预合成，进入预合成后仍可修改内部图层。",
+      "Open the template in a new project and replace text or media. Match BPM or choose a beat count. It inserts a separate precomp at the playhead. Open that precomp to fine-tune the layers."
+    ],
+    "views": [
+      [
+        "capture",
+        0.5,
+        0.5,
+        2.03,
+        "保存",
+        "Capture",
+        "保存选区时，可选择是否连同合成里的摄像机和灯光一起收纳。",
+        "When saving selected layers you can include the composition’s cameras and lights."
+      ],
+      [
+        "library",
+        0.5,
+        0.5,
+        1.74,
+        "模板库",
+        "Library",
+        "搜索名称即可找到镜头。归档会隐藏条目，已有工程仍可使用其中的素材。",
+        "Search by name. Archiving hides an entry and keeps its media available to existing projects."
+      ],
+      [
+        "slots",
+        0.5,
+        0.52,
+        1.72,
+        "按拍插入",
+        "Fit to beats",
+        "在 120 BPM、30 fps 的合成中，4 拍正好占 60 帧。插入前把标题换成 PHASE。",
+        "At 120 BPM and 30 fps, four beats take 60 frames. Here the title is changed to PHASE before insertion."
+      ]
+    ]
+  },
+  {
+    "slug": "queue",
+    "nav": [
+      "后台渲染",
+      "Render queue"
+    ],
+    "title": [
+      "导出上一镜，继续剪下一镜",
+      "Keep editing during export"
+    ],
+    "text": [
+      "按 Ctrl + M 选范围和格式，点「加入渲染队列」后指定输出位置。任务按顺序导出，关掉面板可以继续编辑，也可以切换到其他工程。",
+      "Press Ctrl + M to set a range and format. Add the job to the queue and choose a destination. Jobs render in order. Close the panel to edit or switch projects."
+    ],
+    "note": [
+      "入队会保存合成快照。保留源文件并保持应用运行。会话内暂停可接着跑，退出后需重新指定输出位置，从头重试。",
+      "The queue saves a composition snapshot. Keep media in place and leave the app open. Resume a pause in the same session. After quitting, choose a destination and retry from the beginning."
+    ],
+    "views": [
+      [
+        "export",
+        0.5,
+        0.5,
+        1.59,
+        "加入队列",
+        "Enqueue",
+        "H.264 用于交付，ProRes 422 HQ 用于后期。透明通道可用 PNG 序列或 ProRes 4444。",
+        "Choose H.264 for delivery or ProRes 422 HQ for editing. Use a PNG sequence or ProRes 4444 for alpha."
+      ],
+      [
+        "queue",
+        0.5,
+        0.5,
+        1.51,
+        "暂停与继续",
+        "Pause & resume",
+        "第一项已暂停，可从当前帧继续。第二项暂缓，恢复后重新进入待渲染队列。",
+        "Start the queue to render Orbit. The second job is on hold and will rejoin the waiting list when resumed."
+      ]
+    ]
+  },
+  {
+    "slug": "figure",
+    "nav": [
+      "人物布控",
+      "Character rig"
+    ],
+    "title": [
+      "让一张立绘举手招呼",
+      "Animate a wave from one cutout"
+    ],
+    "text": [
+      "选中图片、视频或预合成，点「属性 → 人物布控」。按人物比例选全身或半身。对齐关节后点「开始摆姿」，移动播放头，再拖手腕或脚踝。",
+      "Select an image, video or precomp. Open Props → Character Rig. Pick a full or upper body, line up the joints and click Start posing. Move the playhead, then drag a wrist or ankle."
+    ],
+    "note": [
+      "优先用透明背景的立绘。轮廓只辅助初排，框定人物不会抠掉背景。发丝和衣摆可另加自由钉。",
+      "Use a transparent cutout. Alpha helps place the first joints. Drawing bounds does not remove the background. Add free pins for hair or clothing."
+    ],
+    "views": [
+      [
+        "bind",
+        0.572,
+        0.345,
+        1.48,
+        "对齐关节",
+        "Bind",
+        "菱形平移整套关节，Alt 拖动只改骨盆。Shift 同步两侧。左、右按画面区分。",
+        "Drag the diamond to move the rig, hold Alt to move the pelvis alone, or hold Shift for symmetry. Left and right follow the screen."
+      ],
+      [
+        "action",
+        0.792,
+        0.34,
+        1.94,
+        "手动摆姿",
+        "Pose",
+        "方点控制手腕与脚踝，肘膝自动跟随。用「姿势打帧」记录全套动作，或把常用姿势存入姿势库。",
+        "Drag a square handle to bend the arm or leg. Key pose records the whole rig. Store a pose in the layer’s library for reuse."
+      ],
+      [
+        "wave",
+        0.779,
+        0.61,
+        1.82,
+        "生成招手",
+        "Wave",
+        "选「生成动作 → 招手」，设置一侧或双手，点「两拍」后写入关键帧。按 U 展开或收起关键帧，再精调曲线。",
+        "Open Generate motion, pick Wave and choose one or both hands. Choose 2 beats and insert the keys. Press U to toggle the tracks and refine the curves."
+      ]
+    ]
+  }
+]
+const $=id=>document.getElementById(id)
+let lang=0,step=0,view=0,zoom=false
+const t=(zh,en)=>lang?en:zh
+const display=(id,value)=>$(id).textContent=value
+const count=i=>String(i+1).padStart(2,'0')
+function svgChild(group,tag,attrs){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+  for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v)
+  $(group).append(el)
+  return el
+}
+const arcs=Array.from({length:8},(_,i)=>svgChild('shapeDemo','ellipse',{cx:220,cy:127,rx:89,ry:10+9*i}))
+const specks=Array.from({length:88},(_,i)=>{
+  const a=i*2.399963,r=96+Math.sin(i*7.43)*6
+  return svgChild('starsDemo','circle',{cx:220+Math.cos(a)*r,cy:127+Math.sin(a)*r,r:.64+(i%5)*.24})
+})
+function showLab(){
+  display('orbitLabel',t('俯视  /  父级与摄像机','Top view  /  Parent and camera'))
+  display('pulseLabel',t('画面示意  /  四组联动数值','Framing  /  Four linked properties'))
+  display('lensLabel',t('焦距','Lens'))
+  display('spacingLabel',t('字距','Tracking'))
+  display('trailLabel',t('路径进度','Path'))
+  display('particleLabel',t('粒子密度','Density'))
+  display('turnText',t('父级 Orbit  ·  Y 旋转','Parent Orbit  ·  Y rotation'))
+  display('pulseText',t('联动滑块 Pulse','Linked slider Pulse'))
+  diagram()
+}
+function diagram(){
+  const angle=Number($('turn').value),power=Number($('pulse').value)
+  const x=power/100,k=x*x*(3-2*x),lens=33+8*k,spacing=9+14*k,offset=22*k,density=35+65*k
+  const n=v=>String(Math.round(v*100)/100)
+  display('power',power+'%')
+  display('angle',angle+'°')
+  display('lensNumber',n(lens)+' mm')
+  display('spacingNumber',n(spacing)+' px')
+  display('trailNumber',n(offset)+'%')
+  display('particleNumber',n(density)+'%')
+  const width=115*18/lens
+  $('rig').setAttribute('transform','rotate('+angle+')')
+  $('fov').setAttribute('d','M0 115L'+(-width)+' 0 L'+width+' 0Z')
+  $('wordDemo').setAttribute('letter-spacing',spacing)
+  $('wordDemo').setAttribute('dx',spacing/2)
+  $('lensDemo').setAttribute('transform','translate(220 127) scale('+lens/37+') translate(-220 -127)')
+  $('starsDemo').setAttribute('transform','rotate('+(offset*3.6)+' 220 127)')
+  specks.forEach((el,i)=>el.style.visibility=i<Math.round(specks.length*density/100)?'visible':'hidden')
+  arcs.forEach((el,i)=>el.setAttribute('transform','rotate('+(angle*.52+6*i)+' 220 127)'))
+}
+$('turn').oninput=$('pulse').oninput=diagram
+$('stage').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();$('stage').click()}}
+
+function zoomPhoto(){
+  if($("stage").hidden)return
+  const [,x,y,scale]=pages[step].views[view]
+  $('stage').classList.toggle('close',zoom)
+  $('image').style.transform=zoom?'translate('+(-100*x*(scale-1))+'%,'+(-100*y*(scale-1))+'%) scale('+scale+')':'none'
+  $('zoom').setAttribute('aria-pressed',String(zoom))
+  $('stage').setAttribute('aria-pressed',String(zoom))
+  $('stage').setAttribute('aria-label',zoom?t('查看全图','Full view'):t('放大操作区','Zoom in'))
+  display('zoomText',zoom?t('查看全图','Full view'):t('放大操作区','Zoom in'))
+}
+function photo(){
+  const row=pages[step].views[view],pic=photos[row[0]+(lang?'-en':'')]
+  const lab=row[0]==='demo'
+  $('lab').hidden=!lab
+  $('zoom').hidden=$('stage').hidden=lab
+  if(lab){
+    showLab()
+    $('zoom').setAttribute('aria-pressed','false')
+  }else{
+    $('stage').style.aspectRatio=pic.width+' / '+pic.height
+    $('image').src=pic.url
+    $('image').alt=pages[step].nav[lang]+' · '+row[6+lang]
+  }
+  display('caption',row[6+lang])
+  Array.from($('views').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===view)))
+  zoomPhoto()
+}
+function render(){
+  const page=pages[step]
+  document.documentElement.lang=lang?'en':'zh-CN'
+  display('language',t('English','中文'))
+  display('subtitle',t('新功能指南','Feature guide'))
+  document.title='PAXALLAX 3.2 · '+page.nav[lang]
+  $('steps').setAttribute('aria-label',t('功能','Features'))
+  Array.from($('steps').children).forEach((b,i)=>{
+    b.lastChild.textContent=pages[i].nav[lang]
+    if(i===step)b.setAttribute('aria-current','step')
+    else b.removeAttribute('aria-current')
+  })
+  display('title',page.title[lang])
+  display('text',page.text[lang])
+  display('note',page.note[lang])
+  display('helpText',t('在编辑器帮助中选择「3.2 新功能」。','In the editor, choose New in 3.2 from Help.'))
+  display('index',count(step)+' / '+count(pages.length-1))
+  $('prev').disabled=step===0
+  $('next').disabled=step===pages.length-1
+  $('prev').setAttribute('aria-label',t('上一项','Previous'))
+  $('next').setAttribute('aria-label',t('下一项','Next'))
+  $('views').replaceChildren(...page.views.map((v,i)=>{
+    const b=document.createElement('button')
+    b.textContent=v[4+lang]
+    b.onclick=()=>{view=i;zoom=false;photo()}
+    return b
+  }))
+  photo()
+}
+function jump(i){
+  if(i<0||i>=pages.length||i===step)return
+  step=i;view=0;zoom=false
+  history.replaceState(null,'','#'+pages[i].slug)
+  render()
+}
+pages.forEach((page,i)=>{
+  const b=document.createElement('button'),n=document.createElement('small')
+  n.textContent=count(i);n.setAttribute('aria-hidden','true')
+  b.append(n,document.createTextNode(''));b.onclick=()=>jump(i);$('steps').append(b)
+})
+step=Math.max(0,pages.findIndex(p=>p.slug===location.hash.slice(1)))
+$('language').onclick=()=>{lang=1-lang;render()}
+$('prev').onclick=()=>jump(step-1)
+$('next').onclick=()=>jump(step+1)
+$('stage').onclick=$('zoom').onclick=()=>{zoom=!zoom;zoomPhoto()}
+window.addEventListener('keydown',event=>{
+  if(event.target.matches('input')||event.ctrlKey||event.altKey||event.metaKey)return
+  if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();jump(step+(event.key==='ArrowLeft'?-1:1))}
+  if(event.key==='Escape'&&zoom){zoom=false;zoomPhoto()}
+})
+render()
+</script></body></html>

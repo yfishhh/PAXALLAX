@@ -1,21 +1,26 @@
 {
   "name": "paxallax3",
-  "version": "3.0.0",
+  "version": "3.2.0",
   "private": true,
   "type": "module",
-  "description": "Windows motion graphics and compositing editor for music videos",
+  "description": "PAXALLAX3.2 · Windows 3D 动效与光学合成工作台",
   "scripts": {
     "build": "node tools/build.mjs",
     "desktop": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/desktop.ps1",
     "test": "node --test tests/*.test.mjs",
     "test:rig": "node tests/rig-reference.mjs",
     "test:render": "node tools/build.mjs --test && node tests/nested-preview-render.mjs",
-    "test:locale": "node tools/locale-check.mjs --inventory --strict"
+    "test:locale": "node tools/locale-check.mjs --inventory --strict",
+    "test:31": "node --test tests/pv31.test.mjs && node tools/build.mjs --test && node tests/psd-ui.mjs && node tests/folders-ui.mjs && node tests/letters-ui.mjs && node tests/puppet-ui.mjs && node tests/puppet-render.mjs && node tests/music-ui.mjs && node tests/performance-ui.mjs && node tests/freeze-render.mjs && node tests/locale31-ui.mjs && node tests/pv31-workflow.mjs && node tests/guide31.mjs",
+    "test:32": "node --test tests/pv32.test.mjs tests/figure32.test.mjs && node tools/build.mjs --test && node tests/figure32-ui.mjs && node tests/figure32-render.mjs && node tests/cine32-ui.mjs && node tests/links32-ui.mjs && node tests/vector32-ui.mjs && node tests/shots32-ui.mjs && node tests/locale32-ui.mjs && node tests/pv32-workflow.mjs && node tests/guide32.mjs",
+    "test:32:native": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/queue32-native.ps1 && powershell -NoProfile -ExecutionPolicy Bypass -File tests/dx-native.ps1 -Script native32.js && powershell -NoProfile -ExecutionPolicy Bypass -File tests/dx-native.ps1 -Script figure32-native.js"
   },
   "dependencies": {
+    "ag-psd": "34.4.1",
     "lucide-react": "0.561.0",
     "mp4box": "2.6.0",
     "planck": "1.5.1",
+    "polygon-clipping": "0.15.7",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

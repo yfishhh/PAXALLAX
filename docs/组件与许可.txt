@@ -1,0 +1,108 @@
+PAXALLAX 3.2　　第三方组件与素材说明
+
+原创软件许可与源码
+  https://github.com/yfishhh/PAXALLAX
+  可以使用本软件接单、制作广告、销售成片或通过作品获得收益。销售软件、收费打包改版或将软件功能作为商业服务提供给他人，需另行授权。请查看本目录中的 LICENSE 和 LICENSE.zh-CN.md。以下第三方组件保留各自的许可。
+
+本机版本使用手绘品牌标记、中文界面及独立实现的工作区。工具图标来自 Lucide。程序没有捆绑商业剪辑软件、第三方商业插件、用户素材或示例工程。系统字体按当前电脑的安装情况调用。程序名称、品牌标记及界面没有经过商标或专利清查。
+
+程序、模型和命令行组件
+
+矢量形状运算
+  polygon-clipping 0.15.7，MIT，详见 polygon-clipping.txt 中 Mike Fogel 与其他贡献者的原始声明。
+  splaytree 3.2.4，MIT，Copyright (c) 2019 Alexander Milevski，见 splaytree.txt。
+  robust-predicates 3.0.3，Unlicense，见 robust-predicates.txt。
+  https://github.com/mfogel/polygon-clipping
+  https://github.com/w8r/splay-tree
+  https://github.com/mourner/robust-predicates
+
+PSD 分层读取
+  文件在本机的独立工作线程中解析。像素蒙版、裁切、文件夹、混合映射、图层同步和工程接入由 PAXALLAX 实现。
+  ag-psd 34.4.1，MIT，Copyright (c) 2016 Agamnentzar。见 ag-psd.txt。
+  https://github.com/Agamnentzar/ag-psd
+  base64-js 1.5.1，MIT，Copyright (c) 2014 Jameson Little。见 base64-js.txt。
+  https://github.com/beatgammit/base64-js
+  pako 2.1.0，MIT 与 Zlib。Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn。
+  原始 zlib 作者为 Jean-loup Gailly 和 Mark Adler。两份许可见 pako.txt。
+  https://github.com/nodeca/pako
+
+Depth Anything V2 Small
+  单目相对深度估计。Lihe Yang, Bingyi Kang, Zilong Huang, Zhen Zhao, Xiaogang Xu, Jiashi Feng, Hengshuang Zhao.
+  模型使用 Apache License 2.0，许可全文见 Depth-Anything-V2-Small.txt。使用 ONNX Community 发布的原始 FP32 ONNX 转换文件，未更改模型内容。
+  https://github.com/DepthAnything/Depth-Anything-V2
+  https://huggingface.co/onnx-community/depth-anything-v2-small/tree/4472b7362082ad9968fee890ca0f1e5aca36b93d
+  onnx/model.onnx 随软件以 motion/depth-v2-small.onnx 名称提供。模型摘要见 CHECKSUMS.sha256。
+
+Microsoft Edge WebView2
+  SDK 1.0.4402.50。使用系统的 WebView2 运行时。许可和声明见 WebView2-LICENSE.txt、WebView2-NOTICE.txt。
+  https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50
+
+MP4Box.js
+  版本 2.6.0。用于从本地 MP4、MOV 文件读取视频采样索引。BSD-3-Clause，见 mp4box.txt。
+  https://github.com/gpac/mp4box.js
+
+React、React DOM、Scheduler
+  版本分别为 19.3.1、19.3.1、0.28.0。MIT，见 react.txt、react-dom.txt、scheduler.txt。
+  https://github.com/facebook/react
+
+Lucide React
+  0.561.0。ISC 及 Feather 的 MIT 声明，见 lucide-react.txt。
+  https://github.com/lucide-icons/lucide
+
+Planck
+  1.5.1。MIT，见 planck.txt。用于平面刚体、关节与碰撞。
+  https://github.com/piqnt/planck.js
+
+ufbx
+  0.25.0。按 MIT 选项使用，见 ufbx.txt。源码与许可证保存在工作区 tools/ufbx。随程序分发的 ui/fbx.wasm 为本项目桥接代码与 ufbx 编译结果。
+  https://github.com/ufbx/ufbx/tree/29903ab594e6c569e41ec1bf683aff23a5356116
+
+whisper.cpp
+  v1.8.4，Windows x64 CPU 版。MIT，见 whisper.cpp.txt。speech 中保留命令行程序及其运行库。
+  https://github.com/ggml-org/whisper.cpp/releases/tag/v1.8.4
+
+Whisper large-v3-turbo
+  OpenAI 语音模型。MIT，见 Whisper-model.txt。使用 ggerganov 发布的 ggml-large-v3-turbo-q5_0.bin。
+  https://github.com/openai/whisper
+  https://huggingface.co/ggerganov/whisper.cpp
+
+SlimSAM 与 Segment Anything
+  智能选取使用 Xenova 的 SlimSAM-77-uniform ONNX 导出，保留原文件。Apache License 2.0，见 SlimSAM.txt。工程中的画板、交互和逐帧跟踪由应用独立实现。
+  https://github.com/czg1225/SlimSAM
+  https://github.com/facebookresearch/segment-anything
+  https://huggingface.co/Xenova/slimsam-77-uniform/tree/5850ab45f587c112167512ffef949107115e26a0
+
+ONNX Runtime
+  Microsoft.ML.OnnxRuntime 1.23.2，Windows x64。许可及第三方声明见 onnxruntime.txt、onnxruntime-notices.txt。
+  https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.23.2
+
+Practical-RIFE 4.26
+  主体保护使用 hzwer 发布的 RIFEv4.26_0921 权重，许可声明见 Practical-RIFE.txt。tools/slow-model.py 将权重转换为本地 ONNX 计算图，输出双向位移与可见性数据。图像合成、遮挡修正、局部光流和回退处理由本项目实现。
+  https://github.com/hzwer/Practical-RIFE
+  https://huggingface.co/hzwer/RIFE/tree/01fdc7e97404120c243c3ea7b427046e5dc7643e
+  上游压缩包 SHA-256　1fa9b9cda3d9b8c3e301359e2595960902f97bf926c08598b0e9957a3f3f760e
+  DirectML 加速图使用相同权重和输入尺寸，用 motion-features 提取单帧特征，motion-flow 按实际采样时刻计算位移与可见性。设备不支持时依次回退到完整加速图或原计算图。
+  motion/motion-gpu.onnx SHA-256　c50d730a9f87d7df3a4d8b3d4cbe2ef07ff7fa941e86b4d7bf11e93d2884f063
+  motion/motion-features.onnx SHA-256　58f59754f5088d6853ca3b7faff175daf7f01a6b9f8d07754430673f770dbea5
+  motion/motion-flow.onnx SHA-256　ba29c0ca112522dc0901b8d8113d2920bfa760cbfe9698f1e95ee189dd3b5e88
+  motion/motion.onnx SHA-256　4cd88bf943838f8e8f2a38367850495ea1bba1919bf5e5cba59e7552d425ae1d
+
+ONNX Runtime 与 DirectML 动作分析组件
+  motion 目录的独立进程使用 Microsoft.ML.OnnxRuntime.DirectML 1.24.4 与 Microsoft.AI.DirectML 1.15.4。许可与第三方声明见 onnxruntime-dml.txt、onnxruntime-dml-notices.txt、DirectML.txt、DirectML-notices.txt。与智能抠图的运行库分别加载。
+  https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime.DirectML/1.24.4
+  https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4
+
+FFmpeg 与 FFprobe
+  3.2.0 完整便携版使用单独构建的 FFmpeg 8.0.git-9fc8c785e2-pax3。应用通过独立命令行进程调用 FFmpeg 和 FFprobe。encoder 目录使用共享运行库，启用 GPL、version3、libx264、libdav1d、zlib、NVENC 等选项，禁用网络。许可和构建配置见 FFmpeg.txt 与 FFmpeg-build.txt。
+  其他声明见 x264-GPLv2.txt、dav1d.txt、zlib.txt、nv-codec-headers.txt 和 MinGW-w64-runtime.txt。发行目录中的 FFmpeg-Corresponding-Source.zip 单独提供对应的 FFmpeg、依赖源码和构建脚本。
+  https://ffmpeg.org/legal.html
+  https://github.com/FFmpeg/FFmpeg/commit/9fc8c785e2
+
+分发提醒
+
+上述组件保留各自的许可。再分发时请保留原始声明并核对相应二进制版本、源码提供方式和当地编码授权。使用其他 FFmpeg 构建时以该构建的许可和配置为准。
+编辑器生成的项目引用原始媒体路径。导出作品前，请确认音乐、字体、模型、贴图和其他素材的授权。第三方名称用于标识依赖和兼容文件格式。
+
+校验
+
+根目录 CHECKSUMS.sha256 记录本次构建中各文件的 SHA-256，不包含清单自身。程序未使用商业证书签名。

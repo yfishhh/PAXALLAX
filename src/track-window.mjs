@@ -1,3 +1,4 @@
+import {folderRows} from './folders.mjs'
 import {isSplitScale} from './project.mjs'
 import {refFor,activeTrack} from './keyframes.mjs'
 
@@ -26,12 +27,19 @@ export function shownProps(l,expanded,revealed){
 
 export function buildTracks(s,compact,peaks){
   const layers=s.p.layers,n=layers.length,top=new Float64Array(n+1)
+  const groups=folderRows(layers,s.folded)
   const indices=new Map(),rows=[],keys=[],plain=compact?28:s.trackH,audio=compact?33:s.trackH+7,keyH=32
   for(let i=0;i<n;i++){
     const l=layers[i],id=l.id,open=s.expanded[id],props=shownProps(l,open,s.revealed?.[id])
-    const h=l.asset&&peaks(l.asset)?audio:plain
+    const headers=groups?.[i]?.heads,headH=(headers?.length||0)*plain
+    if(groups?.[i]?.closed){
+      rows.push({headers,closed:true,props:[],h:headH,headH})
+      top[i+1]=top[i]+headH
+      continue
+    }
+    const h=(l.asset&&peaks(l.asset)?audio:plain)+headH
     indices.set(id,i)
-    rows.push({props,h})
+    rows.push({props,h,headers,headH})
     if(props.length&&!l.locked){
       for(let j=0;j<props.length;j++){
         const prop=props[j],values=l.k[prop]

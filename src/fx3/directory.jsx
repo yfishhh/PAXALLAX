@@ -1,5 +1,5 @@
 import {queueProof} from './proof-queue.mjs'
-import {tr} from '../locale/i18n.mjs'
+import {tr,uiLanguage} from '../locale/i18n.mjs'
 
 import React,{useState,useEffect,useRef,useMemo,useSyncExternalStore,memo} from 'react'
 import {Star,History,Camera,ChevronLeft,ChevronRight,Plus,RefreshCw,X,Search} from 'lucide-react'
@@ -116,6 +116,7 @@ export const FxDirectory=memo(function FxDirectory({project}){
       <div className="fxSearchRow">
         <label className="search"><Search size={14} aria-hidden="true"/><input type="text" spellCheck={false} aria-label="搜索特效" placeholder="搜索特效" value={query} onChange={e=>{setQuery(e.target.value);flip(0)}}/>{query&&<Button icon={X} size={12} tip="清空搜索" onClick={()=>{setQuery('');flip(0)}}/>}</label>
         {toggle('stars','收藏的特效',Star)}{toggle('recent','最近使用',History)}{toggle('fresh','本版新增')}
+        <button type="button" className="fxLatest" aria-pressed={shelf==='latest'} title="本次新增特效" onClick={()=>collect('latest')}>{uiLanguage()==='en'?'New':'新增'}</button>
       </div>
       <div className="categories" role="group" aria-label="特效分类">{categories.map(c=><button type="button" key={c} className={cat===c?'picked':''} aria-pressed={cat===c} onClick={()=>choose(c)}>{c}</button>)}
         <button type="button" className="fxSample" aria-label={still?'取消画面取样':'用当前帧预览特效'} title={still?'恢复标准样图':'抓取当前合成画面试效果'} aria-pressed={!!still} onClick={()=>still?hold(null):capture()}>{still?<X size={13}/>:<Camera size={14}/>}</button>

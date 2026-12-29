@@ -32,6 +32,18 @@ function setup(p){
   assert.equal(handle,plates.request(p,frame).handle)
   return {c,owner,plates,bytes,handle,live,submit}
 }
+test('only plates that contain a beat effect are dropped on a marker edit',()=>{
+  for(const onBase of [true,false]){
+    const p=sample()
+    p.layers.unshift(layer(p,'text'))
+    addFx(p.layers[onBase?1:0],'pxBeatKick')
+    const {plates,handle}=setup(p),moved={...p,markers:[8,16,42]}
+    assert.equal(plates.draft(moved,frame)?.handle,onBase?undefined:handle)
+    plates.ensure(moved)
+    assert.equal(plates.request(moved,frame)?.handle,onBase?undefined:handle)
+    plates.clear()
+  }
+})
 test('the post-effect projection can survive glow/blur values, colors and keys including in a single-layer project',()=>{
   const p=sample(),{plates,handle,live}=setup(p),q=structuredClone(p)
   const l=q.layers[0],glow=l.fx[2]

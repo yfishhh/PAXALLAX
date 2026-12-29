@@ -1,9 +1,10 @@
 import {tr} from './locale/i18n.mjs'
-import React,{useRef,useState} from 'react'
+import React,{useRef,useState,useEffect} from 'react'
 import {RotateCcw,Trash2,Upload,Download,Check,Pipette,Eye,WandSparkles,SlidersHorizontal,Plus} from 'lucide-react'
-import {Button,NumberField,Row,Switch} from './ui.jsx'
+import {Button,NumberField,Row,Switch,ColorField,Drop} from './ui.jsx'
+import {AreaControls} from './grade-area.jsx'
 import {clamp,round} from './math.mjs'
-import {autoGrade,tonalNames,bandNames,hueDegrees,curveNames,neutralGrade,evaluator,linear,gradeRanges,groups} from './grade.mjs'
+import {autoGrade,tonalNames,bandNames,hueDegrees,curveNames,neutralGrade,evaluator,linear,gradeRanges,groups,relationNames,flatCurve,channelDefaults} from './grade.mjs'
 import {histogramShape} from './grade-scopes.jsx'
 
 export function GradeSlider({label,value,onChange,min=-100,max=100,step=1,unit='',initial=0,help}){
@@ -55,19 +56,23 @@ function Wheels({g,set}){
 }
 
 const colors=['#eeeeee','#ff8084','#70d6a4','#79a7ff']
-function Curves({g,set,base}){
+function Curves({g,set,base,take,focusPoint,setPicker}){
   const [channel,pick]=useState(0),[active,choose]=useState(0),drag=useRef(null)
-  const points=g.curves[channel],c=colors[channel],selected=Math.min(active,points.length-1)
+  const [relation,select]=useState(-1),secondary=relation>=0,wrap=secondary&&relation<3
+  const field=secondary?'relations':'curves',which=secondary?relation:channel
+  const points=g[field][which],c=colors[secondary?0:channel],selected=Math.min(active,points.length-1)
+  useEffect(()=>{if(focusPoint&&focusPoint.k===relation)choose(focusPoint.index)},[focusPoint])
   const change=(curve,i)=>{
-    set({curves:g.curves.map((v,j)=>channel===j?curve:v)},'curve'+channel)
+    set({[field]:g[field].map((v,j)=>which===j?curve:v)},field+which)
     choose(i)
   }
-  const f=evaluator(points),xy=([x,y])=>(10+x*280)+' '+(290-280*y)
+  const f=evaluator(points,wrap),xy=([x,y])=>(10+x*280)+' '+(290-280*y)
   const current=points[selected]
   const path=Array.from({length:161},(_,i)=>(i?'L':'M')+xy([i/160,f(i/160)])).join('')
   const update=(list,i,x,y)=>{
     const p=list.slice()
     p[i]=[i===0?0:i===p.length-1?1:clamp(x,p[i-1][0]+1/510,p[i+1][0]-1/510),clamp(y,0,1)]
+    if(wrap&&(i===0||i===p.length-1))p[i?0:p.length-1]=[i?0:1,p[i][1]]
     change(p,i);return p
   }
   const remove=i=>{if(i>0&&i<points.length-1)change(points.filter((_,j)=>i!==j),i-1)}
@@ -87,11 +92,13 @@ function Curves({g,set,base}){
     }
     choose(i);drag.current={curve,i};e.currentTarget.setPointerCapture(e.pointerId)
   }
-  const bg=base?.hist[channel?channel-1:3]
+  const bg=secondary?relation===3?base?.hist[3]:null:base?.hist[channel?channel-1:3]
+  const inputMax=wrap?360:secondary?100:255,outMax=relation===0?180:secondary?100:255
   return <div className="ccCurves">
+    <Drop tip="曲线类型" options={[[-1,'RGB 与通道'],...relationNames.map((name,i)=>[i,name])]} value={relation} onChange={v=>{select(+v);choose(0);setPicker('')}}/>
     <div className="ccCaption">
-      <div className="ccSeg">{['RGB','R','G','B'].map((name,i)=><button key={name} aria-label={curveNames[i]} aria-pressed={channel===i} style={{color:colors[i]}} onClick={()=>{pick(i);choose(0)}}>{name}</button>)}</div>
-      <Button icon={RotateCcw} size={14} tip="重置当前曲线" onClick={()=>change(linear(),0)}/>
+      {secondary?take('relation'+relation,'取样定位'):<div className="ccSeg">{['RGB','R','G','B'].map((name,i)=><button key={name} aria-label={curveNames[i]} aria-pressed={channel===i} style={{color:colors[i]}} onClick={()=>{pick(i);choose(0)}}>{name}</button>)}</div>}
+      <Button icon={RotateCcw} size={14} tip="重置当前曲线" onClick={()=>change(secondary?flatCurve():linear(),0)}/>
     </div>
     <svg aria-label="调色曲线编辑器" className="ccCurve" viewBox="0 0 300 300" tabIndex={0}
       onPointerDown={down} onPointerMove={e=>{
@@ -109,17 +116,19 @@ function Curves({g,set,base}){
       }}>
       {Array.from({length:9},(_,i)=>{const a=10+35*i;return <path key={i} d={'M10 '+a+'H290M'+a+' 10V290'} stroke={i%2?'#202126':'#37383d'}/>})}
       {bg&&<path transform="translate(10 10)" fill={c} opacity=".13" d={histogramShape(bg,280,280)+'L280 280L0 280Z'}/>}
-      <path d="M10 290L290 10" stroke="#64656c" strokeDasharray="4 4"/>
+      <path d={secondary?'M10 150H290':'M10 290L290 10'} stroke="#64656c" strokeDasharray="4 4"/>
       <path d={path} stroke={c} strokeWidth="2.2" fill="none"/>
       {points.map(([x,y],i)=><circle key={i} cx={10+x*280} cy={290-y*280} r={selected===i?5:4} fill={selected===i?c:'#111'} stroke={c} strokeWidth="1.7"/>)}
     </svg>
+    {secondary&&<div className={'ccSpectrum '+(wrap?'hues':relation===4?'sats':'')}/>}
     <div className="ccCurveRead">
       <button title="上一个点" disabled={selected===0} onClick={()=>choose(selected-1)}>‹</button><b>{selected+1} / {points.length}</b>
       <button title="下一个点" disabled={selected===points.length-1} onClick={()=>choose(selected+1)}>›</button>
-      {['输入','输出'].map((name,i)=><label key={i}>{name}<NumberField tip={'曲线'+name} min={0} max={255} precision={0} disabled={i===0&&(selected===0||selected===points.length-1)}
-        n={Math.round(current[i]*255)} onChange={v=>update(points,selected,...current.map((n,j)=>i===j?v/255:n))}/></label>)}
+      {['输入','输出'].map((name,i)=><label key={i}>{name}<NumberField tip={'曲线'+name} min={i&&secondary?-outMax:0} max={i?outMax:inputMax} precision={0} disabled={i===0&&(selected===0||selected===points.length-1)}
+        n={Math.round(i?(secondary?2*current[1]-1:current[1])*outMax:current[0]*inputMax)} onChange={v=>update(points,selected,i?current[0]:v/inputMax,i?secondary?(1+v/outMax)*.5:v/outMax:current[1])}/></label>)}
       <Button icon={Trash2} size={14} tip="删除曲线点" disabled={!selected||selected===points.length-1} onClick={()=>remove(selected)}/>
     </div>
+    {secondary&&<p className="hint">{relation===0?'输入为色相角度，输出为偏移角度。最左端与最右端联动。':'中线保持原值。向上增加，向下减少。取样会按原画颜色在曲线上定位。'}</p>}
     <p className="hint">单击添加点，拖动调整。右键点或按 Delete 删除。方向键可微调选中的点。</p>
   </div>
 }
@@ -132,6 +141,33 @@ function Hsl({g,set,band,pick}){
     <div className="ccBands">{bandNames.map((name,i)=><button key={name} aria-label={name+'色段'} title={name+'色段'} aria-pressed={i===band} onClick={()=>pick(i)} style={{'--hue':hueDegrees[i]+'deg'}}/>)}</div>
     <div className="ccCaption"><b>{bandNames[band]}色段</b><Button icon={RotateCcw} tip="重置当前色段" size={14} onClick={()=>set({bands:g.bands.map((v,i)=>i===band?[0,0,0]:v)})}/></div>
     {['色相偏移','色段饱和度','色段明度'].map((label,i)=><GradeSlider key={i} label={label} value={g.bands[band][i]} onChange={n=>update(i,n)} min={i?-100:-180} max={i?100:180} unit={i?'%':'°'}/>)}
+  </>
+}
+const ramps=[
+  ['晚霞',['#121631','#c94d6b','#fff2cc']],['蓝晒',['#020a2c','#235dcc','#e6faff']],
+  ['琥珀',['#180e10','#ad4c18','#fff7c7']],['铂金',['#171419','#928c8b','#edeee9']],
+  ['紫外',['#0a051f','#853bce','#ffd7ad']],['赤墨',['#080608','#d5001d','#ffefe4']]
+]
+function ColorMixer({g,set,sl,picker,setPicker}){
+  const [row,select]=useState(0),unit=channelDefaults()
+  const change=(v,i)=>set({channels:g.channels.map((line,j)=>j===row?v:line)},i==null?'':'mix'+row+i)
+  const useMap=(mapColors,key='')=>{setPicker('');set({mapColors,mapMix:g.mapMix||85},key)}
+  return <>
+    <div className="ccCaption"><b>通道混合器</b><Button icon={RotateCcw} size={13} tip="重置输出通道" onClick={()=>change(unit[row])}/></div>
+    <div className="ccSeg ccChannels">{['输出红','输出绿','输出蓝'].map((label,i)=><button key={i} aria-pressed={i===row} style={{color:colors[i+1]}} onClick={()=>select(i)}>{label}</button>)}</div>
+    {['红分量','绿分量','蓝分量','常数偏移'].map((label,i)=><GradeSlider key={row+':'+i} label={label} value={g.channels[row][i]} initial={unit[row][i]} min={i===3?-100:-200} max={i===3?100:200} unit="%" onChange={v=>change(g.channels[row].map((x,j)=>i===j?v:x),i)}/>)}
+    <Row title="保持亮度"><Switch label="混色保持亮度" checked={g.keepLuma} onChange={keepLuma=>set({keepLuma})}/></Row>
+    <h4>渐变映射</h4>
+    <div className="ccRamps">{ramps.map(([name,inks])=><button type="button" key={name} title={name} aria-label={name} aria-pressed={g.mapColors.every((c,i)=>c===inks[i])&&g.mapMix>0} style={{background:'linear-gradient(105deg,'+inks.join(',')+')'}} onClick={()=>useMap(inks)}/>)}</div>
+    <div className="ccRamp" style={{background:'linear-gradient(90deg,'+g.mapColors[0]+','+g.mapColors[1]+' '+g.mapMid+'%,'+g.mapColors[2]+')'}}>
+      <input type="range" aria-label="拖动渐变中点" min={2} max={98} value={g.mapMid} onChange={e=>set({mapMid:+e.target.value,mapMix:g.mapMix||85},'mapMid')}/>
+    </div>
+    {['暗部映射色','中间映射色','亮部映射色'].map((name,i)=><div className="ccInk" key={name}>
+      <span>{name}</span><ColorField tip={name} color={g.mapColors[i]} onChange={v=>useMap(g.mapColors.map((c,j)=>i===j?v:c),'ink'+i)}/>
+      <Button tip={'吸取'+name} icon={Pipette} size={13} active={picker==='ink'+i} onClick={()=>setPicker(picker==='ink'+i?'':'ink'+i)}/>
+    </div>)}
+    {sl('mapMid')}{sl('mapLuma')}{sl('mapMix')}
+    <Button kind="soft" onClick={()=>set({mapColors:g.mapColors.slice().reverse(),mapMid:100-g.mapMid,mapMix:g.mapMix||85})}>反转渐变</Button>
   </>
 }
 function Cube({g,set,save,load,sl}){
@@ -147,10 +183,10 @@ function Cube({g,set,save,load,sl}){
     <p className="hint">查找表在曲线之后、质感之前应用。数据随工程保存。</p>
     <h4>导出颜色</h4>
     <Button icon={Download} kind="soft" size={15} onClick={save}>导出 33³ LUT</Button>
-    <p className="hint">保留颜色、曲线、选色和当前强度。颗粒、晕染、暗角等空间效果请用「保存预设」保留。</p>
+    <p className="hint">保留混色、曲线、选色和当前强度。局部区域、颗粒、光晕与暗角请用「保存预设」保留。</p>
   </>
 }
-export function GradeTools({section,g,set,base,band,setBand,picker,setPicker,showMask,mask,load,save}){
+export function GradeTools({section,g,set,base,band,setBand,picker,setPicker,showMask,mask,load,save,outline,toggleOutline,focusPoint}){
   function sl(key){
     const [label,min,max,initial=0,step=1,unit='']=gradeRanges[key]
     return <GradeSlider key={key} {...{label,min,max,initial,step,unit}} value={g[key]} onChange={v=>{
@@ -162,7 +198,8 @@ export function GradeTools({section,g,set,base,band,setBand,picker,setPicker,sho
   const reset=()=>{
     const defaults=neutralGrade()
     set(Object.fromEntries(groups[section].map(k=>[k,defaults[k]])))
-    if(section===3)showMask(false)
+    if(section===3||section===7)showMask(false)
+    setPicker('')
   }
   const take=(mode,label)=><Button size={14} kind="soft" icon={Pipette} active={picker===mode} onClick={()=>setPicker(picker===mode?'':mode)}>{label}</Button>
   return <div className="ccTools scroll">
@@ -181,7 +218,7 @@ export function GradeTools({section,g,set,base,band,setBand,picker,setPicker,sho
         <h4>色调范围</h4>{sl('balance')}{sl('overlap')}
         <p className="hint">向外拖动加深染色，下方滑杆调整亮度。双击色轮回到中心。</p>
       </>}
-      {section===2&&<Curves g={g} set={set} base={base}/>}
+      {section===2&&<Curves {...{g,set,base,take,focusPoint,setPicker}}/>}
       {section===3&&<>
         <div className="ccPair">{take('band','取样色段')}{take('isolate','吸取选区')}</div>
         <Hsl g={g} set={set} band={band} pick={setBand}/>
@@ -194,12 +231,14 @@ export function GradeTools({section,g,set,base,band,setBand,picker,setPicker,sho
       </>}
       {section===4&&<>
         <h4>光线与细节</h4>
-        {['detail','diffusion','bloom','threshold','radius'].map(sl)}
+        {['detail','diffusion','bloom','halation','halationHue','threshold','radius'].map(sl)}
         <h4>胶片颗粒</h4>{['grain','grainSize','grainColor'].map(sl)}
         <h4>镜头边缘</h4>{['vignette','reach','feather'].map(sl)}
         <p className="hint">暗角为负值时会提亮边缘。颗粒随画面时间变化，定格时保持静止。</p>
       </>}
       {section===5&&<Cube {...{g,set,save,load,sl}}/>}
+      {section===6&&<ColorMixer {...{g,set,sl,picker,setPicker}}/>}
+      {section===7&&<AreaControls {...{g,set,sl,mask,showMask,outline,toggleOutline}}/>}
       <Button size={13} className="ccReset" icon={RotateCcw} onClick={reset}>重置本页</Button>
     </div>
   </div>

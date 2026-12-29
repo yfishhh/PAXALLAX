@@ -2,6 +2,8 @@
 /node_modules/
 /build/
 /PAXALLAX3.0/
+/PAXALLAX3.1/
+/PAXALLAX3.2/
 /tools/depth/*.onnx
 /tools/motion/*.onnx
 *.partial

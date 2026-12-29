@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict'
+import {runner} from './pv32.mjs'
+import {sceneAt,layer,empty,normalize} from '../src/project.mjs'
+const p={...empty(),title:'Control',width:960,height:540,frames:180}
+const a=layer(p,'shape',0,{name:'Diamond',x:300,w:160,h:160,rz:45}),b=layer(p,'text',0,{text:'TWO',x:600})
+p.layers=[a,b]
+await runner('links',async({page,find,open,save,pick,press,shot,select,wait})=>{
+  await open(p)
+  await select(a.id);await select(b.id,'Shift')
+  await find('[data-parent-target="'+b.id+'"] .layerText').click({button:'right'})
+  await pick('新建联动控制器').click()
+  await find('select[aria-label="联动属性"]').selectOption('scale')
+  const add=pick('绑定所选属性')
+  await add.click()
+  await find('select[aria-label="联动属性"]').selectOption('rz')
+  await add.click()
+  await find('[aria-label="滑块名称"]').fill('Impact')
+  await press('Enter')
+  await find('button[data-parameter^=ctl_]').click()
+  await press('Shift+ArrowRight')
+  await find('input.p32Slider').focus();await press('End');await press('Tab')
+  await find('.p32Add summary').click()
+  await find('[data-binding=scale] summary').click()
+  await pick('交换输出起止值').click()
+  await shot('links')
+  const doc=normalize(await save()),control=doc.layers[0],prop=control.controls[0].prop
+  assert.equal(control.k[prop].length,2)
+  assert.equal(control.controls[0].name,'Impact')
+  const x=sceneAt(doc,10)
+  assert.equal(x.map.get(b.id).scale,125)
+  assert.equal(x.map.get(a.id).scale,100)
+  assert.equal(x.map.get(b.id).rz,45)
+  assert.equal(sceneAt(doc,0).map.get(a.id).scale,125)
+  await open(doc);await select(control.id)
+  await pick('删除滑块').click()
+  await pick('删除滑块和绑定').click()
+  assert.ok(!(await save()).layers[1].links)
+  await press('Control+z')
+  assert.equal((await save()).layers[1].links.length,2)
+})

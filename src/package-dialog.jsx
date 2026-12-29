@@ -59,7 +59,7 @@ export function PackageDialog({s,close}){
           {error&&<p role="alert">{error}</p>}
         </>}
       <div className="modalFoot">
-        {!native&&<span className="hint">此功能请在 PAXALLAX3.0 桌面版中使用</span>}
+        {!native&&<span className="hint">此功能请在 PAXALLAX3.2 桌面版中使用</span>}
         <span className="spacer"/>
         <Button onClick={cancel}>{done?'完成':status?'取消打包':'取消'}</Button>
         {done?<Button icon={FolderOpen} kind="solid" onClick={()=>call('packShow').catch(e=>warn(e.message))}>打开文件夹</Button>:

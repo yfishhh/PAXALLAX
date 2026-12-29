@@ -1,3 +1,4 @@
+import {frozen,freezeLimit} from './frozen-frames.mjs'
 import {ReadyRanges} from './ready-ranges.mjs'
 import {decodeCounts} from './preview-decode.mjs'
 // LRU preview cache. A finished frame is kept on the GPU (the preview
@@ -14,11 +15,13 @@ function aheadLimit(){
   return 3
 }
 const STORE_KEY='tf-frame-cache-mb'
-export const CACHE_SIZES=[512,1536,3072,6144]
+export const CACHE_SIZES=Object.freeze([512,1536,3072,6144,8192,12288,16384,20480,24576])
+export const MAX_CACHE_MB=CACHE_SIZES.at(-1)
+const boundedMB=n=>Math.max(128,Math.min(MAX_CACHE_MB,Math.round(n)))
 function storedLimit(){
   try{
     const mb=+localStorage.getItem(STORE_KEY)
-    if(Number.isFinite(mb)&&mb>=128)return Math.min(16384,Math.round(mb))
+    if(Number.isFinite(mb)&&mb>=128)return boundedMB(mb)
   }catch{}
   return DEFAULT_LIMIT_MB
 }
@@ -131,10 +134,15 @@ export class FrameCache{
     try{localStorage.setItem('paxallax.preview.ahead',String(seconds))}catch{}
     this.notify()
   }
+  reserveFreeze(bytes){
+    this.limit=this.limitMB*1024*1024-(this.bank?.bytes||0)-bytes
+    if(bytes>0)this.trim()
+  }
   setLimit(mb){
     if(!Number.isFinite(mb))return
-    this.limitMB=Math.max(128,Math.min(16384,Math.round(mb)))
-    this.limit=this.limitMB*1024*1024
+    this.limitMB=boundedMB(mb)
+    this.bank?.trim(freezeLimit(this.limitMB))
+    this.limit=this.limitMB*1024*1024-(this.bank?.bytes||0)
     try{localStorage.setItem(STORE_KEY,String(this.limitMB))}catch{}
     this.trim()
     this.notify()
@@ -182,7 +190,7 @@ export class FrameCache{
   details(){
     const pendingBytes=this.pendingBytes(),pooled=this.pooled(),plates=this.plates.bytes
     const store=this.store.details()
-    return {...this.usage(),store,pendingBytes,pooled,plates,total:this.bytes+plates+pendingBytes+pooled+store.pbo,capacity:this.capacity(),previous:this.previous?.frames.size||0,
+    return {...this.usage(),store,pendingBytes,pooled,plates,frozen:this.bank?.bytes||0,total:this.bytes+plates+pendingBytes+pooled+store.pbo+(this.bank?.bytes||0),capacity:this.capacity(),previous:this.previous?.frames.size||0,
       exclusive:this.usageA,parked:this.parks.size,stats:this.stats.snapshot()}
   }
   note(next,previous){
@@ -604,6 +612,7 @@ export class FrameCache{
     this.notify()
   }
   drop(newProject=false){
+    if(newProject)this.bank?.clear()
     this.recovering=false
     this.resetSurfaces()
     while(this.parks.size)this.dropPark()
@@ -630,3 +639,8 @@ export class FrameCache{
 }
 
 export const frameCache=new FrameCache()
+frameCache.bank=frozen
+frozen.onChange=bytes=>{
+  frameCache.limit=frameCache.limitMB*1024*1024-bytes
+  frameCache.trim();frameCache.notify()
+}

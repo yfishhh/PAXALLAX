@@ -1,4 +1,5 @@
 import {TypeSources} from './type-sources.mjs'
+import {beatFx,beatPhase} from './fx3/beat.mjs'
 import {keepTitle,recallTitle,forgetTitles} from './title-raster.mjs'
 import {stillImage} from './still-images.mjs'
 import {fadeKey,paintFade,freeFade,linkFade} from './title-fade.mjs'
@@ -25,6 +26,9 @@ import {clamp,mul} from './math.mjs'
 import {tileGrid} from './tile-grid.mjs'
 import {sceneAt,blends,visual} from './project.mjs'
 import {fxKey,specs} from './catalog.mjs'
+import {frozen,uploadFrozen} from './frozen-frames.mjs'
+import {puppetVertex,bindPuppet} from './puppet-draw.mjs'
+import {puppetActive} from './puppet.mjs'
 import {drawSource,sourceSignature} from './sources.mjs'
 import {childFrame,compView} from './comps.mjs'
 import {CompSurfaces} from './comp-surfaces.mjs'
@@ -93,6 +97,12 @@ export class Renderer{
     return this.litPlane??=program(this.gl,sh.planeVertex,sh.planeFragment)
   }
   planeUniforms(l){
+    if(puppetActive(l)){
+      if(!this.usesLights(l))return (this.pinPlane??=program(this.gl,puppetVertex,plainCard)).use()
+      const u=(this.litPinPlane??=program(this.gl,puppetVertex,sh.planeFragment)).use()
+      this.applyLights(l,u)
+      return u
+    }
     if(!this.usesLights(l))return this.plane.use()
     const u=this.litProgram(false).use()
     this.applyLights(l,u)
@@ -188,6 +198,7 @@ export class Renderer{
       this.cache.set(l.id,cache)
     }
     cache.used=true
+    if(l.type!=='comp')cache.frozenToken=cache.frozenIds=null
     if(l.type!=='video'){
       cache.uploaded=null;cache.videoAsset=null
     }else if(cache.videoAsset!==l.asset){
@@ -206,6 +217,15 @@ export class Renderer{
       cache.child=null
       const c=compView(this.p,l.compId),f=childFrame(this.p,l,sample,this.options.continuous)
       if(f<0||f>=c.frames)return null
+      const trace=this.options.trace
+      if(frozen.entries.size&&(this.options.preview||this.options.onDemand)&&!this.options.originals&&
+          uploadFrozen(gl,cache,frozen.get(this.p,l.compId),f)){
+        cache.frame=this.frameToken
+        trace?.hit()
+        const width=l.keepSourceBox?l.w:c.width,height=l.keepSourceBox?l.h:c.height
+        return cache.box={width,height,w:width,h:height}
+      }
+      cache.frozenToken=cache.frozenIds=null
       const k=Math.min(1,this.w/this.p.width),w=Math.max(2,Math.round(c.width*k)),h=Math.max(2,Math.round(c.height*k))
       const {amplitudeFor,playing,outputFps,continuous,smooth}=this.options
       const leased=!this.prefix&&!l.depthMap?.enabled&&!this.options.uncachedChildren&&
@@ -213,7 +233,7 @@ export class Renderer{
       const sub=leased?leased.entry.engine:(this.nested??=new Renderer(null,this.source,gl))
       if(!leased||leased.render){
         try{
-          sub.render(c,f,{typeSources:this.typeSources,allocations:this.options.allocations,preview:this.options.preview,referencePath:this.options.referencePath,inputFor:this.options.inputFor,onDemand:this.options.onDemand,outputFps,continuous,smooth,width:w,height:h,noDisplay:true,transparent:true,playing,prefix:this.prefix+l.id+'/',amplitudeFor,amplitude:amplitudeFor?.(c,f)})
+          sub.render(c,f,{trace,originals:this.options.originals,typeSources:this.typeSources,allocations:this.options.allocations,preview:this.options.preview,referencePath:this.options.referencePath,inputFor:this.options.inputFor,onDemand:this.options.onDemand,outputFps,continuous,smooth,width:w,height:h,noDisplay:true,transparent:true,playing,prefix:this.prefix+l.id+'/',amplitudeFor,amplitude:amplitudeFor?.(c,f)})
         }catch(error){
           if(leased)leased.entry.range=null
           throw error
@@ -248,7 +268,10 @@ export class Renderer{
       // playhead updates the picture in place instead of flashing black.
       if(source&&source.readyState>=2&&!source.seeking){
         cache.box=drawSource(cache.canvas,l,t,left,q,this.p,sample,l.particleAsset&&resources.get(l.particleAsset)?.el)
-        const motion=flowActive(l)&&this.prepareFlow().process(source,l,cache,sample)
+        const flow=flowActive(l)
+        if(flow&&this.options.trace)this.options.trace.effect(l.fx.filter(e=>e.enabled&&['flowSlow','flowBlur'].includes(e.type)),specs)
+        const motion=flow&&this.prepareFlow().process(source,l,cache,sample)
+        if(flow&&this.options.trace)this.options.trace.pop()
         // An immutable VideoFrame can cover several output timestamps
         // (hold, cadence or lower-rate footage). Never reuse a mutable media
         // element or a texture rewritten by optical interpolation.
@@ -675,7 +698,11 @@ export class Renderer{
           }
         }finally{gl.disable(gl.SCISSOR_TEST)}
       }else if(fx.length)from=this.effectStack(l,fx,input,slotA,slotB,scene)
-      return grade?this.gradePass().apply(this,l,from,from===slotA?slotB:slotA):from
+      if(!grade)return from
+      this.options.trace?.push('effect','fx/grade','调色')
+      const graded=this.gradePass().apply(this,l,from,from===slotA?slotB:slotA)
+      this.options.trace?.pop()
+      return graded
     }
     finally{this.time=saved}
   }
@@ -684,12 +711,15 @@ export class Renderer{
       const to=input===slotA?slotB:slotA
       this.effect(input,to,type,args,colors,field);input=to
     }
+    const trace=this.options.trace
     for(let i=0;i<fx.length;i++){
       if(this.p.floatColors){
         const end=colorEnd(fx,i)
         if(end>i+1){
           const to=input===slotA?slotB:slotA
+          trace?.effect(fx.slice(i,end),specs)
           this.colorPass(l,fx,i,end,input,to)
+          trace?.pop()
           input=to;i=end-1
           continue
         }
@@ -697,11 +727,14 @@ export class Renderer{
       const item=fx[i]
       const spec=specs[item.type]
       if(!spec||clockFx(item.type))continue
+      trace?.effect([item],specs)
       if(item.type==='repeater'){
         input=this.repeaterPass().plate(this,input,input===slotA?slotB:slotA,l,item,scene)
+        trace?.pop()
         continue
       }
       const args=spec[2].map(([,v,min,max],i)=>clamp(l[fxKey(item,i)]??v,min,max))
+      if(beatFx(item.type))args[9]=beatPhase(this.p,this.time*this.p.fps,args[1],args[2],args[8])
       if(item.type==='deepGlow')input=this.deepGlow(input,args,item.colors,input===8?slotA:8)
       else if(item.type==='blur'){pass('blur',[args[0],0]);pass('blur',[0,args[0]])}
       else if(item.type==='stabilizer'&&l._pictureFrame!=null){
@@ -710,6 +743,7 @@ export class Renderer{
         pass(item.type,args,item.colors,item.field&&{...item.field,offset:l.origin})
         this.time=live
       }else pass(item.type,args,item.colors,item.field&&{...item.field,offset:l.origin})
+      trace?.pop()
     }
     return input
   }
@@ -771,6 +805,8 @@ export class Renderer{
       const blurred=Math.abs(coc[2])+.5*(Math.abs(coc[0])+Math.abs(coc[1]))>=.42
       const box=this.upload(l,(f-l.origin)/p.fps,(l.end-f)/p.fps,Math.min(2,Math.max(.55,width/p.width*(l.type==='text'?1.6:1.05))))
       if(!box)return -1
+      const trace=(repeats||planeTile)&&this.options.trace
+      trace?.effect([repeats||planeTile],specs)
       this.target(slotA,!cleared)
       const u=this.planeUniforms(l)
       this.planeDepth(u,iz);this.boards.bind(this,u,l);gl.uniform2f(u.mirrorAxes,l.mirrorX?1:0,l.mirrorY?1:0)
@@ -795,10 +831,12 @@ export class Renderer{
       gl.uniform1f(u.alpha,1)
       gl.uniform4f(u.mask,l.maskX,l.maskY,l.maskW*box.w/200,l.maskH*box.h/200)
       gl.uniform3f(u.maskStyle,l.mask==='rect'?1:l.mask==='ellipse'?2:0,l.feather,l.maskInvert?1:0)
-      if(repeats)this.repeaterPass().draw(l,repeats,l.ax||0,l.ay||0,u)
-      else if(grid)gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,grid.count)
-      else gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
-      if(this.options.onDemand&&!blurred&&!repeats&&!planeTile&&!l.three&&!l.planePin?.enabled&&!hasGrade(l)&&
+      const vertices=puppetActive(l)?bindPuppet(gl,u,l,((l._poseFrame??f)-l.origin)/p.fps):0
+      if(repeats)this.repeaterPass().draw(l,repeats,l.ax||0,l.ay||0,u,vertices)
+      else if(grid)gl.drawArraysInstanced(vertices?gl.TRIANGLES:gl.TRIANGLE_STRIP,0,vertices||4,grid.count)
+      else gl.drawArrays(vertices?gl.TRIANGLES:gl.TRIANGLE_STRIP,0,vertices||4)
+      trace?.pop()
+      if(this.options.onDemand&&!blurred&&!repeats&&!planeTile&&!l.puppet&&!l.three&&!l.planePin?.enabled&&!hasGrade(l)&&
         fx.length>=3&&this.w===p.width&&this.h===p.height){
         const area=colorRegion(fx,lens.info(l),box,this.w,this.h)
         if(area){
@@ -875,7 +913,7 @@ export class Renderer{
       const times=exposureTimes(f,exposure.angle,samples)
       const pose=at=>sceneAt(p,at,amplitude,scene,null,timing,opts.onDemand)
       const poses=canClipExposure(p,opts)?times.map(pose):null
-      const lane=glowCandidate(p,scene,opts,width,height,samples)
+      const lane=!opts.trace&&glowCandidate(p,scene,opts,width,height,samples)
       // The top-level screen owns the three rotating attachments. Do
       // not multiply that allocation by the number of nested scenes.
       const four=!this.prefix&&!opts.plate&&!opts.referencePath&&!poses&&!transparent&&
@@ -1012,7 +1050,10 @@ export class Renderer{
       this.restorePlate(plate,main)
       from--
     }
+    const trace=this.options.trace
+    let measuring=false
     for(let i=from;i>=0;i--){
+      if(measuring){trace.pop();measuring=false}
       if(still&&!still.one&&!still.ready&&i===still.from-1)this.saveStill(still,main)
       if(i===firstSpatial-1&&!plate?.used)this.lighting.scatter(this,main,shared)
       if(boundary&&!plate.handle&&i===stack.length-2&&!plate.saved){
@@ -1026,6 +1067,7 @@ export class Renderer{
         shared=false
         continue
       }
+      if(trace){trace.layer(l);measuring=true}
       const tmSlot=resolveTrack(this,scene,l,program),tmMode=tmSlot<0?0:1,tmAlpha=1
       const clipped=screenMasks(l)
       const direct=l.blend==='normal'&&!fx.length&&!hasGrade(l)&&!tmMode&&!clipped&&!l.dots&&l.type!=='particles'
@@ -1066,7 +1108,8 @@ export class Renderer{
           gl.uniform1f(u.alpha,alpha)
           gl.uniform4f(u.mask,l.maskX,l.maskY,l.maskW*box.w/200,l.maskH*box.h/200)
           gl.uniform3f(u.maskStyle,l.mask==='rect'?1:l.mask==='ellipse'?2:0,l.feather,l.maskInvert?1:0)
-          gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+          if(puppetActive(l))gl.drawArrays(gl.TRIANGLES,0,bindPuppet(gl,u,l,((l._poseFrame??f)-l.origin)/p.fps))
+          else gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
           gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST)
           continue
         }
@@ -1091,7 +1134,7 @@ export class Renderer{
           this.w*this.h<=8388608&&l.type==='shape'&&fx.length&&!l.three&&!l.parent&&
           !l.surfaceTrack&&!l.planePin?.enabled&&!l.board&&!l.depthMap?.enabled&&!l.masks?.length&&
           !Object.keys(l.k).length&&!Object.values(l.expr||{}).some(Boolean)&&
-          l.reactive==='none'&&l.physics==='off'&&!fx.some(a=>a.type==='repeater')){
+          !l.musicDrive&&!l.puppet&&l.reactive==='none'&&l.physics==='off'&&!fx.some(a=>a.type==='repeater')){
           // Slots 9..22 belong to nested mattes. Move the completed surface
           // by reference, no GPU copy or framebuffer allocation.
           const saved=this.stages[23]
@@ -1107,6 +1150,7 @@ export class Renderer{
         !clipped&&alpha===1&&l.blend==='normal'&&!this.lighting.lights.length)main=input
       else main=this.composite(main,input,l,alpha,tmMode,tmSlot,tmAlpha,scene)
     }
+    if(measuring)trace.pop()
     if(still&&!still.one&&!still.ready)this.saveStill(still,main)
     if(firstSpatial<=0)this.lighting.scatter(this,main,shared)
     this.output=main
@@ -1272,7 +1316,7 @@ export class Renderer{
     this.flow?.dispose();this.nested?.dispose();this.compSurfaces?.dispose();this.lighting.dispose()
     this.mattes.dispose();this.boards.finish(gl,true);this.particleDraw?.dispose();this.gradeDraw?.dispose();this.repeaterDraw?.dispose();this.exposure?.dispose()
     if(this.white)gl.deleteTexture(this.white)
-    this.litMesh?.free();this.litPlane?.free();this.normalBlend?.free();this.laneBlend?.free();this.glowTiles?.dispose();this.fadeProgram?.free();this.fadeMap?.free()
+    this.pinPlane?.free();this.litPinPlane?.free();this.litMesh?.free();this.litPlane?.free();this.normalBlend?.free();this.laneBlend?.free();this.glowTiles?.dispose();this.fadeProgram?.free();this.fadeMap?.free()
     this.maskPass?.free();this.cache.clear();this.fx.forEach(p=>p.free());this.fx.clear();this.plane.free();this.mesh.free();this.blend.free()
   }
 }

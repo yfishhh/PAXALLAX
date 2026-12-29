@@ -1,3 +1,5 @@
+import {connections} from './links.mjs'
+import {beatFx} from './fx3/beat.mjs'
 // Visual identity is distinct from worker generation and transport state.
 // Every interval is [first, end). Only compare immutable composition revisions.
 export function equalValue(a,b){
@@ -32,12 +34,12 @@ export function affected(ranges,f){
   }
   return !!ranges[a]&&ranges[a][0]<=f
 }
-const meta=new Set(['expanded','locked','name','color','collapsed','label'])
+const meta=new Set(['expanded','locked','name','color','collapsed','label','folders','personalHidden','personalLocked'])
 const mix=new Set(['volume','fadeIn','fadeOut','muted'])
 const rootKnown=new Set(['layers','comps','assets','markers','beatTracks','bpm','beatOffset','title','id','frames'])
 const timings=new Set(['start','end','origin','speed','source','remapOn','timeRemap','reversed','reversedKeys','slowPercent','slowSpan','pathRetime','sampleSeconds'])
 const flags=l=>l.fx?.filter(f=>f.enabled!==false&&['stepTime','flowSlow','flowBlur'].includes(f.type))||[]
-const usesAudio=l=>l.reactive&&l.reactive!=='none'||!!l.reactSource
+const usesAudio=l=>l.musicDrive||l.reactive&&l.reactive!=='none'||!!l.reactSource
 const usesExpression=l=>Object.keys(l.expr||{}).some(k=>l.expr[k]&&!l.exprDisabled?.[k])
 const spatial=l=>l.three||['light','camera','model','particles'].includes(l.type)||l.surfaceTrack
 const movie=l=>l&&['audio','video','comp'].includes(l.type)
@@ -65,7 +67,7 @@ export function trackImpact(oldTrack,newTrack,from,to){
   return changed.length?changed:[[from,to]]
 }
 function references(l){
-  return [l.parent,l.target,l.lightTarget,l.matteSource,l.reactSource,l.surfaceTrack?.camera,
+  return [...connections(l),l.parent,l.target,l.lightTarget,l.matteSource,l.reactSource,l.surfaceTrack?.camera,
     l.plateSync?.id,l.planePin?.source,...(l.matteExt||[]).map(row=>row.id)].filter(Boolean)
 }
 function childChanged(id,oldDoc,newDoc,seen){
@@ -179,7 +181,7 @@ function analyze(before,after,change){
     // Never narrow key intervals for clocks, simulations, cross-layer
     // samplers, linked 3D groups or parameters that read neighbouring frames.
     if(keys.length===1&&keys[0]==='k'&&!l.hidden&&!spatial(l)&&!dependencies.has(id)&&!specialTime&&!flags(l).length&&
-       !l.motionBlur&&(!l.physics||l.physics==='off')&&!l.board&&!l.depthMap&&!l.planePin&&!l.parent&&!l.matteSource){
+       !l.motionBlur&&(!l.physics||l.physics==='off')&&!l.musicDrive&&!l.puppet&&!l.board&&!l.depthMap&&!l.planePin&&!l.parent&&!l.matteSource){
       const props=[...allKeys(a.k,b.k)].filter(k=>!equalValue(a.k?.[k],b.k?.[k]))
       if(props.length&&props.every(k=>!timings.has(k))){
         const [from,to]=life(l,frames)
@@ -198,7 +200,7 @@ function analyze(before,after,change){
   for(let i=0;i<current.length;i++)if(current[i].id!==prior[i].id)affect(current[i].id,'图层顺序改变')
   if(rhythm||out.audio){
     if(dependentAudio)for(const l of all)if(usesAudio(l))affect(l.id,'声音驱动画面')
-    if(rhythm)for(const l of all)if(l.type==='particles'||l.type==='comp')affect(l.id,'节拍依赖改变')
+    if(rhythm)for(const l of all)if(l.type==='particles'||l.type==='comp'||l.fx?.some(f=>f.enabled!==false&&beatFx(f.type)))affect(l.id,'节拍依赖改变')
   }
   // Set iterators include newly added dependents, so nested parenting and
   // arbitrarily long matte chains are visited exactly once.

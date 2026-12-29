@@ -1,4 +1,4 @@
-/* PAXALLAX3.0 · theme primitives.
+/* PAXALLAX3.1 · theme primitives.
    Every interface colour resolves through these tokens: one 24-step neutral ramp
    (n0 = deepest recess … n23 = strongest foreground), signature optical accents
    and shadows. Components never hard-code a colour. */

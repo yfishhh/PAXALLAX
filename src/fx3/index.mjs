@@ -15,7 +15,11 @@ import {cut} from './cut.mjs'
 import {wipe} from './wipe.mjs'
 import {scatter} from './scatter.mjs'
 import {split} from './split.mjs'
-const book=[bend,split,scatter,wipe,cut,air,light,grain,line,pen,press,grade,trail,signal,panel,facet]
+import {beat} from './beat.mjs'
+import {diffraction} from './diffraction.mjs'
+import {letter} from './letter.mjs'
+import {crystal} from './crystal.mjs'
+const book=[bend,split,scatter,wipe,cut,air,light,grain,line,pen,press,grade,trail,signal,panel,facet,beat,diffraction,letter,crystal]
 export const v3Specs={},fxMeta={},v3Types=[]
 const batches=[]
 for(const f of book){
@@ -26,7 +30,7 @@ for(const f of book){
     const index=v3Types.length
     v3Types.push(id)
     v3Specs[id]=[name,f.category,f.params,f.colors||null,f.hint]
-    fxMeta[id]={section:f.section,tag:f.tag,index,animated:f.animated||false}
+    fxMeta[id]={section:f.section,tag:f.tag,index,animated:f.animated||false,latest:!!f.latest}
     return {index,code:expr.slice(0,split)+' '+f.target+'='+expr.slice(split)+';'}
   })
   for(let i=0;i<rows.length;i+=8)batches.push({family:f,rows:rows.slice(i,i+8)})

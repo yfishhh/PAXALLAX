@@ -31,8 +31,8 @@ async function handleOne(req,runner){
         result={
           protocolVersion:PROTOCOL_VERSIONS.includes(requested)?requested:LATEST,
           capabilities:{tools:{listChanged:false}},
-          serverInfo:{name:'PAXALLAX3.0',version:'3.0.0'},
-          instructions:'PAXALLAX3.0 的 AI 剪辑工具。工程以帧为单位；可先调用 get_project 了解工程与图层 id，再添加/修改图层、关键帧、特效、转场与标记。所有修改可用撤销恢复。'
+          serverInfo:{name:'PAXALLAX3.2',version:'3.2.0'},
+          instructions:'PAXALLAX3.2 的 AI 剪辑工具。工程以帧为单位；可先调用 get_project 了解工程与图层 id，再添加/修改图层、关键帧、特效、转场与标记。建模前用 model_inspect 查看部件和骨骼，通过 model_animate 调整动画。本地编辑可撤销。tripo_request 仅提议任务，需要用户在界面确认。云端提交和扣点无法撤销，请勿重复请求。'
         }
         break
       }

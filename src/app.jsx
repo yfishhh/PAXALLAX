@@ -1,4 +1,5 @@
-import {modelCommand,modelScope} from './model-keymap.mjs'
+import {finishRail} from './cine-panel.jsx'
+import {modelCommand,modelScope,modelTip} from './model-keymap.mjs'
 import {copyCurve,pasteCurve} from './curve-actions.mjs'
 import {runModelKey} from './model-keys.jsx'
 import {DepthIcon} from './depth/icon.jsx'
@@ -9,15 +10,18 @@ import {openBoard} from './board/open.mjs'
 import {Paintbrush as DrawBoard,ScissorsLineDashed as SmartCut} from 'lucide-react'
 import React,{useState,useLayoutEffect,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Layers,FolderPlus,FolderOpen,FilePlus,FolderInput,RefreshCcw,Save,SaveAll,Settings2,ChevronDown,Video,Scan,SlidersHorizontal,Type,Shapes,Plus,Undo2,Redo2,Keyboard,Clapperboard,Film,FileMusic,Download,ChevronRight,Import,AudioLines,Mic,Sparkles,Menu,ScanLine,Check,Focus,Ellipsis,PanelsTopLeft,Orbit,BookOpen,LibraryBig,Triangle,Camera,RotateCcw,ArrowDownToLine,MemoryStick,Palette,Lightbulb,Box} from 'lucide-react'
-import {goMarker,applyEffect,timeAction,maximizePane,viewDefaults,centerSelection,focusObserver,requestPrecompose,returnComp,get,patch,useStudio,edit,update,assign,select,selected,addLayer,addMedia,removeLayer,reorder,duplicate,askReplace,openProject,openFile,save,play,pause,seek,range,ramPreview,undo,canUndo,canRedo,importFiles,modal,mark,init,newRig,recover,toast,revealProps,toggleTracks,openEffectSearch} from './state.mjs'
+import {Layers,FolderPlus,FolderOpen,FilePlus,FolderInput,RefreshCcw,Save,SaveAll,Settings2,ChevronDown,Video,Scan,SlidersHorizontal,Type,Shapes,Plus,Undo2,Redo2,Keyboard,Clapperboard,Film,FileMusic,Download,ChevronRight,Import,AudioLines,Mic,Sparkles,Menu,ScanLine,Check,Focus,Ellipsis,PanelsTopLeft,Orbit,BookOpen,LibraryBig,Triangle,Camera,RotateCcw,ArrowDownToLine,MemoryStick,Activity,Palette,Lightbulb,Box} from 'lucide-react'
+import {goMarker,applyEffect,timeAction,trimSelected,maximizePane,viewDefaults,centerSelection,focusObserver,requestPrecompose,returnComp,get,patch,useStudio,edit,update,assign,select,selected,addLayer,addNull,splitLayers,addMedia,removeLayer,reorder,duplicate,askReplace,openProject,openFile,save,play,pause,seek,range,ramPreview,undo,canUndo,canRedo,importFiles,modal,mark,init,newRig,recover,toast,revealProps,toggleTracks,openEffectSearch} from './state.mjs'
 import {clamp,easePresets} from './math.mjs'
-import {shiftLayer,trimRange,layer,key,toggleKey,value,spatial,visual} from './project.mjs'
+import {shiftLayer,layer,key,toggleKey,value,spatial,visual} from './project.mjs'
 import {Home} from './home.jsx'
 import {nudgeKeys,clearKeyBuffer,copyKeys,pasteKeys,deleteKeys,selectAllKeys,changeMode,graphFor} from './key-actions.mjs'
 import {goHome} from './state.mjs'
 import {House,Spline,PanelRightOpen,Columns3} from 'lucide-react'
 import {native} from './bridge.mjs'
+import {QueueIndicator} from './queue-panel.jsx'
+import {ListVideo} from 'lucide-react'
+import {runQueueWorker} from './queue-worker.mjs'
 import {initTheme} from './prefs.mjs'
 import {uiLanguage,setUiLanguage} from './locale/i18n.mjs'
 import {ProjectOverview} from './scrub-controls.jsx'
@@ -27,6 +31,9 @@ import {ModelStudio} from './model-studio.jsx'
 import {Stage} from './stage.jsx'
 import {Timeline,LayerMenu} from './timeline.jsx'
 import {Inspector,segment} from './inspector.jsx'
+import {leaveFigure} from './figure-tools.mjs'
+import {deleteActivePin} from './puppet.jsx'
+import {openFolder,ungroup} from './folders.jsx'
 import {Dialogs} from './dialogs.jsx'
 import {AiPanel} from './ai.jsx'
 import {useAi,toggleAiPanel,initAi} from './ai.mjs'
@@ -65,6 +72,8 @@ import './locale/interface.css'
 import './depth/studio.css'
 import './selection.css'
 import './source-picker.css'
+import './v31.css'
+import './v32.css'
 import {toggleReview,exitReview,expandReview,moveReview,cycleComparison,jumpGap} from './review-actions.mjs'
 import {Blend as ColorGrade,ScanSearch} from 'lucide-react'
 
@@ -79,6 +88,7 @@ function fileMenu(){
     ['另存为',SaveAll,'Ctrl Shift S',()=>save(true)],
     ['打包工程…',FolderInput,'',()=>modal('package')],
     ['合成设置',Settings2,'Ctrl K',()=>modal('comp')],
+    ['性能分析…',Activity,'',()=>modal('performancePanel')],
     ['预览缓存…',MemoryStick,'',()=>modal('cache')],
     null,
     ['素材库',FolderOpen,'',()=>modal('mediaShelf')],
@@ -95,6 +105,7 @@ function fileMenu(){
     ['打开画板…',DrawBoard,'',()=>openBoard()],
     ['智能抠图…',SmartCut,'',()=>openBoard('cut')],
     ['力场与碰撞…',ArrowDownToLine,'',()=>modal('newton')],
+    ...(native?[['渲染队列',ListVideo,'',()=>modal('renderQueue32')]]:[]),
     ['导出合成',Download,'Ctrl M',()=>modal('export')],
     null,
     ['恢复自动草稿',RotateCcw,'',()=>askReplace(recover)],
@@ -135,7 +146,7 @@ function Header(){
       <Button className="backHome" icon={House} tip="返回主页" onClick={goHome}/>
       <i className="sep"/>
     <div className="brand menuAnchor">
-      <button aria-label="工程菜单" className="brandButton" title="工程菜单" onClick={()=>toggle('file')}><TemplateIcon size={23}/><b>PAXALLAX3.0</b><ChevronDown size={13}/></button>
+      <button aria-label="工程菜单" className="brandButton" title="工程菜单" onClick={()=>toggle('file')}><TemplateIcon size={23}/><b>PAXALLAX3.2</b><ChevronDown size={13}/></button>
       {s.menu==='file'&&<MenuList items={fileMenu()}/>}
     </div>
     <div className="titleSlot"><span className="headerSlash">/</span><Button tip="合成设置 (Ctrl+K)" className="projectTitle" onClick={()=>modal('comp')}><span translate="no">{s.p.title}</span>{s.dirty&&<i/>}<Settings2 size={13}/></Button><em className="compMeta" aria-hidden="true">{s.p.width}×{s.p.height} · {s.p.fps}FPS</em></div>
@@ -154,13 +165,14 @@ function Header(){
     <LayerTools/>
     <div className="headerRight">
       <div className="flex tight history">
-        <Button icon={Undo2} disabled={!undoable} tip="撤销 (Ctrl+Z)" onClick={()=>undo()}/>
-        <Button icon={Redo2} disabled={!redoable} tip="重做 (Ctrl+Y)" onClick={()=>undo(true)}/>
+        <Button icon={Undo2} disabled={!undoable} tip={s.modeling?modelTip('undo'):'撤销 (Ctrl+Z)'} onClick={()=>undo()}/>
+        <Button icon={Redo2} disabled={!redoable} tip={s.modeling?modelTip('redo'):'重做 (Ctrl+Y)'} onClick={()=>undo(true)}/>
       </div><i className="sep"/>
       <Button icon={Sparkles} tip="AI 剪辑助手" active={ai.open} onClick={()=>{if(!s.modal)toggleAiPanel()}}/>
       <Button icon={Palette} tip="偏好设置 (Ctrl+,)" onClick={()=>modal('prefs')}/>
       <Button icon={Keyboard} tip="快捷键 (?)" onClick={()=>modal('help')}/>
       <Button icon={Save} tip={'保存工程 (Ctrl+S)'+(s.autoSaveError?' · 自动保存失败 '+s.autoSaveError:s.backupError?' · 草稿保存失败':s.backupAt&&s.dirty?' · 自动草稿 '+new Date(s.backupAt).toLocaleTimeString():s.autoSavedAt?' · 工程已自动保存 '+new Date(s.autoSavedAt).toLocaleTimeString():'')} disabled={s.saving} onClick={()=>save()}/>
+      <QueueIndicator/>
       <Button icon={Download} tip="导出合成 (Ctrl+M)" kind="solid" className="exportBtn" onClick={()=>modal('export')}>导出</Button>
     </div>
   </header>,[s.menu,s.menu==='file'&&s,s.p.title,s.p.width,s.p.height,s.p.fps,s.dirty,
@@ -176,12 +188,26 @@ function shortcuts(e){
   if(hotkey==='F1'||hotkey==='Shift+/'&&!e.target.matches('input,textarea,select,[contenteditable=true]')){
     e.preventDefault();modal('help');return
   }
-  if(e.target.matches('input:not([type="range"]),textarea,select,[contenteditable=true]')){
+  // Non-text widgets can retain focus after picking a color or navigating
+  // a list. Only the modeling history commands pass through these widgets.
+  // Keep native undo in renames, numeric drafts, search and prompt text.
+  const modelKey=s.modeling?modelCommand(hotkey,modelScope(s)):null
+  const historyControl=(modelKey==='undo'||modelKey==='redo')&&
+    e.target.matches('.modelStudio :is(select,input[type="color"],input[type="checkbox"],input[type="radio"])')
+  if(e.target.matches('input.p32Slider')&&!ctrl&&!e.altKey&&/^(arrow(left|right|up|down)|home|end|pageup|pagedown)$/.test(k))return
+  if(!historyControl&&e.target.matches('input:not([type="range"]),textarea,select,[contenteditable=true]')){
     if(k==='escape'||(k==='enter'&&!e.target.matches('textarea')))e.target.blur()
     return
   }
   if(k==='escape'&&s.curvePanel&&!s.keyMenu){e.preventDefault();patch({curvePanel:false});return}
   if(k==='escape'&&s.reviewPopup){e.preventDefault();patch({reviewPopup:false});return}
+  if(k==='escape'&&s.figure&&!s.modal&&!s.menu&&!s.layerMenu&&!s.keyMenu){
+    e.preventDefault()
+    if(s.figBox)patch({figBox:''})
+    else leaveFigure()
+    return
+  }
+  if(k==='escape'&&s.railEdit&&!s.modal&&!s.menu&&!s.layerMenu&&!s.keyMenu){e.preventDefault();finishRail();return}
   if(k==='escape'&&s.review&&!s.menu&&!s.layerMenu&&!s.keyMenu){e.preventDefault();exitReview();return}
   if(k==='escape'&&s.reviewSelection&&!s.menu&&!s.layerMenu&&!s.keyMenu){e.preventDefault();patch({reviewSelection:null});return}
   if(s.tool==='placeShape'&&k==='escape'&&!s.menu){e.preventDefault();patch({tool:'select'});return}
@@ -189,7 +215,7 @@ function shortcuts(e){
   if(e.target.matches('button')&&!e.altKey&&k==='enter')return
   if(hotkey==='Ctrl+Alt+0'){e.preventDefault();if(!e.repeat)patch({layoutReset:Date.now()});return}
   if(hotkey==='Ctrl+,'){e.preventDefault();modal('prefs');return}
-  const command=s.modeling?modelCommand(hotkey,modelScope(s)):commandFor(e)
+  const command=s.modeling?modelKey:commandFor(e)
   if(s.home){
     if(command==='new'||command==='open'){e.preventDefault();if(!e.repeat)(command==='open'?open:createNew)()}
     return
@@ -206,7 +232,7 @@ function shortcuts(e){
     e.preventDefault();if(!e.repeat)maximizePane();return
   }
   if(k==='escape'){patch({layerMenu:null,menu:null,focus:false,keySel:null,keyMenu:null,graph:null,tool:'select'});return}
-  const remove=()=>s.keySelection.length?deleteKeys():removeLayer()
+  const remove=()=>s.keySelection.length?deleteKeys():s.tool==='puppet'?deleteActivePin():removeLayer()
   function copy(){
     if(copyKeys()){clipboard=null;return}
     if(!l)return
@@ -222,19 +248,13 @@ function shortcuts(e){
     edit(doc=>{
       doc.layers.unshift(...plan.copies)
       doc.frames=plan.frames
+      if(plan.extra)Object.assign(doc,plan.extra)
     },'',plan.selection,new Map())
   }
   function jump(d){
     if(!l)return
     const a=Object.values(l.k).flat().map(k=>k.f).filter(f=>d*(f-s.frame)>0)
     if(a.length)seek(d<0?Math.max(...a):Math.min(...a))
-  }
-  function trim(start){
-    if(!l||l.locked)return
-    pause()
-    const [a,b]=trimRange(p,l)
-    if(start&&s.frame>=a&&s.frame<l.end)update(t=>{t.start=s.frame})
-    if(!start&&s.frame>=l.start&&s.frame<b)update(t=>{t.end=s.frame+1})
   }
   const actions={
     new:createNew,open,save:()=>save(false),saveAs:()=>save(true),import:()=>importFiles(),settings:()=>modal('comp'),export:()=>modal('export'),
@@ -245,14 +265,14 @@ function shortcuts(e){
     start:()=>seek(range()[0]),end:()=>seek(range()[1]-1),mark:()=>mark(),
     autoBeat:()=>modal('autoBeat'),prevMark:()=>goMarker(-1),nextMark:()=>goMarker(1),
     in:()=>patch({workStart:s.frame,workEnd:s.workEnd<=s.frame?null:s.workEnd}),out:()=>patch({workEnd:s.frame+1,workStart:Math.min(s.workStart,s.frame)}),
-    add:()=>{pause();patch({menu:'layer',focus:false})},shape:()=>armShape(),text:()=>addLayer('text'),null:()=>addLayer('null'),adjust:()=>addLayer('adjust'),
+    add:()=>{pause();patch({menu:'layer',focus:false})},shape:()=>armShape(),text:()=>addLayer('text'),null:addNull,adjust:()=>addLayer('adjust'),
     camera:()=>modal('camera'),model:enterModels,light:()=>addLayer('light'),
     find:()=>{if(!s.modeling)modal('findLayer')},findFx:openEffectSearch,
-    duplicate:()=>duplicate(false),split:()=>duplicate(true),nest:requestPrecompose,
+    duplicate:()=>duplicate(),split:()=>splitLayers(),nest:requestPrecompose,group:()=>openFolder(),ungroup:()=>ungroup(),
     parent:()=>{if(s.trail.length)returnComp()},
     toStart:()=>{if(l)update(t=>shiftLayer(t,clamp(s.frame-l.start,-l.start,Math.max(-l.start,p.frames-l.end))))},
     toEnd:()=>{if(l)update(t=>shiftLayer(t,clamp(s.frame+1-l.end,-l.start,Math.max(-l.start,p.frames-l.end))))},
-    trimStart:()=>trim(true),trimEnd:()=>trim(false),centerLayer:()=>centerSelection(false),centerAnchor:()=>centerSelection(true),
+    trimStart:()=>trimSelected('start'),trimEnd:()=>trimSelected('end'),centerLayer:()=>centerSelection(false),centerAnchor:()=>centerSelection(true),
     reverse:()=>timeAction('reverse'),retime:()=>timeAction('toggle'),stepTime:()=>applyEffect('stepTime'),
     blur:()=>{if(!l||l.locked||!visual(l))return toast('请先选择可加运动模糊的图层');edit((p,item)=>{item.motionBlur=item.motionBlur!==true})},
     position:()=>revealProps('position'),rotation:()=>revealProps('rotation'),scale:()=>revealProps('scale'),opacity:()=>revealProps('opacity'),anchor:()=>revealProps('anchor'),
@@ -450,6 +470,9 @@ class Guard extends React.Component{
     </div>
   }
 }
+if(native&&window.__paxRenderJob){
+  runQueueWorker()
+}else{
 connectWorkspace(()=>{
   try{pause()}catch{}
   const s=get()
@@ -463,5 +486,6 @@ root.render(<Guard><App/></Guard>)
 init()
 initAi()
 if(TESTING){
-  Promise.all([import('./state.mjs'),import('./locale/i18n.mjs'),import('./motion-fields.mjs'),import('./export.mjs'),import('./bridge.mjs'),import('./media.mjs'),import('./catalog.mjs'),import('./project.mjs'),import('./keyframes.mjs'),import('./key-actions.mjs'),import('./mask-path.mjs'),import('./transform.mjs'),import('./expressions.mjs'),import('./frame-cache.mjs'),import('./crash.mjs'),import('./tracking.mjs'),import('./rig.mjs'),import('./rig-edit.mjs'),import('./plate-clock.mjs'),import('./captions.mjs'),import('./anchor-lock.mjs'),import('./stabilizer-recipe.mjs'),import('./model-geometry.mjs'),import('./model-export.mjs'),import('./recovery.mjs'),import('./models.mjs'),import('./ai.mjs'),import('./ai-tools.mjs'),import('./ai-mcp.mjs'),import('./ai-api.mjs'),import('./review-actions.mjs'),import('./review-range.mjs'),import('./renderer.mjs'),import('./dx/command-device.mjs'),import('./dx/frame-port.mjs'),import('./fx3/proof-queue.mjs'),import('./grade.mjs')]).then(modules=>window.testStudio=Object.assign({},...modules))
+  Promise.all([import('./state.mjs'),import('./locale/i18n.mjs'),import('./motion-fields.mjs'),import('./export.mjs'),import('./bridge.mjs'),import('./media.mjs'),import('./catalog.mjs'),import('./project.mjs'),import('./keyframes.mjs'),import('./key-actions.mjs'),import('./mask-path.mjs'),import('./transform.mjs'),import('./expressions.mjs'),import('./frame-cache.mjs'),import('./crash.mjs'),import('./tracking.mjs'),import('./rig.mjs'),import('./rig-edit.mjs'),import('./plate-clock.mjs'),import('./captions.mjs'),import('./anchor-lock.mjs'),import('./stabilizer-recipe.mjs'),import('./model-geometry.mjs'),import('./model-export.mjs'),import('./recovery.mjs'),import('./models.mjs'),import('./ai.mjs'),import('./ai-tools.mjs'),import('./tripo.mjs'),import('./ai-mcp.mjs'),import('./ai-api.mjs'),import('./review-actions.mjs'),import('./review-range.mjs'),import('./renderer.mjs'),import('./dx/command-device.mjs'),import('./dx/frame-port.mjs'),import('./fx3/proof-queue.mjs'),import('./grade.mjs'),import('./testing31.mjs'),import('./testing32.mjs')]).then(modules=>window.testStudio=Object.assign({},...modules))
+}
 }

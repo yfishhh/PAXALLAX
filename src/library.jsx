@@ -1,3 +1,4 @@
+import {Clapperboard as ShotIcon} from 'lucide-react'
 import {tr,searchLabel} from './locale/i18n.mjs'
 import {startMediaDrag} from './shelf-actions.mjs'
 import {ShelfTabs,ShelfPane,SaveToShelf} from './shelf.jsx'
@@ -269,6 +270,7 @@ export function Library(){
       <div className="flex"><label className="search"><Search size={14}/><input type="text" aria-label={'搜索'+setting} placeholder={'搜索'+setting} value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<Button icon={X} size={12} tip="清空搜索" onClick={()=>setQuery('')}/>}</label>
         {tab==='素材'&&p.assets.length>0&&<Button className="contactSwitch" icon={contact?List:Film} size={15} tip={contact?'切换为紧凑列表':'切换为胶片视图'} onClick={compact}/>}
         {tab==='素材'&&<Button icon={Import} size={15} kind="solid" title="导入视频、图片、音频、字幕或模型" onClick={()=>importFiles()}>导入素材</Button>}
+        {tab==='特效'&&mode==='preset'&&<Button kind="soft" icon={ShotIcon} onClick={()=>modal('shotLibrary32')}>镜头模板</Button>}
         {showBookmark&&<Button icon={BookmarkPlus} tip="将选中文字存为我的预设" onClick={savePreset}/>}
         {showDuration&&<Drop tip="效果时长" options={[[1,'1 帧'],[2,'2 帧'],[3,'3 帧'],[5,'5 帧'],[8,'8 帧']]} value={duration} onChange={n=>setDuration(+n)}/>}
         {showTransDur&&<Drop tip="转场时长" options={[[8,'8 帧'],[12,'12 帧'],[16,'16 帧'],[24,'24 帧'],[32,'32 帧']]} value={transDur} onChange={n=>setTransDur(+n)}/>}</div>

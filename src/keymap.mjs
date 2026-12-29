@@ -16,7 +16,7 @@ const categories=[
   ['图层',[
     ['add','添加组件','Shift+A'],['shape','新建形状图层',''],['text','新建文字图层',''],['null','新建空对象',''],['adjust','新建调整图层',''],
     ['camera','新建摄像机',''],['model','进入建模工作区',''],['light','新建灯光',''],['find','查找图层','Ctrl+F'],['findFx','搜索特效','Ctrl+Space'],
-    ['duplicate','复制图层','Ctrl+D'],['split','在播放头处分割','Ctrl+Shift+D'],['nest','预合成','Ctrl+Shift+C'],
+    ['duplicate','复制图层','Ctrl+D'],['split','在播放头处分割','Ctrl+Shift+D'],['nest','预合成','Ctrl+Shift+C'],['group','整理到文件夹','Ctrl+G'],['ungroup','解散文件夹','Ctrl+Shift+G'],
     ['parent','返回上级合成','Alt+ArrowLeft'],['toStart','图层起点移至当前帧','['],['toEnd','图层终点移至当前帧',']'],
     ['trimStart','裁剪入点','Alt+['],['trimEnd','裁剪出点','Alt+]'],['centerAnchor','锚点居中','Ctrl+Alt+Home'],['centerLayer','图层居中','Ctrl+Home'],
     ['reverse','倒放 / 恢复正放','Ctrl+Alt+R'],['retime','时间重映射','Ctrl+Alt+T'],['blur','图层运动模糊','Shift+B'],['stepTime','添加抽帧特效','']

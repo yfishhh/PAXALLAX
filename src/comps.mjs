@@ -1,3 +1,6 @@
+import {connections,reconnect32} from './links.mjs'
+import {cleanCuts,cutAt} from './cine.mjs'
+import {pruneSheets,sheetStart} from './music-envelope.mjs'
 import {transformMarkers} from './beat-marks.mjs'
 import {cadenceOf,pictureClocks} from './cadence.mjs'
 import {sizeError,MAX_EDGE,MAX_PIXELS} from './resolutions.mjs'
@@ -74,7 +77,7 @@ export function related(p,ids){
   let changed=true
   while(changed){
     changed=false
-    for(const l of p.layers)for(const k of [l.parent,l.target,l.reactSource,...matteRefs(l)]){
+    for(const l of p.layers)for(const k of [l.parent,l.target,l.lightTarget,l.reactSource,...connections(l),...matteRefs(l)]){
       if(k&&set.has(k)!==set.has(l.id)){
         set.add(l.id);set.add(k);changed=true
       }
@@ -82,7 +85,7 @@ export function related(p,ids){
   }
   return p.layers.filter(l=>set.has(l.id)).map(l=>l.id)
 }
-export const canLeave=l=>visual(l)&&l.type!=='model'&&!(l.type==='particles'&&l.three)&&l.physics!=='layer'&&l.reactive==='none'
+export const canLeave=l=>visual(l)&&!l.pathFollow&&!l.links?.length&&l.type!=='model'&&!(l.type==='particles'&&l.three)&&l.physics!=='layer'&&l.reactive==='none'&&!l.musicDrive
 export function compSize(p,a,leave){
   if(leave&&['video','image','comp'].includes(a.type)){
     // Preserve source resolution when a large image is scaled down in its parent.
@@ -100,6 +103,15 @@ export function precompose(p,ids,{name,trim=true,leave=false,frame=0,width,heigh
   const key=id(),{assets,comps,layers,...settings}=p
   const child={...settings,title:name,frames:end-start,layers:inside,beatOffset:p.beatOffset-start,
     markers:p.markers}
+  if(p.rhythms){
+    child.rhythms={}
+    for(const s of Object.values(p.rhythms)){
+      const keep=selected.has(s.anchor)
+      child.rhythms[s.id]={...s,anchor:keep?s.anchor:'',start:sheetStart(p,s)-start/p.fps,
+        origin:keep?(inside.find(l=>l.id===s.anchor).origin-start)/p.fps:0}
+    }
+    pruneSheets(child)
+  }
   transformMarkers(child,f=>f>=start&&f<end?f-start:null)
   const base=compSize(p,inside[0],leave)
   width??=base.width;height??=base.height
@@ -142,6 +154,7 @@ export function precompose(p,ids,{name,trim=true,leave=false,frame=0,width,heigh
     for(const a of p.layers){
       const crossed=k=>k&&selected.has(a.id)!==selected.has(k)
       if(crossed(a.parent))setParent(p,a,'',frame)
+      reconnect32(a,id=>crossed(id)?'':id)
       if(crossed(a.target))a.target=''
       if(crossed(a.lightTarget))a.lightTarget=''
       if(crossed(a.reactSource))a.reactSource=''
@@ -152,6 +165,15 @@ export function precompose(p,ids,{name,trim=true,leave=false,frame=0,width,heigh
   wrapper.w=width;wrapper.h=height
   p.layers=layers.filter(l=>!inside.includes(l))
   p.layers.splice(first,0,wrapper)
+  pruneSheets(p)
+  for(const s of Object.values(p.rhythms||{}))if(selected.has(s.anchor)){
+    const src=inside.find(l=>l.id===s.anchor)
+    if(src)s.start+=src.origin/p.fps-s.origin
+    s.origin=wrapper.origin/p.fps;s.anchor=wrapper.id;s.track=wrapper.id+'/'+s.track
+  }
+  const entry=cutAt(child.cameraCuts,start)
+  cleanCuts(child,f=>f===entry?.f?0:f-start)
+  cleanCuts(p)
   releaseMattes(p);releaseMattes(child)
   for(const a of inside)shiftLayer(a,-start)
   return wrapper
@@ -174,8 +196,8 @@ function playbackLayers(c){
 // Sound, waveform analysis and encoder plans use mediaTracks on the live
 // clock. Only decoders take pictureTracks, including nested comp instances.
 export const hasCadence=p=>p.layers.some(cadenceOf)||Object.values(p.comps||{}).some(c=>c.layers.some(cadenceOf))
-export const pictureTracks=(p,f,continuous=false)=>mediaTracks(p,f,continuous,false,hasCadence(p))
-export function mediaTracks(p,frame,continuous=false,includeLayers=false,picture=false){
+export const pictureTracks=(p,f,continuous=false,omit)=>mediaTracks(p,f,continuous,false,hasCadence(p),omit)
+export function mediaTracks(p,frame,continuous=false,includeLayers=false,picture=false,omit=null){
   if(!picture&&!p.layers.some(l=>l.type==='comp')){
     const layers=playbackLayers(p)
     return includeLayers?layers:layers.filter(l=>l.asset)
@@ -196,6 +218,7 @@ export function mediaTracks(p,frame,continuous=false,includeLayers=false,picture
       if(l.type==='comp'){
         const child=p.comps[l.compId],start=at(l.origin)-l.source
         const bend=warped||retimed(l)
+        if(omit&&!bend&&shown&&omit(p,l.compId,childFrame(view,l,time,continuous)))continue
         visit(child,prefix+l.id+'/',start,bend?a:Math.max(a,start),bend?b:Math.min(b,start+child.frames/child.fps),gain*l.volume/100,muted||l.muted,time==null?null:childFrame(view,l,time,continuous||retimed(l)),shown,bend,stepped,detached)
       }else{
         const unit=t=>Math.round(t*p.fps*1e7)/1e7

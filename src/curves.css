@@ -76,3 +76,18 @@
 .curveTrial{fill:var(--n22);stroke:var(--n2);stroke-width:1.6;opacity:0}
 .curveShelf .curveSketch{margin-top:6px}
 .compactPlot .graphLayer small{font-size:10px;color:var(--mid)}
+
+/* Curve actions stay visible even when the plot itself is very short. */
+.timeline .graphSwitch .btn.curveLibrary{flex:none;padding-inline:7px;border-left:1px solid var(--border);border-radius:0 4px 4px 0}
+.timeline .graphSwitch .btn{white-space:nowrap}
+.curveTools{display:flex;gap:2px;align-items:center;flex:none}
+.curveTools.forSegment{background:var(--n3);padding:2px;border:1px solid var(--border);border-radius:6px;width:100%;container-type:inline-size}
+.appShell .curveTools.forSegment .btn{font-size:11.5px;flex:1;justify-content:center;min-width:0;height:27px;gap:4px;padding:0 3px;white-space:nowrap}
+.appShell .timeline .curveTools .btn{font-size:12px;height:26px;gap:4px;padding-inline:5px}
+.curvePlot .snapRead line{stroke:#89baff;stroke-dasharray:4 3;stroke-width:1.2}
+.curvePlot .snapRead rect{fill:#152338;stroke:#49739d}
+.curvePlot .snapRead text{fill:#e6f3ff}
+@container(max-width:1050px){.appShell .timeline .curveTools .btn svg{display:none}}
+@container(max-width:895px){.appShell .timeline .curveTools .btn{font-size:11px;padding-inline:3px}.timeline .graphSwitch .btn:not(.icon) svg{display:none}}
+@container(max-width:735px){.appShell .timeline .curveTools .btn span{display:none}.appShell .timeline .curveTools .btn svg{display:block}.appShell .timeline .curveTools .btn{width:24px;justify-content:center}}
+@container(max-width:275px){.curveTools.forSegment .btn svg{display:none}}

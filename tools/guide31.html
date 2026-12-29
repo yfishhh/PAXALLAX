@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>PAXALLAX 3.1 · 使用指南</title>
+<style>
+:root{color-scheme:dark;--line:#363636;--soft:#aaa;--ink:#f4f4f4;--focus:#ddd;font:15px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;color:var(--ink);background:#101010}
+*{box-sizing:border-box}body{margin:0}button{font:inherit;color:inherit;background:none;cursor:pointer;border:0;border-radius:5px;padding:8px 12px;min-height:38px}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}button:hover{background:#292929}
+main,header{max-width:1850px;margin:auto;padding-inline:clamp(20px,4vw,78px)}
+header{display:flex;align-items:center;gap:12px;height:80px;border-bottom:1px solid var(--line)}header img{filter:invert(1)}header b{font-size:17px;font-weight:700;letter-spacing:.03em}
+#subtitle{border-inline-start:1px solid #4a4a4a;margin-left:8px;padding-left:18px;color:#ccc}
+#language{margin-left:auto;color:#ddd;font-weight:500;border:1px solid var(--line)}
+main{display:grid;grid-template-columns:clamp(240px,21vw,340px) minmax(0,1fr);align-items:start;column-gap:clamp(20px,3vw,54px);padding-block:clamp(24px,4vw,68px)}
+nav{grid-column:1;grid-row:1}nav button{display:flex;gap:16px;align-items:center;text-align:left;width:100%;letter-spacing:.015em;font-weight:550;padding:11px 14px;line-height:1.35;color:#bcbcbc}
+nav button[aria-current=step]{background:#f1f1f1;color:#111}
+nav button[aria-current=step] small{color:#404040}
+small,#index{font:13px/1.3 Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums;color:var(--soft)}
+aside{grid-column:1;grid-row:2;margin-top:28px;border-top:1px solid var(--line);padding-top:23px}
+h1{font-size:clamp(20px,1.43vw,27px);letter-spacing:-.02em;margin:0 0 12px;line-height:1.32;font-weight:600}
+p{margin:0 0 14px;line-height:1.8;color:#dedede;text-wrap:pretty;overflow-wrap:anywhere}
+#note{color:#b9b9b9;font-size:14px;line-height:1.7}
+#help{color:var(--soft);font-size:13px;margin:28px 0 0}kbd{margin:0 4px 0 0;font:13px/1.5 Consolas,monospace;border:1px solid #505050;border-bottom-width:2px;border-radius:4px;padding:2px 6px;color:white}
+article{grid-column:2;grid-row:1/4;min-width:0}
+.bar,.sub,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bar{justify-content:space-between;margin-bottom:15px}
+#views{display:flex;gap:5px;flex-wrap:wrap}
+#views button{font-size:14px;line-height:1.2;color:#bbb;padding-inline:12px}
+#views button[aria-pressed=true]{color:#fff;background:#2b2b2b}
+#zoom{border:1px solid #3d3d3d;display:flex;align-items:center;gap:7px;font-size:14px}
+#zoom[aria-pressed=true]{color:#181818;background:#eee}
+#stage{position:relative;overflow:hidden;background:#080808;border:1px solid #444;border-radius:6px;cursor:zoom-in}
+#stage img{display:block;width:100%;height:100%;object-fit:contain;transform-origin:0 0;user-select:none}
+#stage.close{cursor:zoom-out}
+footer{margin-top:16px;color:var(--soft);font-size:14px}
+#caption{flex:1;min-width:165px}
+footer button{font-size:20px;padding:3px 12px;line-height:1.1;border:1px solid var(--line)}
+#prev,#next{color:#eee}
+#prev:disabled,#next:disabled{opacity:.38;cursor:default}
+@media (max-width:960px){
+  header{height:64px}main{display:flex;flex-direction:column;padding-top:20px}nav{width:100%;display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:20px;gap:4px}
+  nav button{padding:8px;gap:8px;font-size:14px}aside{order:3;width:100%;margin-top:20px;padding-top:20px}article{width:100%;order:2}
+  p{max-width:72ch}#help{margin-top:15px}
+}
+@media(max-width:600px){
+  header{gap:8px}header b{font-size:15px}#subtitle{display:none}#language{padding:4px 10px}
+  nav{grid-template-columns:repeat(2,1fr)}nav button{padding:7px 6px;word-break:normal}nav button small{font-size:11px}
+  #views{gap:2px}#views button{padding:5px 8px}#caption{flex-basis:100%}.sub{margin-left:auto}
+}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .14s,color .14s}#stage img{transition:transform .22s ease-out}}
+</style>
+</head>
+<body>
+<header><img width="28" height="28" alt="" src="data:image/svg+xml;base64,@@mark@@"><b>PAXALLAX 3.1</b><span id="subtitle"></span><button id="language">English</button></header>
+<main>
+<nav id="steps"></nav>
+<aside aria-live="polite"><h1 id="title"></h1><p id="text"></p><p id="note"></p><div id="help"><kbd>F1</kbd><span id="helpText"></span></div></aside>
+<article>
+<div class="bar"><div id="views"></div><button id="zoom" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.9"/><path d="M13 13l5 5M5.5 8.5h6M8.5 5.5v6"/></svg><span id="zoomText"></span></button></div>
+<div id="stage"><img id="image" alt=""></div>
+<footer><span id="caption"></span><div class="sub"><button id="prev">←</button><span id="index"></span><button id="next">→</button></div></footer>
+</article></main>
+<script>
+const photos=@@photos@@
+const pages=[
+  {slug:'psd',nav:['PSD 分层导入','Layered PSD'],title:['让插画保留分层','Keep the artwork in layers'],
+   text:['把 PSD 拖进素材区。选择「分层与文件夹」，再点「分层导入」。月面、轨迹和丝带都能单独选中。','Drop a PSD into Media. Choose Layers and folders, then Import layers. The moon, orbit and ribbon are now separate layers.'],
+   note:['外部修改后先保存源文件。选中导入的图层，点右侧「替换素材」旁的循环箭头，同步同一次导入的图层。','Save the original after an external edit. Select an imported layer and click the circular arrows beside Replace source to refresh matching layers.'],
+   views:[['psd',.997,.04,3.1,'同步 PSD','Sync PSD','右上角的循环箭头可同步源文件。','Use the circular arrows at the upper right to refresh the PSD.'],['import',.5,.5,2.5,'导入设置','Import options','想保留复杂图层样式时，可选合并图。','Choose the composite for baked-in layer styles.']]},
+  {slug:'folders',nav:['图层文件夹','Layer folders'],title:['整理时间轴','Organize the timeline'],
+   text:['选择一组图层，按 Ctrl + G，输入名称后按回车。点文件夹名全选成员，点箭头收起长列表。','Select layers, press Ctrl + G, type a name and press Enter. Click the folder name to select all members, or the arrow to collapse the list.'],
+   note:['在组名旁点省略号更改色标。按 Ctrl + Shift + G 解散当前组。文件夹会保留原本的叠放顺序。','Use the ellipsis to change the label. Ctrl + Shift + G dissolves the folder. Stacking order stays intact.'],
+   views:[['folders',.01,1,3.2,'时间轴','Timeline','左下角的眼睛和锁控制整组。','The eye and lock at the lower left control the whole group.']]},
+  {slug:'puppet',nav:['木偶变形','Puppet'],title:['固定两端，拉起丝带','Bend the ribbon'],
+   text:['选中图片、视频或预合成，点右侧属性里的「木偶变形」。按住 Shift 单击固定两端，在中间单击放置活动钉。','Select an image, video or precomp. Choose Puppet in Properties. Shift-click to anchor both ends, then click to place a moving pin.'],
+   note:['播放头向后移 10 帧，拖动圆形控制钉。打开「拖动打帧」会同时记录起始姿势。切换成发丝、衣摆或呼吸可连续摆动。','Advance ten frames and drag a round pin. Drag keying records the initial pose. Use Hair, Cloth or Breathing for continuous motion.'],
+   views:[['pins',.61,.6,1.86,'网格与控制钉','Mesh and pins','方形为固定钉，圆形为活动钉。','Square pins anchor the mesh. Round pins move it.']]},
+  {slug:'letters',nav:['逐字动画','Per-character animation'],title:['只抬高一个字母','Lift one letter'],
+   text:['选中文字图层，展开「逐字动画」。点 N，再点位置旁的菱形。移动播放头，将 Y 改为 −41，其他字母留在原处。','Select the text layer and open Per-character animation. Choose N and click the position diamond. Advance the playhead and set Y to −41. The rest of the word stays in place.'],
+   note:['Ctrl 多选，Shift 连选。展开「按顺序入场」可按间隔生成动画。按 U 查看时间轴上的关键帧。','Ctrl-click letters or Shift-click a range. Open Staggered entrance to generate keys. Press U to reveal animation tracks.'],
+   views:[['letters',1,.29,2.42,'文字属性','Text properties','右侧选字，下方时间轴可继续编辑曲线。','Pick letters on the right and edit their curves in the timeline.']]},
+  {slug:'music',nav:['音乐联动','Beat Link'],title:['让动作跟着节拍走','Move with the beat'],
+   text:['在「自动踩点」里写入节拍，或手动打点。框选关键帧，右键选「音乐联动」。绑定后拖动标记，动画会跟着走。','Write beats from detection or add markers manually. Select keyframes, right-click and choose Beat Link. Moving a linked marker moves its animation.'],
+   note:['在「频段驱动」中，试试让低频控制震动、中频控制缩放。歌曲段落为估计值，可先改时间和标签再写入。','In Band drive, try bass for shake and mids for scale. Section suggestions are editable. Check the timing and labels before adding them.'],
+   views:[['link',.5,.5,2.03,'绑定标记','Link markers','多选图层还可安排依次入场。','Select multiple layers to stagger their entrances.'],['drive',.5,.5,1.86,'频段驱动','Band drive','展开阈值与时间，可调衰减及时间偏移。','Expand threshold and timing to adjust decay and offset.'],['parts',.5,.5,1.59,'歌曲段落','Sections','点击时间码定位对应片段。','Click a timecode to locate that section.']]},
+  {slug:'freeze',nav:['性能分析与冻结','Performance & Freeze'],title:['定位慢帧，冻结预合成','Find a slow frame'],
+   text:['将播放头停在较慢的位置，点左上角 PAXALLAX3.1 → 性能分析。分析当前帧，展开图层查看各项耗时。','Park the playhead at a slow frame and open PAXALLAX3.1 → Performance. Analyze the frame and expand a layer to inspect timings.'],
+   note:['点预合成旁的雪花，选择范围后开始冻结。预览使用原尺寸临时帧。修改内部内容时自动解冻，导出使用原图层。','Click the snowflake next to a precomp and choose a range to freeze. Preview uses full-size temporary frames. Editing child content invalidates the freeze. Export uses original layers.'],
+   views:[['profile',.5,.5,1.58,'性能分析','Performance','分项来自独立的 WebGL 2 测量，父项已包含子项。','An independent WebGL 2 measurement. Parent totals include their children.'],['frozen',.5,.5,1.73,'智能冻结','Smart Freeze','冻结仅用于本次预览，退出后释放。','The temporary freeze is released on exit.']]}
+]
+const $=id=>document.getElementById(id)
+let lang=0,step=0,view=0,zoom=false
+const t=(zh,en)=>lang?en:zh
+const display=(id,value)=>$(id).textContent=value
+const count=i=>String(i+1).padStart(2,'0')
+function zoomPhoto(){
+  const [,x,y,scale]=pages[step].views[view]
+  $('stage').classList.toggle('close',zoom)
+  $('image').style.transform=zoom?'translate('+(-100*x*(scale-1))+'%,'+(-100*y*(scale-1))+'%) scale('+scale+')':'none'
+  $('zoom').setAttribute('aria-pressed',String(zoom))
+  display('zoomText',zoom?t('查看全图','Full view'):t('放大操作区','Zoom in'))
+}
+function photo(){
+  const row=pages[step].views[view],pic=photos[row[0]]
+  $('stage').style.aspectRatio=pic.width+' / '+pic.height
+  $('image').src=pic.url
+  $('image').alt=pages[step].nav[lang]+' · '+row[6+lang]
+  display('caption',row[6+lang])
+  Array.from($('views').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===view)))
+  zoomPhoto()
+}
+function render(){
+  const page=pages[step]
+  document.documentElement.lang=lang?'en':'zh-CN'
+  display('language',t('English','中文'))
+  display('subtitle',t('新功能指南','Feature guide'))
+  document.title='PAXALLAX 3.1 · '+page.nav[lang]
+  $('steps').setAttribute('aria-label',t('功能','Features'))
+  Array.from($('steps').children).forEach((b,i)=>{
+    b.lastChild.textContent=pages[i].nav[lang]
+    if(i===step)b.setAttribute('aria-current','step')
+    else b.removeAttribute('aria-current')
+  })
+  display('title',page.title[lang])
+  display('text',page.text[lang])
+  display('note',page.note[lang])
+  display('helpText',t('在编辑器帮助中选择「3.1 新功能」。','In the editor, choose New in 3.1 from Help.'))
+  display('index',count(step)+' / '+count(pages.length-1))
+  $('prev').disabled=step===0
+  $('next').disabled=step===pages.length-1
+  $('prev').setAttribute('aria-label',t('上一项','Previous'))
+  $('next').setAttribute('aria-label',t('下一项','Next'))
+  $('views').replaceChildren(...page.views.map((v,i)=>{
+    const b=document.createElement('button')
+    b.textContent=v[4+lang]
+    b.onclick=()=>{view=i;photo()}
+    return b
+  }))
+  photo()
+}
+function jump(i){
+  if(i<0||i>=pages.length||i===step)return
+  step=i;view=0;zoom=false
+  history.replaceState(null,'','#'+pages[i].slug)
+  render()
+}
+pages.forEach((page,i)=>{
+  const b=document.createElement('button'),n=document.createElement('small')
+  n.textContent=count(i);n.setAttribute('aria-hidden','true')
+  b.append(n,document.createTextNode(''));b.onclick=()=>jump(i);$('steps').append(b)
+})
+step=Math.max(0,pages.findIndex(p=>p.slug===location.hash.slice(1)))
+$('language').onclick=()=>{lang=1-lang;render()}
+$('prev').onclick=()=>jump(step-1)
+$('next').onclick=()=>jump(step+1)
+$('stage').onclick=$('zoom').onclick=()=>{zoom=!zoom;zoomPhoto()}
+window.addEventListener('keydown',event=>{
+  if(event.ctrlKey||event.altKey||event.metaKey)return
+  if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();jump(step+(event.key==='ArrowLeft'?-1:1))}
+  if(event.key==='Escape'&&zoom){zoom=false;zoomPhoto()}
+})
+render()
+</script></body></html>

@@ -88,7 +88,7 @@ export async function glbBytes(data,l,progress=()=>{},motion=null){
   if(motion&&l.breakOn)throw Error('破碎模型可导出当前帧的静态 GLB，导出骨骼动作请先关闭破碎。')
   if(!data||!data.triangles)throw Error('没有可以导出的网格')
   const primitives=[],chunks=[],doc={
-    asset:{version:'2.0',generator:'PAXALLAX3.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{name:l.name,mesh:0}],
+    asset:{version:'2.0',generator:'PAXALLAX3.2'},scene:0,scenes:[{nodes:[0]}],nodes:[{name:l.name,mesh:0}],
     meshes:[{name:l.name,primitives}],accessors:[],bufferViews:[],materials:[],textures:[],images:[]
   }
   let offset=0

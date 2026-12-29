@@ -165,7 +165,7 @@ function apiErrorText(status,body,data){
 }
 
 async function httpJson(url,headers,body,timeoutMs){
-  if(!native)throw Error('AI 接口调用请在 PAXALLAX3.0 桌面版中使用')
+  if(!native)throw Error('AI 接口调用请在 PAXALLAX3.2 桌面版中使用')
   const res=await call('aiHttp',{url,method:'POST',headers,body,timeoutMs:timeoutMs||120000})
   if(!res||typeof res!=='object')throw Error('原生网络代理没有返回数据')
   const status=Number(res.status)||0

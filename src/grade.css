@@ -209,3 +209,39 @@ dialog.modal.grade::backdrop{background:rgba(5,5,7,.8)}
 .ccIntensity fieldset{display:block;border:none;padding:0;margin:0;min-width:0}
 .ccIntensity fieldset:disabled .ccParam{opacity:.78;pointer-events:none}
 
+
+/* Fit the eight grading tools and the preset families without horizontal scrolling. */
+.ccStudio .ccCategories,.ccStudio .ccTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:auto;gap:2px;padding:4px 0}
+.ccStudio .ccTabs{padding:5px 8px}
+.ccStudio .ccCategories{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ccStudio .ccTabs button,.ccStudio .ccCategories button{height:26px;border-radius:5px;overflow:hidden;text-overflow:ellipsis;padding:0 2px;font-size:11.5px}
+.ccStudio .ccTabs button:after,.ccStudio .ccCategories button:after{display:none}
+.ccStudio :is(.ccTabs,.ccCategories) button[aria-pressed=true]{background:var(--n11);color:var(--n24);box-shadow:inset 0 1px #ffffff08}
+.ccStudio :is(.ccTabs,.ccCategories) button:hover{background:var(--n9)}
+.ccStudio .ccChannels button{flex:1;min-width:0;padding:0 4px}
+.ccStudio .ccChannels{width:100%}
+.ccInk{display:grid;grid-template-columns:1fr minmax(84px,40%) auto;align-items:center;gap:7px}
+.ccInk .colorbox{width:100%;min-width:0}
+.ccStudio .ccInk .btn{padding:0;width:26px;height:24px}
+.ccRamps{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:3px}
+.ccRamps button{height:23px;box-shadow:inset 0 0 0 1px #ffffff24;border-radius:4px}
+.ccRamps button:is(:hover,[aria-pressed=true]){outline:1px solid #eee;outline-offset:2px}
+.ccRamp{margin:4px 1px 8px;position:relative;height:16px;box-shadow:inset 0 0 0 1px #ffffff24;border-radius:3px}
+.ccStudio .ccRamp input[type=range]{position:absolute;width:100%;height:24px;top:0;left:0;margin:0;appearance:none;background:transparent;cursor:ew-resize}
+.ccStudio .ccRamp input::-webkit-slider-runnable-track{background:transparent;height:2px}
+.ccStudio .ccRamp input::-webkit-slider-thumb{appearance:none;margin:1px 0 0;height:9px;width:9px;transform:rotate(45deg);background:#eee;border-radius:1px;border:1px solid black}
+.ccSpectrum{height:6px;margin:-10px 3.4% 0;background:linear-gradient(90deg,#111,#eee);border-radius:3px}
+.ccSpectrum.hues{background:linear-gradient(90deg,#fb5663,#ffdd70,#71dc80,#63e6e9,#617bff,#e177de,#fb5663)}
+.ccSpectrum.sats{background:linear-gradient(90deg,#919191,#fb3643)}
+.ccArea{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:move;stroke:white;fill:none;stroke-width:1.3px;filter:drop-shadow(0 1px 1px #000)}
+.ccArea .ccFadeRing{stroke-dasharray:4 4;opacity:.72;pointer-events:none}
+.ccArea [data-handle=turn]{cursor:grab;fill:#111}
+.ccArea [data-handle=w]{cursor:ew-resize}
+.ccArea [data-handle=h]{cursor:ns-resize}
+.ccArea [data-handle]{stroke:#131416;paint-order:stroke fill;stroke-width:2.5px}
+.ccArea [data-handle=turn]{stroke:#fff;stroke-width:2px}
+.ccArea [data-handle]:hover{fill:#d3d4d9;stroke:#111}
+.ccStudio .ccParam button.ccName{overflow:hidden;text-overflow:ellipsis;display:block}
+@media(max-width:1000px){.ccStudio .ccCategories{grid-template-columns:repeat(3,minmax(0,1fr))}}
+html[lang^=en] .ccStudio .ccParam{grid-template-columns:92px minmax(30px,1fr) 65px}
+html[lang^=en] .ccStudio .ccCategories{grid-template-columns:repeat(3,minmax(0,1fr))}

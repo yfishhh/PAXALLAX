@@ -5,6 +5,7 @@ import {sourceOf,seekExact,amplitudeFor} from './media.mjs'
 import {Button} from './ui.jsx'
 import {timecode,clamp} from './math.mjs'
 import {measureGrade,Scopes} from './grade-scopes.jsx'
+import {AreaOverlay} from './grade-area.jsx'
 
 function draftComp(p,target,g,mix){
   if(!g&&!target.existing)return p
@@ -13,7 +14,7 @@ function draftComp(p,target,g,mix){
   return {...p,layers:target.existing?p.layers.map(it=>it.id===layer.id?layer:it):[layer,...p.layers]}
 }
 
-export function GradePreview({p,target,draft,mix,frame,move,mode,setMode,picker,take,mask,engine,base,setBase,info}){
+export function GradePreview({p,target,draft,mix,frame,move,mode,setMode,picker,take,mask,engine,base,setBase,info,outline,set}){
   const before=useRef(null),after=useRef(null),pair=useRef(null),box=useRef(null)
   const [active,setActive]=useState(null),[waiting,wait]=useState(true),[error,report]=useState(''),[retry,restart]=useState(0)
   const [split,divide]=useState(50),[holding,hold]=useState(false),[viewport,resize]=useState([640,360])
@@ -100,6 +101,7 @@ export function GradePreview({p,target,draft,mix,frame,move,mode,setMode,picker,
         }} onPointerMove={point} onPointerLeave={()=>sample(null)}>
         <canvas width={w} height={h} ref={before} aria-label="原画预览"/>
         <canvas width={w} height={h} ref={after} aria-label="调色预览" style={{clipPath:'inset(0 0 0 '+(view==='split'?split:view==='before'?100:0)+'%)'}}/>
+        {view==='after'&&outline&&draft.windowMode!=='off'&&!waiting&&!error&&<AreaOverlay g={draft} set={set} {...dims}/>}
         {view==='split'&&<div className="ccCut" style={{left:split+'%'}}><MoveHorizontal size={18}/></div>}
         {picker&&loupe&&<div className="ccLoupe" style={{left:'clamp(0px,'+loupe.x*100+'%,100% - 117px)',top:loupe.y*100+'%',transform:loupe.y>.75?'translateY(-150%)':'translateY(16px)'}}><i style={{background:'rgb('+loupe.colors.join(',')+')'}}/>{loupe.colors.join(' ')}</div>}
       </div>

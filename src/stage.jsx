@@ -1,3 +1,4 @@
+import {RailBar,RailOverlay} from './cine-panel.jsx'
 import {flushSync} from 'react-dom'
 import {tr} from './locale/i18n.mjs'
 import {commandLabel} from './keymap.mjs'
@@ -35,8 +36,29 @@ import {dimensions} from './sources.mjs'
 import {localFromScreen} from './math.mjs'
 import {targetPoint} from './pivot.mjs'
 import {canMask} from './mask-path.mjs'
+import {selectLayer,focusForDrag,startPositionDrag} from './state.mjs'
+import {isBinding} from './figure-tools.mjs'
+import {PuppetOverlay} from './puppet.jsx'
+import {canPuppet} from './puppet.mjs'
 import {MaskButton,MaskBar,MaskOverlay,maskActive} from './mask-editor.jsx'
 const format=xy=>xy.slice(0,2).join(',')
+function PeerBounds({scene,s,scale,geometry}){
+  if(s.layerIds.length<2||!s.showHandles||s.playing||!s.guides.bounds||s.tool!=='select')return null
+  return <svg className="overlay peerBounds" pointerEvents="none" aria-hidden="true" viewBox={'0 0 '+scene.p.width+' '+scene.p.height}>
+    {s.layerIds.map(id=>{
+      if(id===s.selected)return null
+      const l=sceneItem(scene,id)
+      if(!l||!spatial(l)||!live(l,s.frame)||l.type==='camera'||l.type==='light'||volume(l))return null
+      const info=scene.info(l)
+      if(info.depth<1)return null
+      const {w,h}=dimensions(l)
+      const data=l.type==='model'?boundShape(geometry(l),info):null
+      const d=data?data.edges.map(({a,b})=>'M'+format(a)+'L'+format(b)).join(''):
+        'M'+[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>format(info.project(x*w/2,y*h/2))).join('L')+'Z'
+      return <path key={id} data-peer={id} d={d} fill="none" stroke={l.locked?'#888':'#f2f2f2'} strokeOpacity=".78" strokeWidth={1/scale} strokeDasharray={4/scale+' '+3/scale}/>
+    })}
+  </svg>
+}
 function ModelBounds({scene,l,scale,handle,geometry}){
   const info=scene.info(l),bounds=boundShape(geometry(l),info)
   if(!bounds)return null
@@ -339,12 +361,15 @@ function Overview({s,scene,box}){
     const rect=ev.currentTarget.ownerSVGElement.getBoundingClientRect()
     const toWorld=Math.max(width/rect.width,height/rect.height)
     const local=inverse(scene.parentMatrix(l))
-    pause();select(l.id)
+    pause()
+    if(!target&&(ev.ctrlKey||ev.metaKey)){ev.stopPropagation();selectLayer(l.id,ev);return}
+    if(target)select(l.id);else focusForDrag(l.id)
+    const translateGroup=!target&&startPositionDrag(l.id,scene,'top')
     drag(ev,(dx,dy)=>{
       if(l.locked)return
       const d=pos(local,dx*toWorld,0,dy*toWorld,0)
-      const components=target?['poiX','poiY','poiZ']:['x','y','z']
-      update(a=>setValue(a,target?'poi':'position',s.frame,components.map((k,i)=>round(l[k]+d[i],4)),s.auto),'top')
+      if(target)update(a=>setValue(a,'poi',s.frame,['poiX','poiY','poiZ'].map((k,i)=>round(l[k]+d[i],4)),s.auto),'top')
+      else translateGroup(d)
     },null,'move')
   }
   function pullFocus(ev){
@@ -469,12 +494,15 @@ function SideOrthoView({s,scene,box,mode}){
     const rect=ev.currentTarget.ownerSVGElement.getBoundingClientRect()
     const toWorld=Math.max(width/rect.width,height/rect.height)
     const local=inverse(scene.parentMatrix(l))
-    pause();select(l.id)
+    pause()
+    if(ev.ctrlKey||ev.metaKey){ev.stopPropagation();selectLayer(l.id,ev);return}
+    focusForDrag(l.id)
+    const translateGroup=startPositionDrag(l.id,scene,'ortho-'+mode)
     drag(ev,(dx,dy)=>{
       if(l.locked)return
       const wx=isFront?dx*toWorld:0,wy=dy*toWorld,wz=isFront?0:(isLeft?-dx*toWorld:dx*toWorld)
       const d=pos(local,wx,wy,wz,0)
-      update(a=>setValue(a,'position',s.frame,['x','y','z'].map((kk,i)=>round(l[kk]+d[i],4)),s.auto),'ortho-'+mode)
+      translateGroup(d)
     },null,'move')
   }
   const title=isFront?'正视 · 横向 X　纵向 Y':isLeft?'左视 · 横向 -Z　纵向 Y':'右视 · 横向 Z　纵向 Y'
@@ -501,7 +529,7 @@ function SideOrthoView({s,scene,box,mode}){
   </div>
 }
 function InspectionView({s,scene,box,mode,hidden=false}){
-  if(observerFor(s,mode).wire){
+  if(!s.railEdit&&observerFor(s,mode).wire){
     if(mode==='top')return <Overview s={s} scene={scene} box={box}/>
     return <SideOrthoView s={s} scene={scene} box={box} mode={mode}/>
   }
@@ -559,7 +587,8 @@ function CustomView3D({s,scene,box,mode,hidden}){
     },ev=>{
       if(moved||e.button!==0||e.altKey||ev.type!=='pointerup')return
       const l=locate(ev)
-      if(l)select(l.id,{showHandles:true,handlesHidden:false})
+      if(l&&(e.ctrlKey||e.metaKey))selectLayer(l.id,e)
+      else if(l)focusForDrag(l.id,{showHandles:true,handlesHidden:false})
       else select(null)
     },'grabbing')
   }
@@ -610,7 +639,7 @@ function CustomView3D({s,scene,box,mode,hidden}){
       {s.showHandles&&s.guides.bounds&&current?.type==='model'&&live(current,s.frame)&&!s.playing&&<ModelBounds scene={customScene} l={current} scale={scale} geometry={geometry}/>}
       {s.showHandles&&current?.type==='particles'&&volume(current)&&<svg className="overlay" viewBox={'0 0 '+gate.width+' '+gate.height}><ParticleGuide scene={customScene} l={current} unit={u} editable={s.tool==='select'} auto={s.auto}/></svg>}
       {s.showHandles&&!s.playing&&<LightMarkers s={s} scene={customScene} scale={scale}/>} 
-      <Gizmo s={s} scene={customScene} l={current} scale={scale} observer/>
+      {s.railEdit?<RailOverlay s={s} scene={customScene} scale={scale} project={projectWorld}/>:<Gizmo s={s} scene={customScene} l={current} scale={scale} observer/>}
     </div>
     {custom&&<Compass mode={mode} eye={eyeMat} cc={cc}/>}
     <ObserverControls {...{mode,cc,cam,current,s}}/>
@@ -732,7 +761,7 @@ export const Stage=React.memo(function Stage(){
     if(placement!=='single'||s.view!=='camera'||preview.lost||!engine.current||s.nativeLive)return
     return onLayerDraft(next=>{
       const renderer=engine.current
-      if(!renderer||renderer.disposed||next.p===p||next.frame!==frame||
+      if(isBinding(next)||!renderer||renderer.disposed||next.p===p||next.frame!==frame||
           next.viewLayout!=='1'||next.view!=='camera'||next.playing||next.ramBuilding||next.modal||next.review||
           next.loading||next.working||next.modeling||next.home||renderer.gl!==frameCache.gl||
           next.checker!==frameCache.checker||next.quality!==s.quality||next.adaptive!==s.adaptive||
@@ -755,7 +784,8 @@ export const Stage=React.memo(function Stage(){
       }
     })
   },[p,frame,placement,s.view,preview.version,preview.lost,s.quality,s.adaptive,s.revision,s.nativeLive])
-  const nativeDisplay=directMonitor(s)&&placement==='single'
+  const bindingId=isBinding(s)&&l?.puppet?.enabled?l.id:null
+  const nativeDisplay=!bindingId&&directMonitor(s)&&placement==='single'
   const fitQuality=Math.min(1,Math.max(320,fitW*window.devicePixelRatio)/p.width)*s.quality
   const cachedWidth=!s.nativeLive&&hasBounds&&placement==='single'?Math.max(2,Math.round(p.width*fitQuality)):0
   useLayoutEffect(()=>{
@@ -785,6 +815,18 @@ export const Stage=React.memo(function Stage(){
     if(s.loading||s.working||s.modal?.type==='grade'||s.modal?.type==='depth'||!engine.current||preview.lost||!nativeDisplay&&!hasBounds)return
     let drawing
     try{
+      if(bindingId){
+        // Align the rig against its undeformed source, even in a keyed pose.
+        // This temporary comparison must never become a cached or exported frame.
+        const rest={...p,layers:p.layers.map(a=>a.id===bindingId?{...a,puppet:{...a.puppet,enabled:false}}:a)}
+        const k=s.nativeLive?1:fitQuality
+        sync(p,frame,false,s.mute,false,s.priming)
+        draftRef.current=false;gestureRef.current=0
+        document.body.classList.remove('previewDraft')
+        engine.current.render(rest,frame,{width:Math.max(2,Math.round(p.width*k)),height:Math.max(2,Math.round(p.height*k)),
+          transparent:s.checker,playing:false,preview:true,onDemandRevision:s.revision,amplitudeFor,amplitude:amplitudeFor(p,frame)})
+        return
+      }
       if(nativeDisplay&&instant.current){
         draftRef.current=false;gestureRef.current=0
         document.body.classList.remove('previewDraft')
@@ -850,7 +892,7 @@ export const Stage=React.memo(function Stage(){
       if(!gesture&&(!compare||frameCache.beforeAt(frame)&&frameCache.has(p,frame)))frameCache.stats.shown(frameCache.live.get(frame))
       preview.success()
     }catch(e){frameCache.plates.discard(drawing?.plate);preview.failed(e)}
-  },[p,frame,compareTick,s.review?.previewScale,s.review?.split,s.review?.pass,s.review?.mode,s.loading,s.working,s.modal?.type==='grade',s.modal?.type==='depth',playing,s.priming,s.directBoot,s.mute,s.voiceMix,s.revision,s.quality,s.checker,s.adaptive,s.ramBuilding,w,settleTick,preview.version,placement,preview.lost,s.nativeLive,s.directX,nativeDisplay,hasBounds,s.menu,s.layerMenu,s.keyMenu,s.reviewPopup,s.guide])
+  },[p,frame,bindingId,compareTick,s.review?.previewScale,s.review?.split,s.review?.pass,s.review?.mode,s.loading,s.working,s.modal?.type==='grade',s.modal?.type==='depth',playing,s.priming,s.directBoot,s.mute,s.voiceMix,s.revision,s.quality,s.checker,s.adaptive,s.ramBuilding,w,settleTick,preview.version,placement,preview.lost,s.nativeLive,s.directX,nativeDisplay,hasBounds,s.menu,s.layerMenu,s.keyMenu,s.reviewPopup,s.guide])
   useLayoutEffect(()=>{
     if(!hasBounds||!engine.current||preview.lost||s.nativeLive&&!s.ramBuilding&&!s.review)return
     const worker=ahead.current=new LookAhead(engine.current,get)
@@ -900,13 +942,14 @@ export const Stage=React.memo(function Stage(){
     const sx=Math.hypot(tr[0]-tl[0],tr[1]-tl[1])/Math.max(1,lw)
     const sy=Math.hypot(bl[0]-tl[0],bl[1]-tl[1])/Math.max(1,lh)
     pause()
-    setTextEdit({id:layer.id,cx:(tl[0]+tr[0]+br[0]+bl[0])/4,cy:(tl[1]+tr[1]+br[1]+bl[1])/4,rot:Math.atan2(tr[1]-tl[1],tr[0]-tl[0])*180/Math.PI,sx:Math.max(.01,sx),sy:Math.max(.01,sy),original:{text:raw.text,name:raw.name}})
+    setTextEdit({id:layer.id,cx:(tl[0]+tr[0]+br[0]+bl[0])/4,cy:(tl[1]+tr[1]+br[1]+bl[1])/4,rot:Math.atan2(tr[1]-tl[1],tr[0]-tl[0])*180/Math.PI,sx:Math.max(.01,sx),sy:Math.max(.01,sy),original:{text:raw.text,name:raw.name},raw})
   }
   function commitTextEdit(){setTextEdit(null);breakGroup()}
   function cancelTextEdit(){
     const cur=selected(get())
     if(textEdit&&cur&&cur.id===textEdit.id&&(cur.text!==textEdit.original.text||cur.name!==textEdit.original.name))
-      assign({text:textEdit.original.text,name:textEdit.original.name},'copy')
+      if(textEdit.raw?.letterIds)edit(p=>{p.layers[p.layers.findIndex(a=>a.id===cur.id)]=textEdit.raw},'copy',{keySel:null})
+      else assign({text:textEdit.original.text,name:textEdit.original.name},'copy')
     setTextEdit(null);breakGroup()
   }
   function editText(value){
@@ -998,7 +1041,7 @@ export const Stage=React.memo(function Stage(){
     if(s.tool==='hand'||ev.button===1){
       drag(ev,(dx,dy)=>patch({pan:[s.pan[0]+dx,s.pan[1]+dy]}),null,'grabbing');return
     }
-    if(maskActive(s)||s.tool==='placeShape')return
+    if(maskActive(s)||s.tool==='placeShape'||s.tool==='puppet')return
     if(s.tool==='orbit'){
       const cam=scene.camera
       if(!cam||cam.locked){toast('请先添加或解锁摄像机');return}
@@ -1041,14 +1084,19 @@ export const Stage=React.memo(function Stage(){
       toast('请点击画面内的 3D 图层，按 Esc 退出取焦');return
     }
     const hit=pickScene(scene,x,y,scale,geometry,{currentNull:current?.type==='null'&&s.showHandles?current:null})?.obj
-    if(!hit){select(null);return}
-    select(hit.id,{showHandles:true})
+    if(!hit){if(!ev.ctrlKey&&!ev.metaKey)select(null);return}
+    if(ev.ctrlKey||ev.metaKey){selectLayer(hit.id,ev);return}
+    const peers=focusForDrag(hit.id,{showHandles:true})
+    const translateGroup=startPositionDrag(hit.id,scene,'canvas')
+    let moved=false
     const {zoom}=scene.info(hit)
-    const space=mul(hit.three?scene.view:sceneAt({...p,layers:[]},0).view,scene.parentMatrix(hit))
+    const space=mul(hit.three?scene.view:scene.flat,scene.parentMatrix(hit))
     const [u,v]=localFromScreen(space,p,zoom,x,y,hit.three?hit.z:0)
     const rawHit=p.layers.find(a=>a.id===hit.id)||hit
     const baseX=value(rawHit,'x',frame),baseY=value(rawHit,'y',frame)
     drag(ev,(dx,dy,ev)=>{
+      if(!moved&&Math.hypot(dx,dy)<2)return
+      moved=true
       const [xx,yy]=localFromScreen(space,p,zoom,x+dx/scale,y+dy/scale,hit.three?hit.z:0)
       let nx=baseX+xx-u,ny=baseY+yy-v
       if(ev.shiftKey){if(Math.abs(dx)>Math.abs(dy))ny=baseY;else nx=baseX}
@@ -1056,8 +1104,8 @@ export const Stage=React.memo(function Stage(){
         if(Math.abs(nx-p.width/2)*scale<4)nx=p.width/2
         if(Math.abs(ny-p.height/2)*scale<4)ny=p.height/2
       }
-      update(l=>{if(dx!==0)setValue(l,'x',frame,round(nx),s.auto);if(dy!==0)setValue(l,'y',frame,round(ny),s.auto)},'canvas')
-    },null,'move')
+      translateGroup([nx-baseX,ny-baseY,0])
+    },e=>{if(peers&&!moved&&e.type==='pointerup'&&get().selected===hit.id)select(hit.id)},'move',peers)
   }
   const zoom=d=>patch({zoom:clamp(s.zoom*d,.15,8)})
   const placing=s.tool==='placeShape'
@@ -1086,9 +1134,11 @@ export const Stage=React.memo(function Stage(){
         else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();commitTextEdit()}
       }} onBlur={commitTextEdit}/>}
     {camVisible&&s.guide&&<div className="guide"><div/><div/></div>}
-    {camVisible&&s.review?<ReviewOverlay s={s}/>:camVisible&&placing?<ShapeDraft p={p} kind={s.placeKind}/>:<>
+    {camVisible&&s.review?<ReviewOverlay s={s}/>:camVisible&&s.tool==='puppet'&&canPuppet(current)?
+      !playing&&!current.locked&&live(current,frame)&&<PuppetOverlay {...{s,scene,scale:activeScale}} l={current}/>:camVisible&&placing?<ShapeDraft p={p} kind={s.placeKind}/>:<>
     {camVisible&&!masking&&s.showHandles&&!playing&&!s.working&&s.guides.grid==='all'&&<GroundGrid3D {...{s,scene,scale:activeScale}}/>}
     {camVisible&&!masking&&s.showHandles&&!playing&&!s.working&&<LightMarkers {...{s,scene,scale:activeScale}}/>}
+    {camVisible&&!masking&&s.layerIds.length>1&&<PeerBounds {...{scene,s,scale:activeScale,geometry}}/>}
     {camVisible&&(masking?!playing&&!current.locked&&live(current,frame)&&<MaskOverlay key={current.id+s.tool} s={s} l={current} scene={scene} scale={activeScale}/>:<Overlay scene={scene} l={current} s={s} scale={activeScale} handle={resize} geometry={geometry}/>)}
     {camVisible&&!masking&&<Gizmo {...{s,scene,scale:activeScale}} l={current}/>}
     {camVisible&&!masking&&<MotionPath {...{s,scene,scale:activeScale}} l={current}/>}
@@ -1096,7 +1146,7 @@ export const Stage=React.memo(function Stage(){
   </div>
 
   return <main className={'panel stage'+(masking?' masking':'')}>
-    {placing?<ShapeBar s={s}/>:<div className="stageHead">
+    {placing?<ShapeBar s={s}/>:s.railEdit&&current?.rail?<RailBar l={current} s={s}/>:<div className="stageHead">
       <div className="toolVeil">
         <Button tip="选择与移动 (V)" icon={MousePointer2} active={s.tool==='select'} onClick={()=>patch({tool:'select',pathView:false,showHandles:true,handlesHidden:false})}/>
         <Button tip="平移画布 (H) · 也可按住中键" icon={Hand} active={s.tool==='hand'} onClick={()=>patch({tool:'hand'})}/>

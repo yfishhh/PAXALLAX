@@ -1,0 +1,35 @@
+
+.pinPanel .v31Bar .figureEnter{border:1px solid var(--n10);font-size:12px;padding-inline:7px;min-height:27px}
+.pinPanel .v31Bar .figureEnter[aria-pressed=true]{background:var(--n20);color:var(--n2);border-color:var(--n20)}
+.pinPanel .v31Bar{flex-wrap:wrap}
+.pinPanel .v31Bar>.spacer{min-width:0}
+.figurePanel{gap:7px;padding-block:10px}
+.figurePanel .v31Bar>strong{font-size:12px;font-weight:600}
+.figurePanel .v31Bar>small{color:var(--n17);font-size:10px;letter-spacing:.05em;margin-left:2px}
+.figurePanel .v31Bar .switch{margin-right:5px}
+.figurePanel .v31Modes{grid-template-columns:1fr 1fr}
+.figurePanel .v31Modes button{min-height:26px}
+.figurePanel .figPrimary{min-height:30px}
+.figurePanel .figLine,.figurePanel .figToggles,.figurePanel .figToggles>label{display:flex;align-items:center;gap:5px;min-width:0}
+.figurePanel .figLine .btn:not(.icon),.figurePanel .figLine input{flex:1;min-width:0;min-height:28px;padding-inline:5px;font-size:12px;white-space:normal;line-height:1.25}
+.figurePanel .figLine input{border:1px solid var(--n10);background:var(--n4);border-radius:4px}
+.figurePanel .figureShelf .figLine>button:last-child{flex:none}
+.figurePanel .figKeys .btn.active svg{fill:currentColor}
+.figurePanel .figToggles{justify-content:space-between;flex-wrap:wrap;gap:6px}
+.figurePanel .figToggles>label{font-size:12px;gap:7px;line-height:1.2;color:var(--n19)}
+.figurePanel .row.figureOffset>div{display:flex;gap:4px}
+.figurePanel .row.figureOffset .num{flex:1;min-width:0}
+.figurePanel .v31Fold{margin-block:0}
+.figurePanel .v31Fold>summary span{float:right;color:var(--n17)}
+.figurePanel .v31Fold .figLine{margin-block:5px}
+.figurePanel .figList{max-height:180px;overflow-y:auto}
+.figurePanel .figList .btn:first-child{justify-content:flex-start}
+.figurePanel .figList span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.figOverlay{cursor:default;user-select:none}
+.figOverlay [data-joint]{cursor:grab}
+.figOverlay [data-joint]:hover .figHandle{stroke-width:2.5}
+.figOverlay [data-joint] .figHandle,.figOverlay .figRing{filter:drop-shadow(0 1px 2px #000a)}
+.figOverlay .figLabel.peek{opacity:0}
+.figOverlay [data-joint]:hover .figLabel.peek{opacity:1}
+.figOverlay.drawing{cursor:crosshair}
+.figOverlay.drawing [data-joint]{pointer-events:none}

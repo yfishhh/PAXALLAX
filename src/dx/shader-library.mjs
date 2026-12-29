@@ -1,3 +1,4 @@
+import {puppetVertex} from '../puppet-draw.mjs'
 import * as sh from '../shaders.mjs'
 import {addFragment,fourFragment,resolveFragment} from '../motion-blur.mjs'
 import {classify,expand,blur} from '../glow-tiles.mjs'
@@ -35,7 +36,7 @@ export function shaderLibrary(){
     ['prefilter',prefilter],['refine',refineFragment],['depth',resultFragment],
     [colorPass,sh.orderedColorFragment()],
     ...flowFragments.map((v,i)=>['flow'+i,v]),
-    ...sh.fxChunkSources.map((v,i)=>['fx'+i,v])
+    ...sh.fxChunkSources.map((v,i)=>['fx'+i,v]),['puppet',puppetVertex]
   ])
 }
 export function libraryKey(library){

@@ -13,7 +13,7 @@ function encode(items){
   // Some WebP encoders discard these even in lossless mode.
   const png=items.some(item=>item.alpha)
   const frames=items.map(item=>Buffer.from(item.bytes,'base64'))
-  const run=spawnSync('PAXALLAX3.0/encoder/ffmpeg.exe',[
+  const run=spawnSync('PAXALLAX3.2/encoder/ffmpeg.exe',[
     '-nostdin','-loglevel','error','-threads','1','-f','rawvideo','-pixel_format','rgba','-video_size',items[0].w+'x'+items[0].h,'-i','pipe:0',
     '-an',...(png?['-pix_fmt','rgba','-c:v','png']:['-pix_fmt','bgra','-c:v','libwebp','-lossless','1']),'-compression_level','4','-f','image2pipe','pipe:1'
   ],{windowsHide:true,input:Buffer.concat(frames),maxBuffer:48*1024*1024})
@@ -47,7 +47,7 @@ function encode(items){
     cursor+=size
   }
   assert.equal(cursor,src.length)
-  const pixelCheck=spawnSync('PAXALLAX3.0/encoder/ffmpeg.exe',[
+  const pixelCheck=spawnSync('PAXALLAX3.2/encoder/ffmpeg.exe',[
     '-nostdin','-loglevel','error','-threads','1','-f','image2pipe','-vcodec',png?'png':'webp','-i','pipe:0',
     '-an','-pix_fmt','rgba','-f','rawvideo','pipe:1'
   ],{windowsHide:true,input:src,maxBuffer:48*1024*1024})

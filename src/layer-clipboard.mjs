@@ -1,3 +1,6 @@
+import {reconnect32} from './links.mjs'
+import {reconcileBeats} from './beat-marks.mjs'
+import {sheetStart} from './music-envelope.mjs'
 import {id,shiftLayer} from './project.mjs'
 import {layerDraft} from './depth/draft.mjs'
 import {canInsert} from './comps.mjs'
@@ -7,11 +10,17 @@ import {remapLayerLinks} from './expressions.mjs'
 export function captureLayers({p,selected,layerIds}){
   const picked=new Set(layerIds?.length?layerIds:[selected])
   const layers=p.layers.filter(l=>picked.has(l.id)).map(layerDraft)
-  return layers.length?{layers,selected}:null
+  const rhythms={}
+  for(const l of layers)if(l.musicDrive){
+    const map=p.rhythms?.[l.musicDrive.id]
+    if(map)rhythms[map.id]={...map,origin:0,start:sheetStart(p,map)}
+  }
+  return layers.length?{layers,selected,...(Object.keys(rhythms).length?{rhythms}:{})}:null
 }
 
-function reconnect(l,ids,existing){
+export function reconnectLayer(l,ids,existing){
   const ref=key=>ids.get(key)||(existing.has(key)?key:'')
+  reconnect32(l,ref)
   for(const key of ['parent','target','lightTarget','reactSource']){
     if(l[key])l[key]=ref(l[key])
   }
@@ -54,11 +63,27 @@ export function planLayerPaste(clip,{p,doc,trail,frame}){
   const copies=layers.map(source=>{
     const copy=layerDraft(source)
     copy.id=ids.get(source.id);copy.locked=false
-    reconnect(copy,ids,existing)
+    reconnectLayer(copy,ids,existing)
     shiftLayer(copy,delta)
     return copy
   })
   releaseMattes({layers:copies})
   const selected=ids.get(clip.selected)||copies[0].id
-  return {copies,frames,selection:{selected,layerIds:copies.map(l=>l.id),layerAnchor:selected,keySel:null}}
+  const links={layers:copies,markers:p.markers}
+  reconcileBeats(links)
+  const extra=links.linkedBeats?{linkedBeats:true}:{}
+  if(clip.rhythms){
+    const rhythms={...p.rhythms},remap=new Map()
+    for(const s of Object.values(clip.rhythms)){
+      const anchor=copies.find(l=>l.id===ids.get(s.anchor))
+      if(rhythms[s.id]&&!anchor)continue
+      const uid=id()
+      rhythms[uid]={...s,id:uid,start:s.start+delta/p.fps,anchor:anchor?.id||'',origin:(anchor?.origin||0)/p.fps,
+        track:anchor?[anchor.id,...s.track.split('/').slice(1)].join('/'):s.track}
+      remap.set(s.id,uid)
+    }
+    for(const l of copies)if(l.musicDrive&&remap.has(l.musicDrive.id))l.musicDrive.id=remap.get(l.musicDrive.id)
+    extra.rhythms=rhythms
+  }
+  return {copies,frames,...(Object.keys(extra).length?{extra}:{}),selection:{selected,layerIds:copies.map(l=>l.id),layerAnchor:selected,keySel:null}}
 }

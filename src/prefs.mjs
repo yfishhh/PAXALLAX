@@ -1,4 +1,4 @@
-/* PAXALLAX3.0 · interface preferences.
+/* PAXALLAX3.2 · interface preferences.
    A theme only swaps the primitive ramp in themes.css; nothing else in the app stores a colour. */
 export const THEMES=[
   {id:'graphite',name:'石墨黑',note:'纯黑舞台，中性灰面板，白色控件',swatch:['#020202','#141414','#343434','#f5f5f5']},

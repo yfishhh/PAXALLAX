@@ -1,5 +1,5 @@
 import {clamp} from './math.mjs'
-import {curveSamples,curveWidth,hueDegrees} from './grade.mjs'
+import {gradeCurveTable,curveWidth,hueDegrees,windowModes} from './grade.mjs'
 import {unpackCube,cubeText} from './grade-lut.mjs'
 import {gradeFragment} from './grade-shader.mjs'
 import {screenVertex} from './shaders.mjs'
@@ -40,12 +40,20 @@ export class GradePass {
     const {gl}=this,u=this.shader.use()
     const curve=g.curves.some(c=>c.length!==2||c[0][1]!==0||c[1][1]!==1)
     const bands=g.bands.some(row=>row.some(v=>v!==0))
+    const relations=g.relations.some(row=>row.some(pair=>pair[1]!==.5))
+    const mixer=g.channels.some((row,i)=>row.some((v,j)=>v!==(i===j?100:0)))
+    const window=order?0:windowModes.indexOf(g.windowMode)
     const tone=[g.exposure,g.warmth,g.tint,g.contrast,g.highlights,g.shadows,g.whites,g.blacks,g.vibrance,g.saturation,g.fade].some(Boolean)||g.wheels.some(w=>w.some(Boolean))
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.curve)
-    if(curve){
-      const key=JSON.stringify(g.curves)
+    if(curve||relations){
+      const key=JSON.stringify([g.curves,g.relations])
       if(key!==this.curveKey){
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,curveWidth,1,0,gl.RGBA,gl.FLOAT,curveSamples(g.curves))
+        // All four channels are independent numeric curves. Image upload
+        // premultiplication would scale RGB by the saturation curve in A.
+        const premul=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL)
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
+        try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,curveWidth,2,0,gl.RGBA,gl.FLOAT,gradeCurveTable(g.curves,g.relations))}
+        finally{gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,premul)}
         this.curveKey=key
       }
     }
@@ -63,7 +71,15 @@ export class GradePass {
     gl.uniform1i(u.curveMap,1);gl.uniform1i(u.palette,2);gl.uniform1i(u.sourceFrame,0)
     gl.uniform1i(u.cubeOrder,order);gl.uniform1i(u.bakeByte,byte)
     gl.uniform1i(u.useCurve,curve);gl.uniform1i(u.useTone,tone);gl.uniform1i(u.useBands,bands)
-    gl.uniform1i(u.showKey,showKey&&g.isolate)
+    gl.uniform1i(u.useRelations,relations)
+    gl.uniform1i(u.useMixer,mixer)
+    if(mixer)gl.uniform4fv(u.mixer,g.channels.flat().map(x=>x*.01))
+    gl.uniform4f(u.gradient,g.mapMix*.01,g.mapMid*.01,g.mapLuma*.01,g.keepLuma?1:0)
+    if(g.mapMix)gl.uniform4fv(u.mapInk,g.mapColors.flatMap(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).concat(1)))
+    gl.uniform1i(u.showKey,showKey&&(g.isolate||window>0))
+    gl.uniform4f(u.winStyle,window,g.winTurn*Math.PI/180,g.winSoft*.01,g.invertWindow?1:0)
+    if(window>0)gl.uniform4f(u.winRect,g.winX*.01,g.winY*.01,g.winW*.005,g.winH*.005)
+    gl.uniform2f(u.halation,g.halation*.01,g.halationHue)
     gl.uniform1f(u.lutStrength,g.lut?g.lutMix*.01:0)
     gl.uniform1f(u.amount,clamp(amount,0,100)*.01)
     gl.uniform2f(u.resolution,width,height);gl.uniform1f(u.seconds,time)

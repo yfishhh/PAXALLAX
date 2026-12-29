@@ -29,7 +29,7 @@ export function portableInputs(p){
   for(const l of p.layers){
     if(l.type==='audio'||l.hidden)continue
     if(!['video','image','shape','adjust'].includes(l.type)||l.three||l.board||l.depthMap||l.planePin||l.parent||l.matteSource||
-        l.reactive&&l.reactive!=='none'||l.physics&&l.physics!=='off'||Object.values(l.expr||{}).some(Boolean)||
+        l.musicDrive||l.reactive&&l.reactive!=='none'||l.puppet||l.physics&&l.physics!=='off'||Object.values(l.expr||{}).some(Boolean)||
         l.fx?.some(f=>f.enabled&&['flowSlow','flowBlur'].includes(f.type))||
         l.asset&&l.type!=='image'&&l.type!=='video'||l.textureAsset||l.particleAsset||l.goboAsset)return null
     if(l.type==='image'||l.type==='video'){

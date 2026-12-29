@@ -367,6 +367,7 @@ dialog[open]{overscroll-behavior:contain}
 .trackLabel:not(.keyLabel){cursor:grab}
 .trackLabel .layerRename{height:23px;min-width:0;flex:1;margin:0 4px 0 6px;padding:0 5px;font-size:12.5px;font-family:inherit;color:var(--text);background:var(--control);border:1px solid var(--accent);border-radius:4px;outline:none;user-select:text}
 .trackBlock.draggingSource{opacity:.42}
+.layerDropLine[data-count]::after{content:attr(data-count);position:absolute;left:10px;bottom:4px;min-width:22px;padding:3px 6px;border-radius:5px;text-align:center;color:#101010;background:#fafafa;box-shadow:0 1px 6px #0007;font:600 12px/16px system-ui}
 body.layerDragging{user-select:none;cursor:grabbing}
 body.layerDragging .trackLabel:not(.keyLabel){cursor:grabbing}
 .layerDropLine{position:fixed;z-index:1300;height:2px;background:var(--accent);pointer-events:none;border-radius:2px;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}

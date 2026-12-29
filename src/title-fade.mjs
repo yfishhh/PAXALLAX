@@ -50,7 +50,7 @@ function layout(l,canvas,box,native){
   return {strip,paint}
 }
 export function fadeKey(l,t,left,q,native=false){
-  if(l.type!=='text'||l.anim!=='none'||l.out!=='fade'||!(left<l.outDur)||!(l.outDur>0)||
+  if(l.type!=='text'||l.pathFollow||l.letterIds||l.anim!=='none'||l.out!=='fade'||!(left<l.outDur)||!(l.outDur>0)||
     l.vertical||l.stroke||l.reveal!==100||l.physics==='glyph'||l.tracking<0||
     !native&&(!/^#ffffff$/i.test(l.fill)||l.text.length<180)||l.text.length>3000)return
   const supported=native?/^[\u0020-\u007e\u3000-\u30ff\u3400-\u9fff\uff01-\uff60\n]+$/:/^[\u0020-\u007e\n]+$/

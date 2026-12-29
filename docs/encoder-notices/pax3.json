@@ -1,0 +1,17 @@
+{
+  "encoder/avcodec-63.dll": "d3d95286b9fd40a7f0e6ff7094360b860cf17d136c0f727a5fc03cd8c0d039e6",
+  "encoder/avdevice-63.dll": "56e40b467b93cab7f9d870f14eac54a8ec726e6ccf1df6da937d5b81f9b5d8a5",
+  "encoder/avfilter-12.dll": "7bbab81bb2da791c31259ee6883859fbb31855d0a4ed1ff2643016b4009c32db",
+  "encoder/avformat-63.dll": "a245f4ac711539ad11c78de1964079a3ee14c0afec5e492b6ea1430f8759c63e",
+  "encoder/avutil-61.dll": "f6dfdad9c3b0c3f59faebe3fc899badaba3524984256d9b1b0d15e6820621861",
+  "encoder/ffmpeg.exe": "b0df48ad4cce79faa17fd477a29d45dada5135ecfa74688061903aff1a4fb9ec",
+  "encoder/ffprobe.exe": "0dd8ccfbca46018c6e364a2a623156a4e7c7efc6bb59bc7a2057fe225e85f839",
+  "encoder/swresample-7.dll": "4424db2dd25ca4c74276a8a93e6f25064cb7167c12c9e68b5f661a2d5124d93c",
+  "encoder/swscale-10.dll": "5000973924be70814a308dc27a90ca5397dda898149b7db603b280cb28b2ec71",
+  "licenses/FFmpeg.txt": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+  "licenses/MinGW-w64-runtime.txt": "ecff91ddb5799c8b79a4bdb576921b9c3e2989783fd1944527e8eb9b41a5ff5f",
+  "licenses/dav1d.txt": "dd92c3c2247c5651606fc23a5e2d6a1ebc5ace9a3e49cbde0e12f05ad1cb1ee5",
+  "licenses/nv-codec-headers.txt": "659ec98c06244e7d8eeea83df4c5a80041029f3679128223b3f421075a30341d",
+  "licenses/x264-GPLv2.txt": "32b1062f7da84967e7019d01ab805935caa7ab7321a7ced0e30ebe75e5df1670",
+  "licenses/zlib.txt": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2"
+}

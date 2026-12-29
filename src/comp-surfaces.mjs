@@ -4,7 +4,7 @@
 const selfContained=new Set(['text','shape','null','camera','adjust'])
 const maxCount=8,maxArea=28*1024*1024
 const external=l=>!selfContained.has(l.type)||l.board||l.depthMap?.enabled||l.particleAsset||
-  l.reactive&&l.reactive!=='none'||l.surfaceTrack||l.planePin?.enabled||l.physics&&l.physics!=='off'||
+  l.musicDrive||l.reactive&&l.reactive!=='none'||l.surfaceTrack||l.planePin?.enabled||l.physics&&l.physics!=='off'||
   Object.values(l.expr||{}).some(Boolean)
 
 // Prove that nothing between frames changes. A cut, a shutter that might

@@ -1,7 +1,7 @@
 import React,{useEffect,useId,useMemo,useRef,useState} from 'react'
 import {Check,Replace,Search,X,RefreshCw} from 'lucide-react'
 import {Button,Icon} from './ui.jsx'
-import {get,modal,replaceLayerSource} from './state.mjs'
+import {get,modal,replaceLayerSource,importFiles} from './state.mjs'
 import {replacementKinds,sourceTarget} from './layer-source.mjs'
 import {canInsert} from './comps.mjs'
 import {resources} from './media.mjs'
@@ -18,10 +18,11 @@ const displayName=a=>a?.basis?tr(a.name):(a?.name??a?.title)
 const matches=(a,q)=>searchLabel(a.name,q)||searchLabel(kinds[a.type],q)||a.group&&searchLabel(a.group,q)
 export function LayerSourceRow({l,s}){
   if(!replacementKinds(l).length)return null
-  const name=displayName(originOf(s.p,l))||l.name
+  const source=originOf(s.p,l),name=displayName(source)||l.name
   return <div className="layerSource">
     <Icon type={l.type} size={14} aria-hidden="true"/>
     <span translate="no" title={name}>{name}</span>
+    {source?.psd&&<Button icon={RefreshCw} size={14} tip="同步 PSD" title="同步 PSD 中已导入的图层，保留动画" disabled={s.loading||!!s.busy} onClick={()=>importFiles(null,undefined,{psdAsset:source})}/>}
     <Button icon={Replace} size={14} tip="替换素材" kind="soft" disabled={l.locked||s.loading||s.working}
       onClick={()=>modal('sourcePicker',{target:sourceTarget(l)})}>替换素材</Button>
   </div>

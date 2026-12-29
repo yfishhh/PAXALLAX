@@ -1,4 +1,4 @@
-param([string]$Target='PAXALLAX3.0')
+param([string]$Target='PAXALLAX3.2')
 $ErrorActionPreference='Stop'
 # Share the local DirectML runtime already installed by motion.ps1.
 $kit=Join-Path (Split-Path -Parent $PSScriptRoot) 'build\depth-kit'

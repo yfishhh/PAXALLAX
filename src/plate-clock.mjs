@@ -1,3 +1,4 @@
+import {activeCamera} from './cine.mjs'
 import {clamp} from './math.mjs'
 // The media element's currentTime can be ahead of or behind the image that
 // WebGL will actually upload. Read the timestamp of that image, without a copy.
@@ -44,7 +45,7 @@ export function decodeClock(clock,pts,requested){
   return from[0]+(to[0]-from[0])*clamp((pts-from[1])/(to[1]-from[1]),0,1)
 }
 export function matchPlate(p,f,getElement,previous){
-  const camera=p.layers.find(l=>l.type==='camera'&&!l.hidden&&f>=l.start&&f<l.end)
+  const camera=activeCamera(p,f)
   const clock=camera?.plateSync
   if(!clock?.enabled)return null
   const plate=p.layers.find(l=>l.id===clock.id&&l.type==='video'&&!l.hidden)

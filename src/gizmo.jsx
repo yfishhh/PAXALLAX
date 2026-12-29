@@ -1,6 +1,6 @@
 import React,{useState,useId} from 'react'
-import {positionGizmo,axisDisplacement,planeDisplacement,rotateEuler,axes,rotationProps} from './transform.mjs'
-import {get,update,pause} from './state.mjs'
+import {positionGizmo,axisDisplacement,planeDisplacement,rotateEuler,rotationProps} from './transform.mjs'
+import {get,update,pause,startPositionDrag} from './state.mjs'
 import {setValue,spatial,live,isSplitScale} from './project.mjs'
 import {drag} from './ui.jsx'
 import {round,pos,clamp,inverse} from './math.mjs'
@@ -62,7 +62,7 @@ export function Gizmo({s,scene,l,scale,top=false,observer=false}){
   function startMove(e,axis){
     if(e.button!==0)return
     e.stopPropagation();pause()
-    const prop=axis.prop,initial=[l.x,l.y,l.z],vec=axis.vec
+    const prop=axis.prop,vec=axis.vec,translateGroup=startPositionDrag(l.id,scene,'axis-'+prop)
     const depth0=top?null:pos(scene.view,...pos(scene.world(l.id)))[2]
     setHeld({id:l.id,prop,kind:'move',depth0})
     drag(e,(dx,dy,ev)=>{
@@ -70,10 +70,7 @@ export function Gizmo({s,scene,l,scale,top=false,observer=false}){
       if(now.selected!==l.id||now.frame!==s.frame||now.trail!==s.trail||now.playing)return
       const raw=axisDisplacement(axis,dx,dy,ev.altKey)
       const delta=ev.shiftKey?Math.round(raw/10)*10:raw
-      update(layer=>{
-        for(let i=0;i<3;i++)if(Math.abs(vec[i])>1e-7)
-          setValue(layer,axes[i],s.frame,round(initial[i]+vec[i]*delta,4),s.auto)
-      },'axis-'+prop)
+      translateGroup(vec.map(v=>v*delta))
     },()=>setHeld(null),'grabbing',!!s.modeling)
   }
 
@@ -111,19 +108,14 @@ export function Gizmo({s,scene,l,scale,top=false,observer=false}){
   function startPlane(e,plane){
     if(e.button!==0)return
     e.stopPropagation();pause()
-    const initial=[l.x,l.y,l.z],va=plane.axisA.vec,vb=plane.axisB.vec
+    const va=plane.axisA.vec,vb=plane.axisB.vec,translateGroup=startPositionDrag(l.id,scene,'plane-'+plane.name)
     setHeld({id:l.id,prop:plane.name,kind:'plane'})
     drag(e,(dx,dy,ev)=>{
       const now=get()
       if(now.selected!==l.id||now.frame!==s.frame||now.trail!==s.trail||now.playing)return
       let [da,db]=planeDisplacement(plane,dx,dy,ev.altKey)
       if(ev.shiftKey){da=Math.round(da/10)*10;db=Math.round(db/10)*10}
-      update(layer=>{
-        for(let i=0;i<3;i++){
-          const dv=va[i]*da+vb[i]*db
-          if(Math.abs(dv)>1e-7)setValue(layer,axes[i],s.frame,round(initial[i]+dv,4),s.auto)
-        }
-      },'plane-'+plane.name)
+      translateGroup(va.map((v,i)=>v*da+vb[i]*db))
     },()=>setHeld(null),'grabbing',!!s.modeling)
   }
 
@@ -131,11 +123,7 @@ export function Gizmo({s,scene,l,scale,top=false,observer=false}){
     if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return
     e.preventDefault();e.stopPropagation();pause()
     const step=(e.shiftKey?10:e.altKey?.1:1)*(['ArrowUp','ArrowRight'].includes(e.key)?1:-1)
-    const cur=[l.x,l.y,l.z],vec=axis.vec
-    update(layer=>{
-      for(let i=0;i<3;i++)if(Math.abs(vec[i])>1e-7)
-        setValue(layer,axes[i],s.frame,round(cur[i]+vec[i]*step,4),s.auto)
-    },'axis-key-'+axis.prop)
+    startPositionDrag(l.id,scene,'axis-key-'+axis.prop)(axis.vec.map(v=>v*step))
   }
 
   function startRing(e,ring){

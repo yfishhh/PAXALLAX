@@ -39,7 +39,8 @@ test('Neutral identity and all shipped grades survive normalization',()=>{
     assert.ok(Math.abs(table[i]-i/(table.length-4))<1e-6)
     assert.equal(table[i+3],1)
   }
-  assert.equal(new Set(gradePresets.map(a=>a.name)).size,24)
+  assert.equal(gradePresets.length,48)
+  assert.equal(new Set(gradePresets.map(a=>a.name)).size,gradePresets.length)
   for(const {grade} of gradePresets)assert.deepEqual(cleanGrade(grade),grade)
   assert.ok(hasGrade({grade:g})&&!hasGrade({grade:g,gradeMix:0})&&!hasGrade({grade:{...g,enabled:false}}))
 })

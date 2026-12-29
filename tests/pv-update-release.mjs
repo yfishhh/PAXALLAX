@@ -1,0 +1,82 @@
+// Exercise the installed build without testStudio or direct changes to editor state.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import {launch} from './browser.mjs'
+const {page,url,close,errors}=await launch(undefined,{width:1512,height:938})
+const home=url+'/'+(process.argv[2]||'PAXALLAX3.2')+'/ui/index.html'
+const click=(name,host=page)=>host.getByRole('button',{name,exact:true}).first().click()
+const pane=page.locator('dialog.grade')
+const key=name=>page.keyboard.press(name)
+const save=async name=>{
+  const [file]=await Promise.all([page.waitForEvent('download'),page.locator('header button[aria-label^="保存工程"]').click()])
+  const saved='build/pv-'+name+'.pvx'
+  await file.saveAs(saved)
+  const p=JSON.parse(fs.readFileSync(saved,'utf8'))
+  const layer=p.layers.find(l=>l.type==='text')
+  assert.equal(layer.grade.windowMode,'ellipse')
+  const beat=layer.fx.find(f=>f.type==='pxBeatKick')
+  assert.ok(beat)
+  assert.equal(layer.k[beat.id+'_8'][0].v,1)
+  return {saved,grade:layer.grade}
+}
+try{
+  page.setDefaultTimeout(9000)
+  await page.goto(home)
+  await click('新建项目')
+  assert.equal(await page.evaluate(()=>typeof window.testStudio),'undefined')
+  await page.getByLabel('合成名称').fill('Light Echo')
+  await page.locator('dialog select').first().selectOption('1280×720')
+  await click('创建项目')
+  await click('新建文字图层')
+  await page.getByLabel('文字内容').fill('NOVA')
+  await page.getByLabel('文字内容').blur()
+  await page.locator('.modeStrip').getByText('调色',{exact:true}).click()
+  for(const group of ['人像','动画','舞台','映射']){
+    await click(group,pane)
+    assert.equal(await pane.locator('.ccPreset').count(),6)
+  }
+  await click('应用调色预设「蓝晒海报」',pane)
+  await click('混色',pane)
+  await click('晚霞',pane)
+  await click('局部',pane)
+  await pane.getByLabel('区域形状').selectOption('ellipse')
+  await click('应用调色',pane)
+  await pane.waitFor({state:'hidden'})
+  await page.locator('.sourceNav').getByText('特效',{exact:true}).click()
+  await page.locator('.libraryModes button').filter({hasText:'特效'}).click()
+  await click('新增')
+  await page.getByLabel('特效细分类',{exact:true}).selectOption({label:'节拍驱动'})
+  await click('应用「低频推镜」')
+  await page.getByLabel('节奏来源',{exact:true}).selectOption('1')
+  await click('添加节奏来源关键帧')
+  const first=await save('update')
+  await page.goto('about:blank')
+  await page.goto(home)
+  const [box]=await Promise.all([page.waitForEvent('filechooser'),click('打开项目')])
+  await box.setFiles(first.saved)
+  await page.locator('#composition').waitFor()
+  const second=await save('reopen')
+  assert.deepEqual(second.grade,first.grade)
+  await page.locator('.brandButton').click()
+  await page.getByRole('menuitem',{name:'预览缓存…'}).click()
+  const select=page.getByLabel('缓存上限')
+  await select.selectOption({label:'24 GB'})
+  await page.getByText(/这是预览帧的显存上限/).waitFor()
+  assert.equal(await select.inputValue(),'24576')
+  await key('Escape')
+  await select.waitFor({state:'hidden'})
+  await key('F3')
+  await page.getByRole('button',{name:'复制选中曲线'}).waitFor()
+  await key('Shift+F3')
+  await click('关闭自定义曲线')
+  await key('F3')
+  await click('建模')
+  await click('Tripo 3D',page.locator('.meshShelf'))
+  await page.locator('dialog.tripo').waitFor()
+  assert.equal(await page.locator('.errorStage,.crashBackdrop,.exportIssue').count(),0)
+  assert.deepEqual(errors,[])
+  console.log('PASS installed studio · grade, effect keys, save, reload, 24 GB, curves, Tripo launcher',home)
+}catch(error){
+  await page.screenshot({path:'build/pv-release-failed.png'})
+  throw error
+}finally{await close()}

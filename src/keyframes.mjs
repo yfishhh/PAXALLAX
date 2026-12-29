@@ -1,3 +1,4 @@
+import {detailTrack,detailSize} from './detail-tracks.mjs'
 import {rememberMesh} from './fracture-spec.mjs'
 import {clamp,mix,easePresets} from './math.mjs'
 import {boneMatch,identityPose} from './rig.mjs'
@@ -8,6 +9,7 @@ export const vectors={position:['x','y','z'],poi:['poiX','poiY','poiZ'],spread:[
 const lookup=Object.fromEntries(Object.entries(vectors).flatMap(([name,list])=>list.map((axis,i)=>[axis,[name,i]])))
 export function axesFor(prop){
   if(Object.hasOwn(vectors,prop))return vectors[prop]
+  if(detailTrack(prop))return Array.from('xyz'.slice(0,detailSize(prop)),a=>prop+a)
   const match=boneMatch(prop)
   if(match&&!match[3])return ['x','y','z'].map(a=>prop+a)
 }
@@ -16,13 +18,15 @@ export function axesFor(prop){
 const flatChannels=[0,1],spatialChannels=[0,1,2]
 const spatialOnly=new Set(['z','rx','ry','spreadZ','flowZ','shadowMix','roughness','metallic','specular','clearcoat','reflection','rim','emission'])
 export const activeTrack=(l,k)=>l?.three!==false||!spatialOnly.has(k)
-export const channelsFor=(l,k)=>l?.three===false&&(k==='position'||k==='spread')?flatChannels:spatialChannels
+export const channelsFor=(l,k)=>(l?.three===false&&(k==='position'||k==='spread'))||detailSize(k)===2?flatChannels:spatialChannels
 export const visibleValue=(l,k,v)=>Array.isArray(v)&&channelsFor(l,k)===flatChannels?v.slice(0,2):v
-const jointAxis=prop=>prop?.[0]==='j'&&boneMatch(prop)?.[3]
+const jointAxis=prop=>prop?.[0]==='j'?boneMatch(prop)?.[3]:detailTrack(prop)?.[3]
 export const channelOf=prop=>lookup[prop]?.[1]??Math.max(0,'xyz'.indexOf(jointAxis(prop)||'x'))
 export const trackOf=prop=>lookup[prop]?.[0]||(jointAxis(prop)?prop.slice(0,-1):prop)
 export function baseValue(l,prop){
   if(Object.hasOwn(vectors,prop))return vectors[prop].map(a=>l[a])
+  const component=detailTrack(prop)
+  if(component?.[3])return l[component[1]]?.[channelOf(prop)]
   const m=boneMatch(prop)
   if(!m)return l[prop]
   const v=l[trackOf(prop)]||identityPose(m[2])

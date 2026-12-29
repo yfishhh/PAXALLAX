@@ -90,6 +90,7 @@ export function fromMask(m,link=false){
 }
 export function enterVector(index=0){
   const l=selected(),s=get()
+  if(l?.morph&&l.morph.enabled!==false)return toast('请先关闭变形或固定当前帧为路径')
   if(!l||l.type!=='shape'||l.locked)return
   const extra={tool:'maskNodes',maskId:'sv'+index,inspect:'属性',maskVertex:null,keySel:null,view:'camera'}
   const moving=!!l.repeater&&l.repeater!=='none'
@@ -114,8 +115,9 @@ export function startVector(){
   if(!canMask(l)||l.locked)return toast('请选中未锁定的画面图层')
   pause();patch({view:'camera',tool:'maskDrawShape',maskVertex:null,maskId:null,keySel:null})
 }
-export function closeVector(path){
+export function closeVector(path,open=false){
   const {p,frame}=get(),made=pathLayer(p,path,'钢笔形状',frame,p.frames)
+  if(open)Object.assign(made,{openPath:true,stroke:5,outline:'#ffffff',hollow:true})
   made.sv0_path=structuredClone(made.path[0])
   return edit(p=>p.layers.unshift(made),'',{selected:made.id,tool:'maskNodes',maskId:'sv0',maskVertex:null,keySel:null,inspect:'属性',showHandles:true})
 }

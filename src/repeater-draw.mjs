@@ -52,7 +52,7 @@ export class RepeaterDraw{
     gl.bindVertexArray(null)
     gl.bindBuffer(gl.ARRAY_BUFFER,null)
   }
-  draw(l,item,x,y,plane){
+  draw(l,item,x,y,plane,vertices=0){
     const gl=this.gl,data=repeatInstances(readRepeat(l,item),x,y)
     if(!data.length)return
     if(plane)gl.uniform1i(plane.hasRepeater,1)
@@ -62,7 +62,7 @@ export class RepeaterDraw{
     gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer)
     try{
       gl.bufferData(gl.ARRAY_BUFFER,data,gl.STREAM_DRAW)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,data.length/8)
+      gl.drawArraysInstanced(vertices?gl.TRIANGLES:gl.TRIANGLE_STRIP,0,vertices||4,data.length/8)
     }finally{
       gl.bindVertexArray(null)
       gl.bindBuffer(gl.ARRAY_BUFFER,null)

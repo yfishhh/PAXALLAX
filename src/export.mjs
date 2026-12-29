@@ -1,7 +1,7 @@
 import {sizeError,outputGeometry} from './resolutions.mjs'
 import {outputPlan,canSupersample,exportHelp} from './output.mjs'
 import {mediaTracks} from './comps.mjs'
-import {roleNames} from './model-spec.mjs'
+import {missingSource} from './asset-readiness.mjs'
 import {describeCrash,logCrash} from './crash.mjs'
 import * as bridge from './bridge.mjs'
 import {get,patch,pause,toast,refresh,flushDraft} from './state.mjs'
@@ -31,29 +31,7 @@ function abortable(value,signal){
     Promise.resolve(value).then(resolve,reject).finally(()=>signal.removeEventListener('abort',abort))
   })
 }
-// Check only media used in the requested time range, including nested layers,
-// per-part materials and custom projector images.
-export function missingSource(p,start,end,includeSound){
-  const assets=new Map(p.assets.map(a=>[a.id,a]))
-  for(const l of mediaTracks(p,undefined,false,true)){
-    if(l.hidden||(l.playOut??l.end)<=start||(l.playIn??l.start)>=end)continue
-    if(l.type==='audio'&&(!includeSound||l.muted||l.volume<=0))continue
-    const refs=[]
-    if(l.asset)refs.push([l.asset,'素材'])
-    if(l.type==='particles'&&l.particle==='image'&&l.particleAsset)refs.push([l.particleAsset,'粒子贴图'])
-    if(l.type==='light'&&l.lightPattern==='image'&&l.lightType!=='point'&&l.goboAsset)refs.push([l.goboAsset,'投影图片'])
-    if(l.type==='model')for(const m of [l,...Object.values(l.materials||{})]){
-      for(const [role,name] of Object.entries(roleNames)){
-        if(m[role]&&m[role]!=='auto'&&m[role]!=='off')refs.push([m[role],name+'贴图'])
-      }
-    }
-    for(const [id,role] of refs)if(!resources.has(id)){
-      const a=assets.get(id)
-      return {id:a?.id,reason:'「'+l.name+'」缺少'+role+(a?'「'+a.name+'」':'')}
-    }
-  }
-  return null
-}
+export {missingSource}
 export function audioMix(p,start,end){
   return mediaTracks(p).filter(l=>!retimed(l)&&!l.hidden&&!l.muted&&l.volume>0&&(l.playOut??l.end)>start&&(l.playIn??l.start)<end&&p.assets.find(a=>a.id===l.asset)?.hasAudio).map(l=>{
     const a=p.assets.find(a=>a.id===l.asset)
@@ -61,11 +39,12 @@ export function audioMix(p,start,end){
       delay:Math.max(0,(l.playIn??l.start)-start)/p.fps,skip:(Math.max(start,l.playIn??l.start)-l.start)/p.fps,until:(Math.min(end,l.playOut??l.end)-l.start)/p.fps,speed:l.speed,volume:l.volume/100,fadeIn:l.fadeIn,fadeOut:l.fadeOut}
   })
 }
-export async function renderMovie(settings){
+export async function renderMovie(settings,background=false){
   if(get().working||controller)return
   pause()
-  const {format,width,height,crf,start,end,transparent,sound,fps,smooth=false,ssaa=false}=settings
+  const {format,width,height,crf,start,end,transparent,fps,smooth=false,ssaa=false}=settings
   const {p}=get(),png=format==='png'
+  const sound=settings.sound&&!png&&format!=='pngseq'
   const preferGPU=format==='mp4'&&settings.encoder==='nvenc'
   let encoder=null,packed=null
   const signal=(controller=new AbortController()).signal
@@ -80,10 +59,10 @@ export async function renderMovie(settings){
     if(format==='mp4'&&(width%2||height%2))throw Error('MP4 导出宽高需要为偶数，请调整输出尺寸')
     const options={outputFps:plan.fps,continuous,smooth:!png&&smooth,
       ...outputGeometry(p,width,height,settings.fit,ssaa),
-      transparent:transparent&&format!=='mp4',amplitudeFor,noDisplay:bridge.native}
+      transparent:transparent&&['png','pngseq','mov'].includes(format),amplitudeFor,noDisplay:bridge.native}
     missing=missingSource(p,start,png?start+1:end,sound&&!png)
     if(missing)throw Error(missing.reason)
-    if(!bridge.native&&!png)throw Error('视频编码需要使用 PAXALLAX3.0 Windows 版')
+    if(!bridge.native&&!png)throw Error('视频编码需要使用 PAXALLAX3.2 Windows 版')
     stage='准备素材'
     patch({working:{percent:0,name:stage,frames}})
     if(get().dirty&&!get().backupError)await abortable(flushDraft(),signal)
@@ -187,7 +166,7 @@ export async function renderMovie(settings){
       const retryCPU=encoder==='nvenc'&&/编码失败|nvenc|broken pipe|管道已结束/i.test(info.reason)
       const advice=retryCPU?'硬件编码中断。点「调整后重试」将使用 x264 重新导出。':exportHelp(info.reason)
       modal={type:'error',message:info.reason,at,advice,settings:retryCPU?{...settings,encoder:'x264'}:settings,missing:missing?.id,detail:info.detail}
-      if(!missing)logCrash({...info,advice})
+      if(!missing&&!background)logCrash({...info,advice})
     }
   }finally{
     try{
@@ -204,4 +183,5 @@ export async function renderMovie(settings){
       patch({working:null,modal});refresh()
     }
   }
+  return modal
 }

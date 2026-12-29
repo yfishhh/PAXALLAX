@@ -176,3 +176,7 @@
   .modelStudio .assemblyView .meshViewHead .btn.icon{padding:0;width:26px}
   .modelStudio .assemblyView .meshViewHead>.drop{min-width:61px}
 }
+
+.sceneObjects>div.peer{background:var(--n6);box-shadow:inset 2px 0 var(--n17)}
+.sceneObjects>div.current{box-shadow:inset 2px 0 var(--n23)}
+.sceneObjects>div.peer>button:first-child{color:var(--n22)}

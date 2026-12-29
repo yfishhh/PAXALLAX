@@ -94,7 +94,7 @@ export function ShapePanel({l,s}){
   const alphabet=l.path?.length?{path:'路径',...contourNames}:contourNames
   const setKind=k=>{
     if(k===l.shape)return
-    const props={shape:k}
+    const props={shape:k,openPath:k==='path'&&!!l.openPath}
     if(!l.k.sides&&(k==='polygon'||k==='star'||k==='gear'||k==='petal'))props.sides=k==='polygon'?6:k==='gear'?9:5
     if(!l.k.innerRadius)props.innerRadius=k==='ring'?66:k==='gear'?77:43
     assign(props);patch({tool:'select',maskVertex:null})
@@ -104,7 +104,7 @@ export function ShapePanel({l,s}){
   function regular(circle){
     const k=Math.max(1,Math.min(value(l,'w',s.frame),value(l,'h',s.frame)))
     update(t=>{
-      t.shape=circle?'ellipse':'rect'
+      t.shape=circle?'ellipse':'rect';t.openPath=false
       if(!circle)setValue(t,'radius',s.frame,0,s.auto)
       setValue(t,'w',s.frame,k,s.auto);setValue(t,'h',s.frame,k,s.auto)
     },'',{tool:'select',maskVertex:null})
@@ -129,8 +129,8 @@ export function ShapePanel({l,s}){
       <Button kind="soft" size={13} icon={BoxSelect} tip="从形状轮廓生成蒙版" onClick={addShapeMask}>生成蒙版</Button>
     </div>
     {s.tool==='maskNodes'&&<p className="hint">拖动顶点或边线，双击边线加点，Alt 单击顶点切换曲柄。按 Enter 完成。</p>}
-    <Row title="填色">{color('fill','形状填色')}<CheckBox checked={!!l.hollow} onChange={v=>assign({hollow:v,stroke:v&&!l.stroke?4:l.stroke})}>空心</CheckBox></Row>
-    {!l.hollow&&<>
+    {!l.openPath&&<Row title="填色">{color('fill','形状填色')}<CheckBox checked={!!l.hollow} onChange={v=>assign({hollow:v,stroke:v&&!l.stroke?4:l.stroke})}>空心</CheckBox></Row>}
+    {!l.openPath&&!l.hollow&&<>
       <Row title="填充"><Drop value={l.fillMode} tip="形状填充方式" options={{solid:'纯色',linear:'线性渐变',radial:'径向渐变'}} onChange={fillMode=>assign({fillMode})}/></Row>
       {l.fillMode!=='solid'&&<>
         <Row title="终点颜色">{color('fillB','渐变终点色')}<Button kind="soft" onClick={()=>assign({fillB:l.fill,fill:l.fillB})}>交换</Button></Row>

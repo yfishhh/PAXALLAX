@@ -11,7 +11,7 @@ const constant=new Set([
 export function stillCost(l){
   if(l.three||l.parent||l.motionBlur||l.board||l.depthMap||l.planePin?.enabled||l.surfaceTrack||
     l.matteSource||l.masks?.length||l.mask&&l.mask!=='none'||l.grade?.grain>0||
-    l.physics&&l.physics!=='off'||l.reactive&&l.reactive!=='none'||
+    l.puppet||l.physics&&l.physics!=='off'||l.musicDrive||l.reactive&&l.reactive!=='none'||
     Object.keys(l.k||{}).length||Object.values(l.expr||{}).some(Boolean))return -1
   if(l.type==='text'){
     if(l.anim!=='none'||l.out!=='none'||l.lyricTime?.length)return -1

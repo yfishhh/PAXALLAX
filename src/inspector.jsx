@@ -1,3 +1,10 @@
+import {VectorMotion,BooleanPanel,FollowPanel} from './vector-studio.jsx'
+import {LinkPanel,LinkSources} from './link-panel.jsx'
+import {CinePanel} from './cine-panel.jsx'
+import {activeCamera,cineNames} from './cine.mjs'
+import {CurveTools} from './curve-tools.jsx'
+import {beatFx,pulseFrames} from './fx3/beat.mjs'
+import {Library as CurveLibrary} from 'lucide-react'
 import {EffectWindow} from './effect-window.jsx'
 import {RepeatControls} from './repeater-panel.jsx'
 import {DepthIcon} from './depth/icon.jsx'
@@ -11,18 +18,26 @@ import {Pivot} from './pivot.jsx'
 import {openBoard} from './board/open.mjs'
 import {Paintbrush as DrawingTool,ScissorsLineDashed as CutTool} from 'lucide-react'
 import {labelColor} from './project.mjs'
+import {trimSelection,canTrimAt} from './layer-trim.mjs'
+import {commandLabel} from './keymap.mjs'
 import React,{useState,useRef,useEffect} from 'react'
 import {tr} from './locale/i18n.mjs'
-import {Mic,Focus,ChevronUp,ChevronDown,Plus,Minus,Trash2,CaseSensitive,Bold,Italic,AlignLeft,AlignRight,AlignCenter,Axis3d,Eye,EyeOff,PenTool,AlignVerticalSpaceBetween,Lock,Unlink,Link,Box,Video,Move,Scan,AudioLines,RotateCcw,Copy,SlidersHorizontal,ArrowDownToLine,Blend,Diamond,ChevronLeft,ChevronRight,Clock,Triangle,GripHorizontal,ScanLine,FileSliders,SquareDashedBottom,MousePointer2,Lightbulb} from 'lucide-react'
+import {Mic,Focus,ChevronUp,ChevronDown,Plus,Minus,Trash2,CaseSensitive,Bold,Italic,AlignLeft,AlignRight,AlignCenter,Axis3d,Eye,EyeOff,PenTool,AlignVerticalSpaceBetween,Lock,Unlink,Link,Box,Video,Move,Scan,AudioLines,RotateCcw,Copy,SlidersHorizontal,ArrowDownToLine,Blend,Diamond,ChevronLeft,ChevronRight,Clock,Scissors,Triangle,GripHorizontal,ScanLine,FileSliders,SquareDashedBottom,MousePointer2,Lightbulb} from 'lucide-react'
 import {setEase,formatValue,handles,axesFor,isPath,activeTrack,channelsFor,visibleValue} from './keyframes.mjs'
 import {sceneAt} from './project.mjs'
+import {FreezeEntry} from './performance.jsx'
+import {PuppetPanel} from './puppet.jsx'
+import {pinName,canPuppet} from './puppet.mjs'
+import {inherited} from './folders.mjs'
+import {LettersPanel} from './letters.jsx'
+import {letterName} from './letters.mjs'
 import {LayerSourceRow} from './source-picker.jsx'
 import {ShadowOptions} from './surface-options.jsx'
 import {ScaleField,VectorField,Button,Tabs,Icon,Section,Row,Switch,Drop,ColorField,NumberField,Field,KeyButton,CheckBox,drag} from './ui.jsx'
 import {ScreenKey} from './screen-key.jsx'
 import {FrameButtons} from './media-tools.jsx'
-import {bakePin,setTrackMatte,centerSelection,toggleThree,enterComp,get,patch,useStudio,selected,edit,assign,update,param,pause,seek,toggle,addLayer,addLightRig,toast,modal,setTempo,breakGroup,splitSelected,rememberGraphMode,importFiles,importTexture} from './state.mjs'
-import {names,types,lightTypes,lightPatterns,blends,matteModes,shotNames,applyShot,shiftLayer,bakeGravity,canParent,setParent,value,spatial,visual,live,sourceTime,trimRange,setValue,textLayerName} from './project.mjs'
+import {bakePin,setTrackMatte,centerSelection,toggleThree,enterComp,get,patch,useStudio,selected,edit,assign,update,param,pause,seek,toggle,addLayer,addLightRig,toast,modal,setTempo,breakGroup,trimSelected,splitLayers,splitSelected,rememberGraphMode,importFiles,importTexture} from './state.mjs'
+import {names,types,lightTypes,lightPatterns,blends,matteModes,shotNames,applyShot,shiftLayer,bakeGravity,canParent,setParent,value,spatial,visual,live,sourceTime,setValue,textLayerName} from './project.mjs'
 import {CadenceControls} from './cadence-panel.jsx'
 import {TimeControls,SlowSpeed,SlowQuality} from './retime-panel.jsx'
 import {clipFrames,overrideDuration,slowOf,timed,clockFx} from './retime.mjs'
@@ -146,16 +161,18 @@ function Camera({l,s}){
     <div className="lensButtons">{[18,24,35,50,85].map(x=><button key={x} onClick={()=>param('focal',x)} className={value(l,'focal',s.frame)===x?'picked':''}>{x}</button>)}</div>
     <Row title="景深"><Switch label="启用景深" checked={l.dof} onChange={dof=>assign({dof})}/></Row>
     {l.dof&&<div className="cameraDetail">
-      {l.nodeMode==='two'&&<Row title="焦点跟随目标"><Switch label="焦点跟随目标" checked={l.focusLock} onChange={focusLock=>assign({focusLock})}/></Row>}
-      {l.focusLock&&l.nodeMode==='two'?<p className="hint">对焦距离　{round(sceneAt({...s.p,layers:[l,...s.p.layers.filter(a=>a.id!==l.id)]},s.frame).focus,1)} px</p>:<Field l={l} prop="focus" min={1} max={100000} step={5} unit="px"/>}
-      <Button icon={Focus} size={14} kind="soft" active={s.tool==='focusPick'} tip="从画面取焦" onClick={()=>{
-        if(s.p.layers.find(a=>a.type==='camera'&&live(a,s.frame))?.id!==l.id){toast('先让这台摄像机成为最上方可见镜头');return}
+      <Row title="自动跟焦"><Drop value={l.focusTarget||''} tip="自动跟焦" options={[['','按焦点设置'],...options.map(([id,n])=>[id,n,true])]} onChange={focusTarget=>assign({focusTarget})}/></Row>
+      {(l.focusTarget||l.focusLock&&l.nodeMode==='two')&&<Field l={l} prop="focusOffset" step={1} unit="px"/>}
+      {!l.focusTarget&&l.nodeMode==='two'&&<Row title="焦点跟随目标"><Switch label="焦点跟随目标" checked={l.focusLock} onChange={focusLock=>assign({focusLock})}/></Row>}
+      {l.focusTarget||l.focusLock&&l.nodeMode==='two'?<p className="hint">对焦距离　{round(sceneAt({...s.p,cameraCuts:[],layers:[l,...s.p.layers.filter(a=>a.id!==l.id)]},s.frame).focus,1)} px</p>:<Field l={l} prop="focus" min={1} max={100000} step={5} unit="px"/>}
+      <Button disabled={!!l.focusTarget} icon={Focus} size={14} kind="soft" active={s.tool==='focusPick'} tip="从画面取焦" onClick={()=>{
+        if(activeCamera(s.p,s.frame)?.id!==l.id){toast('请先切换到这台摄像机');return}
         pause();patch({view:'camera',tool:s.tool==='focusPick'?'select':'focusPick'})
       }}>{s.tool==='focusPick'?'取消取焦':'从画面取焦'}</Button>
       <Field l={l} prop="aperture" min={0} max={500} step={.5} unit="px"/>
       <Field l={l} prop="blurLevel" min={0} max={500} step={1} unit="%"/>
     </div>}
-    <p className="hint">水平视角 {round(2*Math.atan(s.p.width/2/focus)*180/Math.PI,1)}° · 默认从负 Z 看向正 Z。最上方可见镜头生效。{l.dof?'俯视图中可拖动蓝色焦平面手动对焦。':''}</p>
+    <p className="hint">水平视角 {round(2*Math.atan(s.p.width/2/focus)*180/Math.PI,1)}° · 默认从负 Z 看向正 Z。未指定机位时，最上方可见镜头生效。{l.dof?'俯视图中可拖动蓝色焦平面手动对焦。':''}</p>
   </Section>
 }
 function Light({l,s}){
@@ -230,16 +247,28 @@ export function Surface({l}){
   </Section>
 }
 function Timing({l,s}){
-  const p=s.p,span=l.end-l.start,limit=trimRange(p,l)
-  const max=Math.max(1,limit[1]-l.start)
-  return <Section name="图层时间" icon={Clock} initial={l.type==='adjust'||l.type==='audio'||l.type==='video'} right={<Button size={12} tip="定位到图层首帧" onClick={()=>seek(l.start)}>{timecode(l.start,p.fps)}</Button>}>
-    <Row title="开始帧"><NumberField tip="图层开始帧" n={l.start} min={0} max={Math.max(0,p.frames-span)} precision={0} unit="帧" onChange={v=>update(l=>shiftLayer(l,v-l.start),'timelineOffset')}/></Row>
-    <Row title="持续帧数"><NumberField tip="持续帧数" n={span} min={1} max={max} precision={0} unit="帧" onChange={v=>update(l=>{l.end=l.start+v},'timelineLength')}/><small>{round(span/p.fps,3)} 秒</small></Row>
+  const p=s.p,span=l.end-l.start
+  const {rows,cap,mixed}=React.useMemo(()=>trimSelection(p,s.layerIds,l),[p,s.layerIds,l])
+  const multi=s.layerIds.length>1&&rows.length>0
+  const reference=l.locked&&rows.length?rows[0].l:l
+  const duration=reference.end-reference.start
+  const can=edge=>rows.some(row=>canTrimAt(row,edge,s.frame))
+  return <fieldset disabled={!rows.length}><Section name="图层时间" icon={Clock} initial={multi||l.type==='adjust'||l.type==='audio'||l.type==='video'} right={<Button size={12} tip="定位到图层首帧" onClick={()=>seek(l.start)}>{timecode(l.start,p.fps)}</Button>}>
+    <Row title="开始帧"><NumberField tip="图层开始帧" disabled={l.locked} n={l.start} min={0} max={Math.max(0,p.frames-span)} precision={0} unit="帧" onChange={v=>update(l=>shiftLayer(l,v-l.start),'timelineOffset')}/></Row>
+    {multi&&<p className="hint trimInfo" title="输入帧数可统一时长，保留各自入点。">
+      <span>{tr('批量裁剪')} × {rows.length}</span>
+      <span>{tr('最长')} {cap} {tr('帧')}</span>
+    </p>}
+    <Row title="持续帧数"><NumberField tip="持续帧数" mixed={mixed} n={mixed?Math.min(duration,cap):duration} min={1} max={Math.max(1,cap)} disabled={!cap} precision={0} unit="帧" onChange={v=>trimSelected('duration',v)}/><small>{mixed?tr('不等长'):round(duration/p.fps,3)+' '+tr('秒')}</small></Row>
     <div className="two">
-      <Button kind="soft" disabled={s.frame<limit[0]||s.frame>=l.end} tip="将当前帧设为入点 (Alt + [)" onClick={()=>update(l=>{l.start=s.frame})}>设为入点</Button>
-      <Button kind="soft" disabled={s.frame+1>limit[1]||s.frame<l.start} tip="将当前帧设为出点 (Alt + ])" onClick={()=>update(l=>{l.end=s.frame+1})}>设为出点</Button>
+      <Button kind="soft" disabled={!can('start')} tip="将当前帧设为入点 (Alt + [)" onClick={()=>trimSelected('start')}>设为入点</Button>
+      <Button kind="soft" disabled={!can('end')} tip="将当前帧设为出点 (Alt + ])" onClick={()=>trimSelected('end')}>设为出点</Button>
     </div>
-  </Section>
+    {multi&&<Button icon={Scissors} className="splitSelection" tip="分割所选图层 (Ctrl+Shift+D)"
+      title="切开跨过播放头的未锁定图层，选中后半段" kind="soft" onClick={()=>splitLayers()}>
+      分割所选图层{commandLabel('split')&&<kbd>{commandLabel('split')}</kbd>}
+    </Button>}
+  </Section></fieldset>
 }
 function Model({l,s}){
   const isMesh=l.modelKind==='mesh',protectedMesh=hasMeshEdits(l)||rigEdits(l)
@@ -352,7 +381,7 @@ function Shots({l,s}){
     <p className="hint">从当前帧开始，为相关属性写入关键帧，覆盖这一段的同属性动画。{l.type==='null'?'绑定摄像机后，环绕以空对象为中心。':'使用环绕时，镜头默认朝 +Z 方向。'}</p>
   </Section>
 }
-function exprTargetsFor(l){
+export function exprTargetsFor(l){
   const list=[]
   if(spatial(l)){
     list.push('position')
@@ -378,7 +407,7 @@ function exprTargetsFor(l){
   if(l.type==='text')list.push('size','tracking','stroke','reveal')
   if(l.type==='shape')list.push(...(l.shape==='path'?[]:['w','h','radius']),'stroke',...Object.keys(shapeLabels))
   if(l.type==='camera')list.push(...(l.nodeMode==='two'&&!l.target?['poi']:[]),'focal',...(l.dof?['focus','aperture','blurLevel']:[]))
-  if(l.type==='particles')list.push('spread','particleSize',...Object.keys(particleNames))
+  if(l.type==='particles')list.push('spread','particleSize','count',...Object.keys(particleNames))
   if(l.type==='model')list.push('w','h','d','twist','bend','taper','normalStrength',...(l.modelKind==='star'?['inner']:l.modelKind==='helix'?['turns','pipe']:[]),'texRepeatU','texRepeatV','texOffsetU','texOffsetV','texRotate')
   for(const fx of l.fx||[]){
     const params=specs[fx.type]?.[2]||[]
@@ -392,6 +421,10 @@ function exprTargetsFor(l){
     const rig=resources.get(l.asset)?.model?.rig,index=poseJoint(get(),l,rig)
     if(index>=0)list.push('rigWeight',...Object.keys(boneChannels).map(k=>'j'+index+k))
   }
+  if(l.type==='camera')list.push(...Object.keys(cineNames))
+  if(l.controls)list.push(...l.controls.map(c=>c.prop))
+  if(l.pathFollow)list.push('followProgress','followNormal','followSpan')
+  if(l.morph)list.push('morphAmount')
   for(const mask of l.masks||[])for(const k of ['opacity','x','y','feather','expand','mx','my','angle'])list.push(mask.id+'_'+k)
   if(l.matteSource)list.push('matteMix','matteBlack','matteWhite','matteBlur')
   for(const k of [...Object.keys(l.k),...Object.keys(l.expr||{})])if(!list.includes(k)&&!isPath(k))list.push(k)
@@ -410,8 +443,10 @@ function Motion({l,s,deck}){
   const sources=s.p.layers.filter(a=>a.type==='comp'||s.p.assets.find(x=>x.id===a.asset)?.hasAudio).map(a=>[a.id,a.name,true])
   if(l.type==='audio'&&l.remapOn)return <Expressions l={l} s={s} deck={deck}/>
   if(!spatial(l)&&l.type!=='adjust')return <div className="emptyHint">在属性里调整播放速度和音量。</div>
-  if(l.type==='adjust'||l.type==='light')return <Expressions l={l} s={s} deck={deck}/>
+  if(l.type==='adjust')return <Expressions l={l} s={s} deck={deck}/>
+  if(l.type==='light')return <><FollowPanel l={l} s={s}/><Expressions l={l} s={s} deck={deck}/></>
   return <>
+    <FollowPanel key={l.id} l={l} s={s}/>
     <Expressions l={l} s={s} deck={deck}/>
     {['null','camera'].includes(l.type)&&<Shots l={l} s={s}/>}
     {isText&&<Section name="文字动画" right={<Button icon={CaseSensitive} tip="打开预设库" size={15} onClick={()=>patch({tab:'文字'})}>预设库</Button>}>
@@ -446,6 +481,7 @@ function Motion({l,s,deck}){
       </>}
     </Section>}
     <Section name="音频驱动" icon={AudioLines}>
+      <Button kind="soft" icon={AudioLines} active={!!l.musicDrive} onClick={()=>modal('music',{page:'drive'})}>音乐联动</Button>
       <Row title="响应"><LayerDrop l={l} prop="reactive" label="音频响应" options={l.type==='camera'?{none:'关闭',jump:'上下位移',dolly:'推拉',roll:'旋转'}:{none:'关闭',scale:'缩放',jump:'上跳',roll:'旋转',dolly:'Z 位移'}}/></Row>
       {l.reactive!=='none'&&<>
         <Row title="音频源"><LayerDrop l={l} prop="reactSource" label="音频源" options={[['','首个可听图层'],...sources]}/></Row>
@@ -475,7 +511,8 @@ const EffectGroups=React.memo(function EffectGroups({l,p,s}){
           (l.fx.slice(0,index).some(q=>q.enabled&&!clockFx(q.type))?
             <p className="hint">将动态拼贴移到效果栈首位，可设置每格自转或整组旋转。</p>:
             <Row title="拼贴旋转"><Drop tip="拼贴旋转" value={fx.rotateGroup?'group':'cell'} options={{cell:'每格自转',group:'整组旋转'}} onChange={mode=>change(item=>{item.rotateGroup=mode==='group'})}/></Row>)}
-        {fx.type==='repeater'?<RepeatControls {...{l,fx,s,index}}/>:fx.type==='stepTime'?<CadenceControls {...{l,fx,change}} p={s.p} frame={s.frame}/>:params.map(([label,v,min,max,unit],i)=><Field key={i} l={l} prop={fxKey(fx,i)} {...{label,min,max,unit}} reset={v} step={label==='精细度'?1:max>100?1:max<=1?.02:max<=10?.05:.5} precision={label==='精细度'?0:undefined}/>)}
+        {beatFx(fx.type)&&<BeatSource l={l} p={p} frame={s?.frame} prop={fxKey(fx,8)}/>}
+        {fx.type==='repeater'?<RepeatControls {...{l,fx,s,index}}/>:fx.type==='stepTime'?<CadenceControls {...{l,fx,change}} p={s.p} frame={s.frame}/>:params.map(([label,v,min,max,unit],i)=>beatFx(fx.type)&&i===8?null:<Field key={i} l={l} prop={fxKey(fx,i)} {...{label,min,max,unit}} reset={v} step={label==='精细度'?1:label==='节拍倍率'?.125:max>100?1:max<=1?.02:max<=10?.05:.5} precision={label==='精细度'?0:undefined}/>)}
         {hint&&<p className="hint">{hint}</p>}
         {fx.type!=='screenKey'&&colors?.map((c,i)=><Row title={colors.length>1?['暗部','亮部'][i]:'颜色'} key={i}><ColorField color={fx.colors[i]} tip="效果颜色" onChange={v=>update(l=>l.fx[index].colors[i]=v,'fx.color')}/></Row>)}
       </Section>
@@ -512,6 +549,9 @@ function Fx({l,s}){
 export function propName(l,prop){
   if(!l.three&&prop==='rz')return '旋转'
   if(names[prop])return names[prop]
+  if(prop?.startsWith('ctl_'))return l.controls?.find(c=>c.prop===prop)?.name||'联动控制'
+  if(prop.startsWith('pp')&&l.puppet)return pinName(l,prop).split(' · ').map(part=>tr(part)).join(' · ')
+  if(prop.startsWith('gc')&&l.letterIds)return letterName(l,prop)||prop
   const match=boneMatch(prop)
   if(match)return (resources.get(l.asset)?.model?.rig?.nodes[+match[1]]?.name||'骨骼 '+(+match[1]+1))+' · '+boneChannels[match[2]]
   const [id,index]=prop.split('_'),fx=l.fx.find(f=>f.id===id),spec=specs[fx?.type]
@@ -532,7 +572,7 @@ export function segment(s,l){
 }
 function Curve({l,s}){
   const {animated,prop,keys,i,a,b}=segment(s,l)
-  if(!prop)return <div className="emptyHint"><PenTool size={22}/>至少需要同一属性的两个关键帧。<span>在属性旁点击菱形，移动播放头，再修改数值。</span><Button kind="soft" onClick={()=>patch({inspect:'属性'})}>编辑属性</Button></div>
+  if(!prop)return <div className="emptyHint"><PenTool size={22}/>至少需要同一属性的两个关键帧。<span>在属性旁点击菱形，移动播放头，再修改数值。</span><Button kind="soft" onClick={()=>patch({inspect:'属性'})}>编辑属性</Button><Button icon={CurveLibrary} tip="打开曲线预设" command="curvePanel" onClick={()=>patch({curvePanel:true})}>曲线预设</Button></div>
   const axis=axesFor(prop)?clamp(s.graphAxis,0,channelsFor(l,prop).length-1):0,ctrl=handles(a,b,axis)
   const delta=Array.isArray(a.v)?b.v[axis]-a.v[axis]:b.v-a.v
   const hold=ctrl==='hold',e=hold?[1,0,1,0]:a.h&&delta?[ctrl[0],ctrl[1]/delta,ctrl[2],1+ctrl[3]/delta]:a.e==='hold'?[.42,0,.58,1]:a.e
@@ -550,6 +590,7 @@ function Curve({l,s}){
   }
   const goto=(prop,f)=>{patch({keySel:{id:l.id,prop,f}});seek(f)}
   return <div className="curveEditor">
+    {!isPath(prop)&&<CurveTools segment={[{id:l.id,prop,f:a.f},{id:l.id,prop,f:b.f}]}/>}
     <Drop tip="关键帧属性" options={animated.map(k=>[k,propName(l,k)])} value={prop} onChange={k=>goto(k,l.k[k][0].f)}/>
     {!isPath(prop)&&<div className="two"><Button kind="soft" active={s.graph==='value'} onClick={()=>{rememberGraphMode('value');patch({graph:'value',graphProp:prop,graphAxis:0})}}>值曲线</Button><Button kind="soft" active={s.graph==='speed'} onClick={()=>{rememberGraphMode('speed');patch({graph:'speed',graphProp:prop,graphAxis:axesFor(prop)?-1:0})}}>速度曲线</Button></div>}
     <div className="segments"><Button icon={ChevronLeft} disabled={i===0} tip="上一段" onClick={()=>goto(prop,keys[i-1].f)}/><span>{timecode(a.f,s.p.fps)} → {timecode(b.f,s.p.fps)}</span><Button icon={ChevronRight} disabled={i===keys.length-2} tip="下一段" onClick={()=>goto(prop,keys[i+1].f)}/></div>
@@ -575,14 +616,16 @@ export const Inspector=React.memo(function Inspector({deck}){
       <label title="图层标签色" className="labelColor" style={{color:labelColor(l)}}><Icon type={l.type} size={17}/><input type="color" aria-label="图层标签色" value={labelColor(l)} onChange={e=>assign({color:e.target.value},'tag')}/></label>
       <input title={l.type==='text'?'文字图层名称跟随文字内容':'图层名称'} data-layer-name="" aria-label="图层名称" value={l.name} disabled={l.locked||l.type==='text'} readOnly={l.type==='text'} onChange={e=>{if(l.type!=='text')assign({name:e.target.value},'name')}} onKeyDown={e=>{if(!e.nativeEvent.isComposing&&e.keyCode!==229&&e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}} onBlur={breakGroup}/>
       <small title={types[l.type]}>{l.name!==types[l.type]?types[l.type]:null}</small>
-      {l.locked&&<Button icon={Lock} tip="解锁" onClick={()=>edit((p,l)=>{l.locked=false})}/>}
+      {l.locked&&!inherited(l,'locked')&&<Button icon={Lock} tip="解锁" onClick={()=>edit((p,l)=>{l.locked=false})}/>}
     </div>
     <Tabs items={['属性','动效','效果','蒙版','曲线']} current={inspect} onChange={inspect=>{patch({inspect});if(inspect!=='蒙版'&&maskActive(s))patch({tool:'select'})}}/>
-    <div className="scroll inspectorScroll" key={l.id+inspect}>
-      {!live(l,s.frame)&&<button className="offtime" onClick={()=>{if(l.hidden)edit((p,l)=>{l.hidden=false});seek(l.start)}}>{l.hidden?'显示图层':'跳到图层入点'}<ChevronRight size={13}/></button>}
+    <div className="scroll inspectorScroll" key={l.id+inspect+(s.layerIds.length>1?'group':'')}>
+      {inspect==='属性'&&s.layerIds.length>1&&<><BooleanPanel s={s}/><FollowPanel key={l.id+'m'} l={l} s={s} multi/><Timing l={l} s={s}/></>}
+      {inherited(l,'hidden')?<p className="hint">请先显示图层所在的文件夹。</p>:!live(l,s.frame)&&<button className="offtime" onClick={()=>{if(l.hidden)edit((p,l)=>{l.hidden=false});seek(l.start)}}>{l.hidden?'显示图层':'跳到图层入点'}<ChevronRight size={13}/></button>}
       <fieldset disabled={l.locked}>
         {inspect==='属性'&&<>
-          <Relation l={l} s={s}/>
+          {!(s.tool==='puppet'&&s.figure)&&<Relation l={l} s={s}/>}
+          {canPuppet(l)&&<PuppetPanel l={l} s={s}/>}
           {l.planePin&&<Section name={l.planePin.mode==='stabilize'?'平面稳定':'平面贴合'} right={<Switch label="启用平面跟踪" checked={l.planePin.enabled!==false} onChange={enabled=>assign({planePin:{...l.planePin,enabled}})}/>}>
             <div className="flex fitRow">
               <Button kind="soft" onClick={()=>update(layer=>{delete layer.planePin})}>移除贴合</Button>
@@ -600,23 +643,24 @@ export const Inspector=React.memo(function Inspector({deck}){
           </div>}
           {timed(l)&&<TimeControls {...{s,l}}/>}
           {l.type==='comp'&&<Section name="预合成">
-            <Button kind="soft" icon={ChevronRight} onClick={()=>enterComp(l.id)}>进入预合成</Button>
+            <div className="v31Bar compActions"><Button kind="soft" icon={ChevronRight} size={14} onClick={()=>enterComp(l.id)}>进入预合成</Button><FreezeEntry l={l}/></div>
             <p className="hint">{literal(p.comps[l.compId].title)} · {l.w} × {l.h} · {p.comps[l.compId].fps} fps</p>
             <Row title="静音"><Switch label="静音预合成" checked={l.muted} onChange={v=>assign({muted:v})}/></Row>
             <Plain l={l} prop="volume" label="音量" unit="%"/>
           </Section>}
-          {l.type==='text'&&<TextProps l={l} s={s}/>}
-          {l.type==='camera'&&<Camera l={l} s={s}/>}
-          {l.type==='shape'&&!l.board?.blank&&<ShapePanel l={l} s={s}/>}
+          {l.type==='null'&&<LinkPanel key={l.id} l={l} s={s} targets={exprTargetsFor} propName={propName}/>}
+          {l.links?.length>0&&<LinkSources l={l} s={s} propName={propName}/>}
+          {l.type==='text'&&<><LettersPanel key={l.id} l={l} s={s}/><TextProps l={l} s={s}/></>}
+          {l.type==='camera'&&<><CinePanel key={l.id} l={l} s={s}/><Camera l={l} s={s}/></>}
+          {l.type==='shape'&&!l.board?.blank&&<><VectorMotion key={l.id} l={l} s={s}/><ShapePanel l={l} s={s}/></>}
           {l.type==='light'&&<Light l={l} s={s}/>}
           {l.type==='model'&&<Model l={l} s={s}/>}
           {l.type==='particles'&&<Particles l={l}/>}
-          {l.type==='null'&&<div className="parentHint"><span>此空对象控制 {p.layers.filter(a=>a.parent===l.id).length} 个直接子级，本身不会渲染。</span>
+          {l.type==='null'&&<div className="parentHint"><span>直接子级 · {p.layers.filter(a=>a.parent===l.id).length}</span>
             {p.layers.filter(a=>a.parent===l.id).map(a=><Button key={a.id} icon={Link} size={12} onClick={()=>patch({selected:a.id,keySel:null})}>{literal(a.name)}</Button>)}</div>}
           {['audio','video'].includes(l.type)&&<Audio l={l} s={s}/>}
           {spatial(l)&&<Transform l={l} s={s}/>}
           {l.three&&visual(l)&&l.type!=='particles'&&<Surface l={l}/>}
-          <Timing l={l} s={s}/>
           {l.type==='adjust'&&<div className="fxIntro"><Button icon={SlidersHorizontal} kind="soft" onClick={()=>patch({tab:'特效',inspect:'效果'})}>编辑效果 ({l.fx.length})</Button></div>}
           {['image','video','comp'].includes(l.type)&&<Section name="画面适配"><FrameButtons l={l} inspector/></Section>}
         </>}
@@ -625,6 +669,7 @@ export const Inspector=React.memo(function Inspector({deck}){
         {inspect==='蒙版'&&<MaskPanel l={l} s={s}/>}
         {inspect==='曲线'&&<Curve l={l} s={s}/>}
       </fieldset>
+      {inspect==='属性'&&s.layerIds.length<=1&&<Timing l={l} s={s}/>}
     </div></>:<div className="projectInfo">
       <div className="projectCard"><span><FileSliders size={18}/></span><strong translate="no">{p.title}</strong></div>
       <dl>
@@ -639,3 +684,12 @@ export const Inspector=React.memo(function Inspector({deck}){
   </aside>
 },(a,b)=>a.deck.expanded===b.deck.expanded&&a.uiLanguage===b.uiLanguage)
 
+
+function BeatSource({l,p,frame,prop}){
+  const source=Math.min(2,Math.max(0,Math.round(value(l,prop,frame??0)||0)))
+  const empty=source!==0&&!pulseFrames(p,source)?.length
+  return <>
+    <Row title="节奏来源"><Drop tip="节奏来源" value={source} options={[[0,'工程 BPM'],[1,'时间轴打点'],[2,'自动重拍']]} onChange={v=>param(prop,+v)}/><KeyButton l={l} prop={prop} label="节奏来源"/></Row>
+    {!!empty&&<p className="hint">未找到对应标记，当前使用工程 BPM。</p>}
+  </>
+}

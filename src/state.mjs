@@ -1,3 +1,8 @@
+import {activeCamera,cleanCuts} from './cine.mjs'
+import {reconnect32} from './links.mjs'
+import {remapLetters} from './letters.mjs'
+import {importArtwork} from './psd-import.mjs'
+import {psdRestore} from './psd.mjs'
 import {restoreAssets} from './asset-queue.mjs'
 import {relativeMedia,projectForSave} from './portable-project.mjs'
 import {restoredSource} from './shelf-store.mjs'
@@ -12,7 +17,12 @@ import {plateTiming,pinOffset} from './plate-clock.mjs'
 import {transportBounds,compareActive,hasPicture,comparisonLimit} from './review-range.mjs'
 import {PreviewClock} from './preview-clock.mjs'
 import {nextSlowShot,slowLookahead} from './motion-budget.mjs'
+import {frozen} from './frozen-frames.mjs'
 import {docDraft,layerDraft} from './depth/draft.mjs'
+import {positionPlan,stackMove} from './layer-move.mjs'
+import {trimSelection,trimCommand} from './layer-trim.mjs'
+import {nullParentPlan} from './parent-null.mjs'
+import {planLayerSplit} from './layer-split.mjs'
 import {mediaTracks,pictureTracks,playingAt,canInsert,childFrame,compLayer,compView,sections,storeView,checkComps,precompose} from './comps.mjs'
 import {editMatte,filterMattes,releaseMattes} from './track-matte.mjs'
 import {gridPivot,anchorNames} from './pivot.mjs'
@@ -66,7 +76,7 @@ const subscribe=cb=>{events.add(cb);return()=>events.delete(cb)}
 // Keep the rest of the workbench on the committed revision until release.
 let panelState=state,inspectorState=state,shellState=state,scalarDraft=null
 let stageState=state,tracksState=state
-const cameraAt=s=>s.p.layers.find(l=>l.type==='camera'&&live(l,s.frame))
+const cameraAt=s=>activeCamera(s.p,s.frame)
 // The program monitor has its own transport. Every frame still updates the
 // clock, the marker, both playhead parts and animated property controls.
 // Rebuild the surrounding tools only on actual camera or UI changes.
@@ -123,6 +133,9 @@ function updateStudio(draft=false,field=null,directTick=false,picture=false){
   events.forEach(cb=>cb())
 }
 export function patch(data,layerDraft=false,directTick=false,clockOnly=false){
+  if(state.railEdit&&data.railEdit===undefined&&('selected' in data&&data.selected!==state.railEdit.id||data.modeling||data.loading||data.trail&&data.trail.at(-1)?.id!==state.trail.at(-1)?.id||data.home||data.p&&!data.p.layers.some(l=>l.id===state.railEdit.id&&l.rail&&!l.locked))){
+    data={...state.railEdit.save,...data,railEdit:null}
+  }
   // Temporary transport is independent from the project and its undo stack.
   // A real edit keeps its own cursor, while Esc restores the saved one.
   const review=state.review
@@ -159,6 +172,7 @@ export function patch(data,layerDraft=false,directTick=false,clockOnly=false){
     if(slot<0){slot=clamp(state.activeSlot||0,0,count-1);views[slot]=data.view}
     data={...data,activeSlot:slot,views}
   }
+  if(data.home||data.loading)data.folded={}
   if(state.tool==='placeShape'&&(data.playing||data.working||data.modal||data.home||data.view&&data.view!=='camera'||data.p&&data.p!==state.p||'selected' in data&&data.selected!==state.selected))data.tool??='select'
   if('selected' in data&&!('layerIds' in data)){
     data.layerIds=data.selected?[data.selected]:[]
@@ -169,6 +183,14 @@ export function patch(data,layerDraft=false,directTick=false,clockOnly=false){
   if(data.home||data.loading||'modeling' in data&&data.modeling!==state.modeling)data.curvePanel=false
   if('keySelection' in data)data.keySel=data.keySelection.at(-1)||null
   else if('keySel' in data)data.keySelection=data.keySel?[data.keySel]:[]
+  if(state.modeling&&!('modelDesk' in data)&&(data.modeling===false||data.modelScene||'selected' in data&&data.selected!==state.selected))data.modelDesk=null
+  if(state.tool==='puppet'&&(data.inspect&&data.inspect!=='属性'||data.modeling||data.view&&data.view!=='camera'||'selected' in data&&state.selected!==data.selected))data.tool??='select'
+  if(state.figure&&data.figure===undefined&&(
+    data.tool&&data.tool!=='puppet'||data.loading||data.home||data.modeling||data.railEdit||data.viewLayout&&data.viewLayout!=='1'||
+    data.trail&&data.trail.at(-1)?.id!==state.trail.at(-1)?.id||
+    data.p&&!data.p.layers.some(l=>l.id===state.selected&&!l.locked&&['image','video','comp'].includes(l.type)))){
+    data={...state.figSavedView,tool:'select',...data,figure:false,figSavedView:null,figBox:'',figBind:false}
+  }
   if('selected' in data&&data.selected!==state.selected){
     const next=(data.p||state.p).layers.find(l=>l.id===data.selected)
     if(next?.three&&spatial(next)&&!state.handlesHidden)data.showHandles??=true
@@ -194,6 +216,7 @@ export function patch(data,layerDraft=false,directTick=false,clockOnly=false){
     }
   }
   if(('frame' in data||'modal' in data||'selected' in data)&&!('keyMenu' in data))data.keyMenu=null
+  if(data.doc&&data.doc!==state.doc&&frozen.entries.size)frozen.sync(state.doc,data.doc)
   if(state.directBoot&&data.playing===false)data.directBoot=false
   state={...state,...data}
   if(directTick){
@@ -238,6 +261,39 @@ export function setNativeLive(enabled,quality=state.quality,realtime=state.nativ
 }
 export const selected=(s=state)=>s.p.layers.find(l=>l.id===s.selected)
 export const select=(id,extra={})=>patch({selected:id,keySel:null,...extra})
+// Give the grabbed member focus without dropping its peers on pointerdown.
+export function focusForDrag(id,extra={}){
+  const {layerIds,layerAnchor}=state
+  const keep=layerIds.length>1&&layerIds.includes(id)
+  select(id,keep?{...extra,layerIds,layerAnchor}:extra)
+  return keep
+}
+// Timeline shortcuts and the timing inspector share the same bounds and undo step.
+export function trimSelected(mode,frames){
+  if(!state.selected||state.working||state.loading)return
+  if(state.playing||state.ramBuilding||state.priming)pause()
+  const set=trimSelection(state.p,state.layerIds,selected())
+  const plan=trimCommand(set,mode,mode==='duration'?frames:state.frame)
+  if(!plan)return
+  return edit(plan.apply,mode==='duration'?'timelineLength':'',{},plan.clones)
+}
+export function startPositionDrag(id,scene,group){
+  const {p,frame,trail,layerIds,auto}=state
+  let ids=layerIds
+  if(state.modeling&&state.modelScene){
+    const visible=new Set(scene.order.filter(l=>l.type==='model').map(l=>l.id))
+    ids=ids.filter(k=>visible.has(k))
+  }
+  const plan=positionPlan(p,ids,id,scene,frame,auto)
+  let current=p,last=null
+  return delta=>{
+    if(!plan||state.p!==current||state.selected!==id||state.frame!==frame||state.trail!==trail||state.playing)return
+    if(!delta.every(Number.isFinite)||delta.every((v,i)=>Math.abs(v-(last?.[i]||0))<1e-7))return
+    const ok=edit(draft=>plan.apply(draft,delta),group,{},plan.clones)
+    if(ok){last=delta;current=state.p}
+    return ok
+  }
+}
 // A memoized closed row does not rerender when a different row opens.
 // Always merge the current expansion and property filters at click time.
 export function toggleTracks(id=null){
@@ -293,7 +349,9 @@ let batch=false,batchDirty=false
 const snapshot=()=>({
   doc:state.doc,trail:state.trail,frame:state.frame,layerIds:state.layerIds,layerAnchor:state.layerAnchor,
   p:state.p,selected:state.selected,keySelection:state.keySelection,
-  workStart:state.workStart,workEnd:state.workEnd
+  workStart:state.workStart,workEnd:state.workEnd,
+  modelContext:state.modeling?{modelScene:!!state.modelScene,modelDesk:state.modelDesk,
+    bonePick:state.bonePick,boneTool:state.boneTool,openRig:null,openFracture:null}:null
 })
 export const canUndo=()=>past.length>0,canRedo=()=>future.length>0
 let writing=null,writingDoc=null,firstChange=0,backupAlerted=false
@@ -382,6 +440,7 @@ export function edit(fn,group='',extra={},cloneLayer=null,numeric=false){
   const doc=cloneLayer?singleLayerDraft(state.doc,key,state.selected,cloneLayer):docDraft(state.doc),p=compView(doc,key)
   const result=fn(p,p.layers.find(l=>l.id===state.selected),doc)
   if(result===false)return
+  if(!cloneLayer&&(p.linkedBeats||p.songMarks))reconcileBeats(p)
   storeView(doc,key,p)
   try{checkComps(doc)}catch(e){toast(e.message);return false}
   if(batch){
@@ -400,19 +459,23 @@ export function undo(redo=false){
   const list=redo?future:past,other=redo?past:future
   if(!list.length||state.working||state.loading||batch)return
   pause();other.push(snapshot());breakGroup()
-  const item=list.pop()
+  const {modelContext,...item}=list.pop()
   const same=item.trail.at(-1)?.id===state.trail.at(-1)?.id
   const bounds=same&&state.p.fps===item.p.fps&&state.p.frames===item.p.frames?state:item
   const workStart=clamp(bounds.workStart,0,item.p.frames-1)
   const workEnd=bounds.workEnd==null?null:clamp(bounds.workEnd,workStart+1,item.p.frames)
   const graph=same&&item.selected===state.selected&&state.graph?state.graph:null
   if(same)frameCache.note(item.p,state.p)
-  patch({...item,frame:Math.min(same?state.frame:item.frame,item.p.frames-1),dirty:item.doc!==saved,graph,workStart,workEnd})
+  // Creating or duplicating a model automatically opens the assembly.
+  // Undo that transition with the edit, without forcing users back into
+  // modeling after they have left it, or changing tools on ordinary edits.
+  const restoreModel=same&&state.modeling&&modelContext&&state.p.layers.length!==item.p.layers.length
+  patch({...item,...(restoreModel?modelContext:null),frame:Math.min(same?state.frame:item.frame,item.p.frames-1),dirty:item.doc!==saved,graph,workStart,workEnd})
   backup()
 }
 // A multi-curve drag only mutates keys. Share untouched layers, images,
 // model buffers and neighboring tracks with the undo snapshot.
-export function editTracks(refs,fn,group='',extra={}){
+export function editTracks(refs,fn,group='',extra={},original=null){
   const wanted=new Map()
   for(const {id,prop} of refs){
     if(!wanted.has(id))wanted.set(id,new Set())
@@ -423,7 +486,7 @@ export function editTracks(refs,fn,group='',extra={}){
   for(const [id,props] of wanted)clones.set(id,l=>{
     if(l.locked)return l
     const k={...l.k}
-    for(const prop of props)if(k[prop])k[prop]=k[prop].map(a=>{
+    for(const prop of props)if(k[prop])k[prop]=(original?.get(id)?.k[prop]||k[prop]).map(a=>{
       const copy={...a}
       if(Array.isArray(a.v))copy.v=a.v.slice()
       if(a.h)copy.h={...a.h}
@@ -441,6 +504,7 @@ export function update(fn,group='',extra={}){
 export function assign(data,group=''){
   const l=selected()
   if(!l||l.locked)return
+  if(l.type==='text'&&l.letterIds&&typeof data.text==='string')return update(t=>{remapLetters(t,data.text);Object.assign(t,data)},group,{keySel:null})
   if(l.type==='comp')return update(t=>Object.assign(t,data),group)
   return edit((p,t)=>Object.assign(t,data),group,{},t=>({...t}))
 }
@@ -506,11 +570,18 @@ export function toggle(prop){
   const f=state.frame,exists=l.k[prop]?.some(k=>k.f===f)
   update(l=>toggleKey(l,prop,f),'',{keySel:exists?null:{id:l.id,prop,f},expanded:{...state.expanded,[l.id]:true}})
 }
-import {removePoint,movePoint,markerAfter} from './beat-marks.mjs'
+import {followBeat} from './music-links.mjs'
+import {removePoint,reconcileBeats,markerAfter} from './beat-marks.mjs'
 export function shiftMarker(f,to){
   pause()
   if(state.p.markers.includes(to)){if(f!==to)toast('目标帧已有标记，请换一个位置');return}
-  if(edit(p=>movePoint(p,f,to)))seek(to)
+  const extra={}
+  const changed=edit(p=>{
+    const action=followBeat(p,f,to)
+    if(!action.moved){if(action.error)toast(action.error);return false}
+    if(action.key&&state.keySelection.length)extra.keySelection=state.keySelection.map(action.key)
+  },'',extra)
+  if(changed)seek(to)
 }
 export function goMarker(direction){
   const {p,frame}=state
@@ -843,6 +914,26 @@ export function play(){
   scheduleTick()
 }
 import {placeModel} from './model-layout.mjs'
+// Only the interactive Null command infers a parent. Scripts, tracking
+// tools and camera rigs explicitly create their own independent controls.
+export function addNull(){
+  if(state.working||state.loading)return
+  const child=selected()
+  if(!child||state.layerIds.length!==1)return addLayer('null')
+  if(child.locked||!spatial(child)){
+    const standalone=addLayer('null')
+    toast(child.locked?'已创建独立空对象，锁定图层保持不变':'音频和调整图层不支持父级，已创建独立空对象')
+    return standalone
+  }
+  pause()
+  const {p,frame}=state,at=clamp(frame,child.start,child.end-1)
+  const plan=nullParentPlan(p,child,at,child.reactive!=='none'?amplitudeFor(p,at):undefined)
+  if(!plan){toast('无法定位图层锚点，请检查位置和表达式');return}
+  const {control,apply}=plan
+  const ok=edit(apply,'',{selected:control.id,inspect:'属性',tool:'select',menu:null,
+    keySel:null,showHandles:true,handlesHidden:false},l=>({...l}))
+  if(ok)return control
+}
 export function addLayer(type,options={},at=state.frame){
   pause()
   const placing=type==='shape'&&state.tool==='placeShape'
@@ -1450,12 +1541,14 @@ export function removeLayer(){
     const i=p.layers.findIndex(a=>ids.has(a.id))
     for(const a of p.layers){
       if(ids.has(a.parent))setParent(p,a,'',state.frame)
+      reconnect32(a,id=>ids.has(id)?'':id)
       if(ids.has(a.target))a.target=''
       if(ids.has(a.lightTarget))a.lightTarget=''
       if(ids.has(a.reactSource))a.reactSource=''
       filterMattes(a,id=>!ids.has(id))
     }
     p.layers=p.layers.filter(a=>!ids.has(a.id))
+    cleanCuts(p)
     releaseMattes(p)
     extra.selected=(p.layers[i]||p.layers.at(-1))?.id
   },'',extra)
@@ -1478,17 +1571,36 @@ function nextCopyName(layers,l){
   }
   return base+' '+(max+1)
 }
+export function splitLayers(layerIds=state.layerIds,lead=state.selected,frame=state.frame,group=''){
+  if(state.working||state.loading)return
+  if(state.playing||state.ramBuilding||state.priming)pause()
+  let plan
+  try{plan=planLayerSplit(state.p,layerIds,lead,frame)}
+  catch(e){toast(e.message);return}
+  if(!plan){
+    patch({layerMenu:null})
+    toast(layerIds.length>1?'播放头需在至少一个未锁定的所选片段内部':'请把播放头移到图层内部')
+    return
+  }
+  if(!edit(plan.apply,group,plan.selection,plan.clones))return
+  if(layerIds.length>1){
+    const count=plan.selection.layerIds.length
+    const label=n=>n===1?tr('1 层'):n+' '+tr('层')
+    toast(tr('已分割')+' '+label(count)+(plan.skipped?tr('，跳过')+' '+label(plan.skipped):'')+' · '+tr('已选中后半段'))
+  }
+  return plan.selection.selected
+}
 export function duplicate(split=false){
+  if(split)return splitLayers()
   const l=selected(),f=state.frame,newId=id()
   if(!l||l.locked)return
-  if(split&&(f<=l.start||f>=l.end)){toast('请把播放头移到图层内部');return}
   edit((p,l)=>{
     const copy=layerDraft(l);copy.id=newId
     if(copy.matteAutoHidden){delete copy.matteAutoHidden;copy.hidden=false}
-    if(split){copy.start=f;l.end=f}else copy.name=nextCopyName(p.layers,l)
-    if(!split&&copy.type==='model'&&state.modeling)placeModel(p,copy,f)
+    copy.name=nextCopyName(p.layers,l)
+    if(copy.type==='model'&&state.modeling)placeModel(p,copy,f)
     p.layers.splice(p.layers.indexOf(l),0,copy)
-  },'',{selected:newId,keySel:null,...(!split&&l.type==='model'&&state.modeling?{modelScene:true}:{})})
+  },'',{selected:newId,keySel:null,...(l.type==='model'&&state.modeling?{modelScene:true}:{})})
 }
 export function reorder(id,before){
   if(before===id)return
@@ -1501,16 +1613,9 @@ export function reorder(id,before){
 }
 // Insert a dragged layer at slot index counted after removing it from the stack.
 export function reorderTo(id,slot){
-  const list=state.p.layers,from=list.findIndex(l=>l.id===id)
-  if(from<0||list[from].locked)return false
-  const target=clamp(Math.round(slot),0,list.length-1)
-  if(target===from)return false
-  return edit(p=>{
-    const i=p.layers.findIndex(l=>l.id===id)
-    if(i<0||p.layers[i].locked)return false
-    const [l]=p.layers.splice(i,1)
-    p.layers.splice(clamp(Math.round(slot),0,p.layers.length),0,l)
-  },'layerOrder')
+  const layers=stackMove(state.p,state.layerIds,id,slot)
+  if(!layers)return false
+  return edit(p=>{p.layers=layers},'',{},new Map())
 }
 export function renameLayer(id,name){
   const l=state.p.layers.find(a=>a.id===id)
@@ -1569,7 +1674,8 @@ async function runImport(files,replaceId,options={},epoch){
   patch({menu:null})
   const textureFor=options.textureFor||''
   try{
-    const incoming=native?await projectCall(files?'drop':'import',{single:!!replaceId||!!textureFor||!!options.speech||!!options.beat||!!options.forTrack||!!options.forDepth,filter:textureFor?'image':options.modelsOnly?'model':options.speech||options.beat?'speech':''},files):(files||await pick(textureFor?'image/*':options.modelsOnly?'.glb,.gltf,.obj,.fbx':options.forDepth?'video/*,image/*':options.forTrack?'video/*':options.beat?'video/*,audio/*':'video/*,audio/*,image/*,.lrc,.srt,.txt,.pvx,.glb,.gltf,.obj,.fbx',!replaceId&&!textureFor&&!options.beat&&!options.forTrack&&!options.forDepth)).map(file=>file?.file instanceof File?file:{file,name:file?.name||'文件'})
+    const prior=options.psdAsset
+    const incoming=prior?.path&&native&&!files?[await call('resolve',{path:prior.path})]:native?await projectCall(files?'drop':'import',{single:!!prior||!!replaceId||!!textureFor||!!options.speech||!!options.beat||!!options.forTrack||!!options.forDepth,filter:prior?'psd':textureFor?'image':options.modelsOnly?'model':options.speech||options.beat?'speech':''},files):(files||await pick(prior?'.psd':textureFor?'image/*':options.modelsOnly?'.glb,.gltf,.obj,.fbx':options.forDepth?'video/*,image/*':options.forTrack?'video/*':options.beat?'video/*,audio/*':'video/*,audio/*,image/*,.psd,.lrc,.srt,.txt,.pvx,.glb,.gltf,.obj,.fbx',!prior&&!replaceId&&!textureFor&&!options.beat&&!options.forTrack&&!options.forDepth)).map(file=>file?.file instanceof File?file:{file,name:file?.name||'文件'})
     if(!Array.isArray(incoming)||!incoming.length||epoch!==projectEpoch)return
     const added=[],errors=[]
     const original=state.trail.at(-1)?.id
@@ -1600,6 +1706,12 @@ async function runImport(files,replaceId,options={},epoch){
       if(row.error){errors.push(String(row.error));continue}
       try{
         const old=state.p.assets.find(a=>a.id===replaceId)
+        if(/\.psd$/i.test(rowName)){
+          if(old&&!old.psd||textureFor||state.modal||options.speech||options.beat)throw Error('请在项目素材中单独导入 PSD')
+          await importArtwork(row,prior||old,()=>epoch===projectEpoch&&state.trail.at(-1)?.id===original&&!state.home&&!state.working&&!cancelled,()=>{cancelled=true})
+          continue
+        }
+        if(prior)throw Error('请选择 PSD 源文件')
         if(old&&row.type&&old.type!==row.type)throw Error('请选择相同类型的文件')
         const model=/\.(glb|gltf|obj|fbx)$/i.test(rowName)
         patch({busy:'读取 '+rowName,cancelRead:model?()=>{cancelled=true;cancelModelReads()}:null})
@@ -1760,7 +1872,7 @@ function beginRead(){
 }
 // Validate while normalizing each layer. A large project must not do a
 // second uninterruptible walk of every effect after the last UI yield.
-function restoreEffects(l){
+export function restoreEffects(l){
   for(const fx of l.fx){
     if(!fx||!Object.hasOwn(specs,fx.type)||!Array.isArray(fx.colors))throw Error('不支持的图层效果')
     const params=specs[fx.type][2],prefix=fx.id+'_'
@@ -1799,7 +1911,9 @@ export async function openProject(json,path='',recover=false){
   if(path)remember(path)
   const opening=projectEpoch
   if(state.nativeLive&&p.assets.length)prepareCurrentMotion(p,0)
+  const restorePsd=psdRestore(makeAsset,a=>native&&relativeMedia(a.path)?call('packResolve',{project:path,file:a.path}):restoredSource(a),()=>opening===projectEpoch,p.assets)
   const missing=p.assets.length?await restoreAssets(p.assets,async a=>{
+    if(a.psd)return restorePsd(a)
     const packed=native&&relativeMedia(a.path)
     const data=packed?await call('packResolve',{project:path,file:a.path}):await restoredSource(a)
     if(opening!==projectEpoch){
@@ -1874,6 +1988,7 @@ export function selectLanguage(next){
 export async function init(){
   try{
     watchRecovery(patch)
+    on('keptOpen',()=>markSession(state.dirty))
     on('close',()=>{if(document.querySelector('.crashBackdrop'))return
       if(state.modal?.type==='voice'){window.dispatchEvent(new Event('voiceExit'));return}
       if(state.modal?.type==='depth'){window.dispatchEvent(new Event('depthExit'));return}

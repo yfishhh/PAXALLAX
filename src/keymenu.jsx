@@ -1,10 +1,10 @@
 import {copyCurve,pasteCurve,openSelectedCurve} from './curve-actions.mjs'
 import {modelLabel} from './model-keymap.mjs'
-import {ClipboardPaste,Library,BookmarkPlus} from 'lucide-react'
+import {Music2,ClipboardPaste,Library,BookmarkPlus} from 'lucide-react'
 import {commandLabel} from './keymap.mjs'
 import React,{useEffect,useLayoutEffect,useRef} from 'react'
 import {Diamond,Square,Hourglass,ChartSpline,Gauge,Copy,Trash2,Check} from 'lucide-react'
-import {get,patch,useStudio} from './state.mjs'
+import {get,patch,useStudio,modal} from './state.mjs'
 import {modes,modeOf,isPath} from './keyframes.mjs'
 import {keyAt,changeMode,copyKeys,deleteKeys,graphFor} from './key-actions.mjs'
 import {clamp} from './math.mjs'
@@ -56,6 +56,7 @@ export function KeyMenu(){
       <button role="menuitem" onClick={()=>openSelectedCurve()}><Library size={15}/>自定义曲线<kbd>{shortcut('curvePanel')}</kbd></button>
     </>}
     <hr/>
+    <button role="menuitem" onClick={()=>{close();modal('music',{page:'keys'})}}><Music2 size={15}/>音乐联动</button>
     <button role="menuitem" onClick={copyKeys}><Copy size={15}/>复制关键帧<kbd>{s.modeling?modelLabel('copy'):commandLabel('copy',true)}</kbd></button>
     <button role="menuitem" onClick={deleteKeys}><Trash2 size={15}/>删除关键帧<kbd>{s.modeling?modelLabel('remove'):commandLabel('remove',true)}</kbd></button>
   </div>

@@ -76,7 +76,7 @@ export function resolveTrack(r,scene,l,program,depth=0){
           !source.matteSource&&!source.grade&&!source.surfaceTrack&&!source.planePin?.enabled&&
           !source.board&&!source.depthMap?.enabled&&!source.masks?.length&&!source.shadowOnly&&
           !Object.keys(source.k).length&&!Object.values(source.expr||{}).some(Boolean)&&
-          source.physics==='off'&&source.reactive==='none')r.staticMatte=source
+          !source.musicDrive&&!source.puppet&&source.physics==='off'&&source.reactive==='none')r.staticMatte=source
       }
       opacity=clamp(source.opacity*.01,0,1)
     }

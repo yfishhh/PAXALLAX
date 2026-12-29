@@ -1,8 +1,15 @@
-import {tr} from './locale/i18n.mjs'
+import {QueuePanel,enqueue} from './queue-panel.jsx'
+import {ListVideo} from 'lucide-react'
+import {ShotPanel} from './shot-panel.jsx'
+import {tr,enText} from './locale/i18n.mjs'
 import {clearAutoBeats} from './beat-marks.mjs'
 import {DepthStudio} from './depth/studio.jsx'
+import {PsdDialog} from './psd-dialog.jsx'
+import {FolderDialog} from './folders.jsx'
 import {GradeDialog} from './grade-dialog.jsx'
 import {ShelfDialog} from './shelf.jsx'
+import {PerformancePanel} from './performance.jsx'
+import {MusicPanel} from './music-panel.jsx'
 import {BeatPanel} from './beat-panel.jsx'
 import {ResolutionFields} from './resolution-fields.jsx'
 import {sizeError,pixelsAt,outputGeometry} from './resolutions.mjs'
@@ -14,7 +21,7 @@ import {BoardDialog} from './board/board.jsx'
 import {matches as searchFx} from './fx3/browse.mjs'
 import React,{useRef,useState,useEffect} from 'react'
 import {Button,CheckBox,Drop,Row,ColorField,NumberField,Switch} from './ui.jsx'
-import {X,Check,ArrowRight,FileMusic,FilePlus2,Download,Settings2,Save,FolderOpen,AudioLines,Camera,FileText,ArrowLeftRight,ArrowDownToLine,RotateCcw,Search,BookmarkPlus,Copy} from 'lucide-react'
+import {X,Check,Activity,ArrowRight,FileMusic,FilePlus2,Download,Settings2,Save,FolderOpen,AudioLines,Camera,FileText,ArrowLeftRight,ArrowDownToLine,RotateCcw,Search,BookmarkPlus,Copy} from 'lucide-react'
 import {modal,patch,get,importFiles,useStudio,edit,openProject,addLayer,save,lyricsFrom,pause,mark,toast,range,setTempo,selected,applyEffect,saveFxPreset} from './state.mjs'
 import LayerFinder from './layer-finder.jsx'
 import {TrackStudio} from './track-studio.jsx'
@@ -37,10 +44,11 @@ import {graphicsDevice,engineText,videoEncoders,encoderPreference,chooseEncoder}
 import {motionStatus,observeMotion} from './motion-fields.mjs'
 import {CacheStorage} from './cache-storage.jsx'
 import {continuousWindow,hasPicture} from './review-range.mjs'
+import {TripoPanel} from './tripo-panel.jsx'
 import {frameCache,CACHE_SIZES,AHEAD_OPTIONS} from './frame-cache.mjs'
 import {selectLanguage,setNativeLive,setAutoSave,setDirectX,directMetrics} from './state.mjs'
 import {THEMES,getTheme,applyTheme} from './prefs.mjs'
-const close=()=>patch({modal:null})
+const close=()=>get().modal?.type==='psd'?get().modal.respond(null):patch({modal:null})
 function Foot({label,action,icon:Icon=Check,disabled=false,extra}){
   return <div className="modalFoot">{extra}<div className="spacer"/><Button kind="soft" onClick={close}>取消</Button><Button kind="solid" onClick={action} disabled={disabled} icon={Icon}>{label}</Button></div>
 }
@@ -141,6 +149,7 @@ function Beats({s}){
   }
   return <>
     <Button icon={AudioLines} kind="soft" className="detectBeats" command="autoBeat" title="识别歌曲中的鼓点与重拍" onClick={()=>modal('autoBeat',{source:track})}>自动踩点</Button>
+    <Button icon={AudioLines} kind="soft" onClick={()=>modal('music')}>音乐联动</Button>
     <Row title="节拍网格"><Switch label="节拍网格" checked={s.beats} onChange={beats=>patch({beats})}/></Row>
     <Row title="节拍速度"><NumberField n={p.bpm} tip="每分钟拍数" min={20} max={400} step={.1} unit="BPM" onChange={v=>edit(p=>p.bpm=v,'bpm')}/><Button kind="soft" icon={AudioLines} onClick={tap}>点按测速</Button></Row>
     <Row title="首拍偏移"><NumberField n={p.beatOffset} tip="首拍偏移" min={-p.frames} max={p.frames} precision={0} unit="帧" onChange={v=>edit(p=>p.beatOffset=v,'offset')}/><Button kind="soft" onClick={()=>edit(p=>p.beatOffset=s.frame)}>用播放头</Button></Row>
@@ -187,7 +196,8 @@ function Export({s,m}){
   const [fps,setFps]=useState(old.fps||p.fps),[smooth,setSmooth]=useState(old.smooth??false)
   const [aa,setAA]=useState(old.ssaa??false)
   const [custom,setCustom]=useState(()=>old.custom||pixelsAt(p,1,format)),[fit,setFit]=useState(old.fit||'contain')
-  const png=format==='png',customSize=q==='custom'
+  const [adding,setAdding]=useState(false),[queueError,setError]=useState('')
+  const png=format==='png',sequence=format==='pngseq',alphaOK=png||sequence||format==='mov',customSize=q==='custom'
   const [cw,ch]=customSize?custom:pixelsAt(p,q,format)
   const inputError=sizeError(cw,ch)
   const even=v=>format==='mp4'&&!inputError?Math.ceil(v/2)*2:v
@@ -202,9 +212,19 @@ function Export({s,m}){
   const resolution=ssaa&&outputGeometry(p,w,h,customSize?fit:undefined,ssaa)
   const [start,end]=png?[s.frame,s.frame+1]:work?range():[0,p.frames]
   const frames=(end-start)*(fps/p.fps)
-  const action=()=>valid&&renderMovie({format,width:w,height:h,start,end,crf,encoder:accelerated?'nvenc':'x264',transparent:alpha,sound,fps,smooth,q,work,ssaa,custom,fit:customSize?fit:undefined})
+  const settings={format,width:w,height:h,start,end,crf,encoder:accelerated?'nvenc':'x264',transparent:alphaOK&&alpha,sound:sound&&!png&&!sequence,fps,smooth,q,work,ssaa,custom,fit:customSize?fit:undefined}
+  const action=()=>valid&&!adding&&renderMovie(settings)
+  async function queue(){
+    if(!valid||adding)return
+    const active=()=>get().modal===m&&get().p===p
+    setAdding(true);setError('')
+    try{
+      if(await enqueue(p,settings,active)&&active())patch({modal:{type:'renderQueue32'}})
+    }catch(e){setError(e.message)}
+    finally{setAdding(false)}
+  }
   return <>
-    <Row title="文件格式"><Drop tip="导出格式" value={format} onChange={setFormat} options={{mp4:'MP4 · H.264 + AAC',mov:'MOV · ProRes 4444',png:'PNG · 当前帧'}}/></Row>
+    <Row title="文件格式"><Drop tip="导出格式" value={format} onChange={setFormat} options={{mp4:'MP4 · H.264 + AAC',prores:'MOV · ProRes 422 HQ',mov:'MOV · ProRes 4444',pngseq:'PNG · 图片序列',png:'PNG · 当前帧'}}/></Row>
     <Row title="输出尺寸"><Drop tip="输出尺寸" value={q} options={[...[1,.75,.5,.25].map(v=>[v,pixelsAt(p,v,format).join(' × ')+'　'+v*100+'%']),['custom','自定义 / 我的预设']]} onChange={v=>setQ(v==='custom'?v:+v)}/></Row>
     {customSize&&<ResolutionFields w={cw} h={ch} scope="输出" change={(a,b)=>setCustom([a,b])}/>}
     {valid&&format==='mp4'&&(cw!==w||ch!==h||!customSize&&q===1&&(p.width!==w||p.height!==h))&&<p className="hint">MP4 使用偶数宽高，本次输出为 {w} × {h}，工程尺寸不变。</p>}
@@ -214,18 +234,22 @@ function Export({s,m}){
     {ssaa&&<p className="hint">以 {resolution.width} × {resolution.height} 渲染后适配输出尺寸，适合细线与 3D 轮廓。渲染会更慢，占用更多显存。</p>}
     {native&&format==='mp4'&&<Row title="视频编码"><Drop tip="视频编码" value={encoder} options={videoEncoders} onChange={setEncoder}/></Row>}
     {accelerated&&<p className="hint">按输出尺寸试编码，显卡不可用时自动改用 x264。</p>}
-    {format==='mp4'?<Row title="画质"><Drop value={crf} options={accelerated?[[14,'极高 · CQ 14'],[17,'高 · CQ 17'],[21,'均衡 · CQ 21'],[26,'小文件 · CQ 26']]:[[14,'极高 · CRF 14'],[17,'高 · CRF 17'],[21,'均衡 · CRF 21'],[26,'小文件 · CRF 26']]} onChange={v=>setCrf(+v)}/></Row>:<Row title="透明通道"><Switch label="透明通道" checked={alpha} onChange={setAlpha}/></Row>}
+    {format==='mp4'?<Row title="画质"><Drop value={crf} options={accelerated?[[14,'极高 · CQ 14'],[17,'高 · CQ 17'],[21,'均衡 · CQ 21'],[26,'小文件 · CQ 26']]:[[14,'极高 · CRF 14'],[17,'高 · CRF 17'],[21,'均衡 · CRF 21'],[26,'小文件 · CRF 26']]} onChange={v=>setCrf(+v)}/></Row>:alphaOK&&<Row title="透明通道"><Switch label="透明通道" checked={alpha} onChange={setAlpha}/></Row>}
     {!png&&<>
       <Row title="输出帧率"><Drop tip="输出帧率" value={fps} options={outputRates(p).map(n=>[n,n+' fps'+(n===p.fps?' · 跟随合成':n===120?' · 高刷屏':' · '+n/p.fps+' 倍采样')])} onChange={v=>setFps(+v)}/></Row>
       <Row title="平滑运动"><Switch label="平滑运动" checked={smooth} onChange={setSmooth}/><span>{smooth?'全帧曝光 · 360°':'跟随合成设置'}</span></Row>
       <Row title="输出范围"><Drop tip="输出范围" options={[[0,'完整合成'],[1,'工作区间 B – N']]} value={+work} onChange={v=>setWork(!!+v)}/></Row>
-      <Row title="混合音频"><Switch checked={sound} onChange={setSound} label="混合音频"/></Row>
+      {!sequence&&<Row title="混合音频"><Switch checked={sound} onChange={setSound} label="混合音频"/></Row>}
     </>}
     {!png&&smooth?<p className="hint">减轻快速运镜时的跳动，移动的边缘会稍柔和。本次导出对所有图层使用 360° 全帧曝光，工程设置不变。</p>:!png&&p.layers.some(l=>l.motionBlur===true&&l.type!=='adjust')&&<p className="hint">运动模糊已开启：{p.layers.filter(l=>l.motionBlur===true&&l.type!=='adjust').length} 个图层　{p.shutterAngle}° · 每帧 {p.blurSamples} 次采样</p>}
     <div className="summary">{w} × {h}　{png?'第 '+s.frame+' 帧':fps+' fps　'+frames+' 帧　'+round((end-start)/p.fps)+' 秒'}</div>
     {!png&&fps>p.fps&&<p className="hint">按新帧率重新计算动画，原视频素材按自身帧率取帧。{fps>60?'建议在高刷新率屏幕上播放。':''}</p>}
     {format==='mov'&&<p className="hint">ProRes 4444 适合带透明通道的素材，文件较大。</p>}
-    <Foot label="选择位置并导出" icon={Download} action={action} disabled={!valid}/>
+    {format==='prores'&&<p className="hint">ProRes 422 HQ 适合后期剪辑，不含透明通道。</p>}
+    {sequence&&<p className="hint">选择父文件夹后会新建独立目录，从第 000000 帧开始编号。图片序列不含音频。</p>}
+    {queueError&&<div className="p32JobError" role="alert">{queueError}</div>}
+    <Foot label="选择位置并导出" icon={Download} action={action} disabled={!valid||adding}
+      extra={native&&<Button icon={ListVideo} disabled={!valid||adding} onClick={queue}>{adding?'正在保存快照':'加入渲染队列'}</Button>}/>
   </>
 }
 function ExportError({m}){
@@ -281,6 +305,25 @@ const helpDefaults=[
     ['Ctrl + ,','偏好设置中可以更改按键绑定、界面主题和拖柄大小'],
     ['Ctrl + Alt + 0','复位工作面板、视图和时间轴布局']
   ]],
+  ['3.2 新功能',[
+    ['人物布控','选图片、视频或预合成，在属性里点「人物布控」，选择全身或半身并对齐关节。切到摆姿，拖动手脚打帧，按住 Shift 同步两侧。'],
+    ['运镜轨道','在摄像机属性里绘制轨道。拖方点改路径，拖圆点调曲率，Alt 单独调整一侧。给轨道进度打帧，在曲线编辑器里改速度。'],
+    ['机位切换','把播放头放在切点，选中目标摄像机，点「切到此机位」。拖时间尺上的标记移动切点，右键删除。开启景深可指定跟焦目标。'],
+    ['联动控制器','右键多选图层新建控制器，或在已有空对象里添加滑块。父级传递空间变换，滑块可同时控制多个图层的焦距、位置、字距或特效。'],
+    ['矢量动画','用钢笔落点，Enter 闭合，Shift+Enter 保留开放路径。多选闭合形状做布尔运算，选单个形状生成描边或轮廓变形。'],
+    ['沿路径分布','在动效里给图层选择路径。文字可沿线排字，粒子可沿线发射。选中路径和多个图层可等距排列。'],
+    ['镜头模板','在「预设」里打开镜头模板库，或右键时间轴图层保存模板。插入时可以换文字和素材，再按工程 BPM 或拍数调整时长。'],
+    ['渲染队列','Ctrl+M 设置格式后加入队列。关闭面板可继续编辑，原素材要留在原处。暂停后可接着渲染，退出软件后未完成的任务需从头重试。']
+  ]],
+  ['3.1 新功能',[
+    ['性能分析','在工程菜单打开「性能分析」。展开图层看效果耗时，点雪花冻结预合成。也可在预合成属性里打开「智能冻结」。'],
+    ['Ctrl + G','多选图层后创建文件夹。点组名全选，点箭头折叠，点眼睛或锁控制全组。'],
+    ['Ctrl + Shift + G','解散所选图层所在的文件夹，保留原有叠放顺序。'],
+    ['PSD','拖入 PSD，选择「分层与文件夹」。源文件保存后，选中导入的图片层，在「替换素材」旁点「同步 PSD」。'],
+    ['木偶变形','选图片、视频或预合成，在属性里点「木偶变形」。Shift 单击放固定钉，单击放活动钉。移到后续帧再拖动。'],
+    ['逐字动画','在文字属性中展开「逐字动画」。Ctrl 点选多个字，Shift 连选。点菱形打帧或展开「按顺序入场」生成动画。'],
+    ['音乐联动','在「自动踩点」或「动效」中打开「音乐联动」。右键所选关键帧绑定标记，右键多个图层安排入场。还可按频段驱动动画或写入歌曲段落。']
+  ]],
   ['工程与预览',[
     ['Ctrl + N / O','新建、打开工程'],['Ctrl + K','合成设置'],['Ctrl + Shift + C','将所选图层预合成'],['双击预合成 / Alt + ←','进入、返回上一级合成'],
     ['双击文字','直接在画面中编辑文字'],['拖放特效','将特效拖到时间轴图层或画面中的对象上'],
@@ -296,6 +339,7 @@ const helpDefaults=[
     ['自定义尺寸','新建、合成设置、预合成和导出里都能输入宽高。点保存并命名后，下次可直接选用。宽高旁的链条可锁定比例。'],
     ['子合成比例','新建预合成时输入独立尺寸。进入子合成后打开合成设置可随时修改。中心保持不变，超出子画布的部分会被裁切。'],
     ['文字入场与出场','新文字默认没有进场或出场动画。选中文字后，可选文字动画预设或在动效里调整。'],
+    ['父级空对象','单选图层后点击空对象，自动匹配起止帧和 2D 或 3D 状态。有父级时在两层之间插入。按住 Alt 单击可独立创建。'],
     ['锚点九宫格','在属性 → 变换点选居中、左上、右下等九个位置。开启「保持画面位置」会同时补偿位置。支持多选图层。']
   ]],
   ['时间轴与蒙版',[
@@ -309,7 +353,9 @@ const helpDefaults=[
     ['Ctrl + Alt + C / V','复制、粘贴所选曲线。保留目标关键帧的时间和值。多轨按图层顺序匹配，多段按时间顺序循环。'],
     ['Shift + F3','打开自定义曲线。拖动手柄或输入坐标，试播后点「应用」。输入名字保存到本机，其他工程也能双击预设套用。'],
     ['Shift + F','放大选中关键帧'],['Ctrl + ← →','移动所选关键帧一帧'],['Ctrl + Shift + ← →','移动所选关键帧十帧'],['Ctrl + C / V','复制、粘贴关键帧或图层'],
-    ['Ctrl + D / Ctrl + Shift + D','复制、分割图层'],['Delete','删除所选关键帧或图层'],['[ / ]','将图层首帧、末帧对齐播放头'],['Alt + [ / ]','修剪入点、出点'],
+    ['Ctrl + D / Ctrl + Shift + D','复制、分割图层'],['Delete','删除所选关键帧或图层'],['[ / ]','将图层首帧、末帧对齐播放头'],['Alt + [ / ]','将所选图层的入点或出点裁到当前帧'],
+    ['分割所选图层','多选后点剪刀或按 Ctrl+Shift+D，同时切开跨过播放头的未锁定图层。后半段保持多选，Ctrl+Z 整组撤销。'],
+    ['拖动片段边缘','多选后同步裁剪，按住 Alt 暂停吸附。属性里的持续帧数可统一时长。'],
     ['B / N','设置工作区入点、出点'],['Home / End','跳到工作区首帧、末帧'],['Shift + ← →','前后移动十帧'],['M / Shift + S','打点、切换吸附'],['Shift + B','切换所选图层的运动模糊'],['Ctrl 或 Alt + 滚轮','缩放时间轴，也可用加号或减号'],
     ['G / Q','钢笔蒙版、矩形或椭圆蒙版'],['Enter / Esc','闭合路径、取消绘制'],['双击边线 / 右键顶点','添加或删除顶点'],['Alt + 拖动手柄','单独调节一侧的贝塞尔手柄']
   ]],
@@ -433,7 +479,7 @@ function Shortcuts({s}){
   const [term,setTerm]=useState(''),[tab,setTab]=useState(s.modeling?helpSections.findIndex(([n])=>n==='建模按键'):changed.length?helpSections.length-1:0)
   const filter=x=>x.toLowerCase().replace(/\s+/g,'')
   const needle=filter(term)
-  const results=needle?helpSections.flatMap(([label,items])=>items.filter(([k,t])=>filter(label+k+t).includes(needle)).map(pair=>[...pair,label])):helpSections[tab][1]
+  const results=needle?helpSections.flatMap(([label,items])=>items.filter(([k,t])=>filter(label+k+t).includes(needle)||filter(enText(label)+enText(k)+enText(t)).includes(needle)).map(pair=>[...pair,label])):helpSections[tab][1]
   return <div className="guideBook">
     <label className="guideSearch"><Search size={16}/><input autoFocus placeholder="搜索功能或快捷键" aria-label="搜索功能或快捷键" value={term} onChange={e=>setTerm(e.target.value)}/>
       {term?<Button tip="清空搜索" size={14} icon={X} onClick={()=>setTerm('')}/>:<kbd>F1</kbd>}</label>
@@ -465,12 +511,14 @@ function CacheDialog(){
     <div className="summary cacheOverview">
       <strong>{s.nativeLive?'直放':hasPicture(s.p)?'前方可连播 '+playback.seconds.toFixed(2)+' 秒':'当前合成无需等待画面'}</strong>
       <span>已缓存 {info.frames} 帧　{memory(info.bytes)} / {mb(info.limitMB)}</span>
-      <progress max={info.limitMB*1048576} value={info.bytes} aria-label="成品显存用量"/>
+      <progress max={info.limitMB*1048576} value={info.bytes+info.frozen} aria-label="成品显存用量"/>
+      {info.frozen>0&&<span>冻结占用 {memory(info.frozen)}</span>}
       <span>{info.width} × {info.height}　单帧 {memory(perFrame)}　约可容纳 {info.capacity} 帧</span>
     </div>
     {native&&s.directX&&s.nativeLive&&<p className="hint" title={directMetrics()?.nativeError||''}>
       {directMetrics()?.nativeReady?<span translate="no">Direct3D 11 · {directMetrics()?.adapter}</span>:directMetrics()?.nativeError?'已切换至兼容渲染器。':'正在准备 Direct3D 11…'}
     </p>}
+    <Button kind="soft" icon={Activity} onClick={()=>modal('performancePanel')}>性能分析与智能冻结</Button>
     <Row title="预览方式"><Drop tip="预览方式" disabled={!!s.review} value={s.nativeLive?'live':frameCache.continuous?'ordered':'clock'} options={{live:'直放',ordered:'连续优先',clock:'实时优先'}} onChange={v=>{
       if(v==='live')return setNativeLive(true)
       frameCache.setContinuous(v==='ordered')
@@ -481,6 +529,7 @@ function CacheDialog(){
       <p className="hint">{s.nativeRealtime?'无声时也按时间播放，必要时跳过预览帧。':'无声时按帧顺序播放，复杂画面可能变慢。'}</p></>:
       <Row title="向前预读"><Drop tip="向前预读" value={frameCache.ahead} options={AHEAD_OPTIONS} onChange={v=>frameCache.setAhead(+v)}/></Row>}
     <Row title="缓存上限"><Drop tip="缓存上限" value={info.limitMB} options={CACHE_SIZES.map(v=>[v,mb(v)])} onChange={v=>frameCache.setLimit(+v)}/></Row>
+    {info.limitMB>6144&&<p className="hint">这是预览帧的显存上限，按需使用。请为渲染和其他应用留出显存，显存不足时可调低上限。</p>}
     {!s.nativeLive&&settings('smooth','平滑起播',tr('大视频先备好后续 5 帧。连续优先下，慢放会按渲染速度临时预读最多 8 秒，设为 1 秒时不扩展。可点「立即播放」提前开始。')+(previewKey?tr('按 {key} 预渲染或取消。').replace('{key}',()=>previewKey):''))}
     {!s.nativeLive&&<Row title="锁定拖动精度"><Switch label="锁定拖动精度" checked={!s.adaptive} onChange={v=>patch({adaptive:!v})}/></Row>}
     {settings('inherit','保留未改帧')}
@@ -622,7 +671,7 @@ export function Dialogs(){
     else if(!m&&!busy&&ref.current?.open)ref.current?.close()
   },[m,busy])
   const type=busy?'progress':m?.type
-  const titles={sourcePicker:'替换素材',package:'打包工程',depth:'深度图',grade:'调色面板',mediaShelf:'素材库',autoBeat:'音乐自动踩点',board:'画板',speech:'智能字幕',voice:'录制配音',findLayer:'查找图层',precompose:'预合成',newton:'力场与碰撞',motion:'运动模糊设置',camera:'新建摄像机',track:'跟踪与稳定','new':'新建项目',comp:'合成设置',lyrics:'导入歌词',fxsearch:'搜索特效',export:'导出合成',beats:'节拍与打点',cache:'预览缓存',help:'快捷键与使用帮助',prefs:'偏好设置',fxpreset:'保存到用户预设',close:'保存当前工程？',confirm:'保存当前工程？',progress:'导出合成',done:'导出完成',error:'无法完成导出'}
+  const titles={renderQueue32:'渲染队列',shotLibrary32:'镜头模板库',performancePanel:'性能分析',music:'音乐联动',psd:'导入 PSD',folders:'图层文件夹',tripo:'Tripo 3D',sourcePicker:'替换素材',package:'打包工程',depth:'深度图',grade:'调色面板',mediaShelf:'素材库',autoBeat:'音乐自动踩点',board:'画板',speech:'智能字幕',voice:'录制配音',findLayer:'查找图层',precompose:'预合成',newton:'力场与碰撞',motion:'运动模糊设置',camera:'新建摄像机',track:'跟踪与稳定','new':'新建项目',comp:'合成设置',lyrics:'导入歌词',fxsearch:'搜索特效',export:'导出合成',beats:'节拍与打点',cache:'预览缓存',help:'快捷键与使用帮助',prefs:'偏好设置',fxpreset:'保存到用户预设',close:'保存当前工程？',confirm:'保存当前工程？',progress:'导出合成',done:'导出完成',error:'无法完成导出'}
   async function proceed(saveFirst){
     if(saveFirst&&!await save())return
     close()
@@ -636,13 +685,20 @@ export function Dialogs(){
     }
   }}>
     {type==='package'?<PackageDialog s={s} close={close}/>:type==='depth'?<DepthStudio s={s} m={m}/>:type==='voice'?<VoiceDialog s={s} m={m}/>:type==='track'?<TrackStudio key={m.fxId||m.pinHost||'new'} s={s} m={m}/>:type==='grade'?<GradeDialog s={s} m={m}/>:type==='board'?<BoardDialog s={s} m={m}/>: (m||busy)&&<>
-      <div className="modalTitle"><h2>{titles[type]}</h2>{!busy&&<Button icon={X} tip="关闭" onClick={close}/>}</div>
+      <div className="modalTitle"><h2>{titles[type]}</h2>{native&&type==='export'&&<Button className="p32QueueGo" icon={ListVideo} size={14} onClick={()=>modal('renderQueue32')}>渲染队列</Button>}{!busy&&<Button icon={X} tip="关闭" onClick={close}/>}</div>
       <div className="modalBody" key={type}>
         {(type==='new'||type==='comp')&&<Setup s={s} newDoc={type==='new'}/>}
+        {type==='performancePanel'&&<PerformancePanel s={s} m={m} close={close}/>}
+        {type==='renderQueue32'&&<QueuePanel s={s} close={close}/>}
+        {type==='shotLibrary32'&&<ShotPanel s={s} m={m} Foot={Foot}/>}
+        {type==='music'&&<MusicPanel s={s} m={m} Foot={Foot}/>}
+        {type==='psd'&&<PsdDialog m={m} Foot={Foot}/>}
+        {type==='folders'&&<FolderDialog s={s} Foot={Foot}/>}
         {type==='precompose'&&<PrecompDialog s={s}/>}
         {type==='motion'&&<MotionSettings s={s}/>}
         {type==='newton'&&<Newton s={s}/>}
         {type==='cache'&&<CacheDialog/>}
+        {type==='tripo'&&<TripoPanel close={close}/>}
       {type==='camera'&&<NewCamera {...{s,m}}/>}
         {type==='speech'&&<SpeechDialog s={s} m={m} Foot={Foot}/>}
         {type==='lyrics'&&<Lyrics {...{s,m}}/>}

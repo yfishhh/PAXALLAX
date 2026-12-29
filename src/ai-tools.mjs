@@ -1,10 +1,11 @@
 // MCP-style editing tools shared by the built-in AI assistant and the local MCP server.
-import {get,edit,select,seek,addLayer,removeLayer,toast} from './state.mjs'
+import {get,edit,select,seek,addLayer,removeLayer,splitLayers,toast} from './state.mjs'
 import {tr} from './locale/i18n.mjs'
 import {id,types,visual,spatial,blends,lightTypes,textLayerName,value as readValue,setValue,key as putTrackKey,toggleKey,shiftLayer} from './project.mjs'
 import {trackOf,vectors} from './keyframes.mjs'
 import {easePresets,clamp,round} from './math.mjs'
 import {specs,presets,impacts,transitions,addFx,fxKey,fontList,animNames,outNames,transitionLayer as transitionLayer2,impactLayer as impactLayer2} from './catalog.mjs'
+import {modelHandlers,modelToolDefs} from './ai-model-tools.mjs'
 import {primitiveKinds,modelKinds} from './models.mjs'
 
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k)
@@ -14,7 +15,7 @@ const r3=v=>typeof v==='number'&&Number.isFinite(v)?Math.round(v*1000)/1000:v
 function ready(){
   const s=get()
   if(s.loading)throw Error('工程正在加载，请稍后再试')
-  if(s.home)throw Error('PAXALLAX3.0 当前在主页，请先新建或打开一个工程')
+  if(s.home)throw Error('PAXALLAX3.2 当前在主页，请先新建或打开一个工程')
   if(s.working)throw Error('正在导出合成，请完成或取消导出后再试')
   return s
 }
@@ -154,6 +155,7 @@ export function getProjectBrief(){
 }
 
 const HANDLERS={
+  ...modelHandlers,
   get_project(args){
     const s=ready()
     const data=projectSummary(s)
@@ -364,17 +366,8 @@ const HANDLERS={
     needEditable(l)
     const frame=intValue(args.frame===undefined?s.frame:args.frame,'frame',0,p.frames-1)
     if(frame<=l.start||frame>=l.end)throw Error('分割帧必须位于图层内部（'+l.start+' < frame < '+l.end+'）')
-    const copyId=id()
-    const extra={selected:copyId,layerIds:[copyId],layerAnchor:copyId,keySel:null}
-    edit(doc=>{
-      const target=needLayer(doc,args.layerId)
-      needEditable(target)
-      const copy=structuredClone(target)
-      copy.id=copyId
-      copy.start=frame
-      target.end=frame
-      doc.layers.splice(doc.layers.indexOf(target),0,copy)
-    },'ai',extra)
+    const copyId=splitLayers([l.id],l.id,frame,'ai')
+    if(!copyId)throw Error('未能分割图层，请检查图层数量和当前帧')
     const next=needLayer(get().p,copyId)
     return {ok:true,splitFrame:frame,head:layerSummary(needLayer(get().p,args.layerId)),tail:layerSummary(next)}
   },
@@ -663,9 +656,10 @@ const HANDLERS={
 }
 
 export const toolDefs=[
-  {name:'get_project',description:'读取当前 PAXALLAX3.0 工程的名称、尺寸、帧率、总帧数、当前播放头、选中图层、素材与图层列表。首次操作或工程可能变化时先调用。',inputSchema:{type:'object',properties:{include_layers:{type:'boolean',description:'是否返回图层列表，默认 true'},limit:{type:'integer',minimum:1,maximum:500,description:'最多返回多少个图层，默认 120'}},additionalProperties:false}},
+  ...modelToolDefs,
+  {name:'get_project',description:'读取当前 PAXALLAX3.2 工程的名称、尺寸、帧率、总帧数、当前播放头、选中图层、素材与图层列表。首次操作或工程可能变化时先调用。',inputSchema:{type:'object',properties:{include_layers:{type:'boolean',description:'是否返回图层列表，默认 true'},limit:{type:'integer',minimum:1,maximum:500,description:'最多返回多少个图层，默认 120'}},additionalProperties:false}},
   {name:'get_layer',description:'读取指定图层的完整属性、效果参数、蒙版与全部关键帧。',inputSchema:{type:'object',properties:{layerId:{type:'string',description:'图层 id'}},required:['layerId'],additionalProperties:false}},
-  {name:'list_catalog',description:'查询 PAXALLAX3.0 可用的特效、文字预设、转场、冲击、模型类型、混合模式或工具列表。添加特效/预设/转场前先查询准确的 id、index 或名称。',inputSchema:{type:'object',properties:{kind:{type:'string',enum:['effects','presets','transitions','impacts','models','blends','tools'],description:'目录类别，默认 effects'},query:{type:'string',description:'可选关键词过滤，例如 模糊、glow、故障、标题'},limit:{type:'integer',minimum:1,maximum:150,description:'最多返回条数，默认 60'}},additionalProperties:false}},
+  {name:'list_catalog',description:'查询 PAXALLAX3.2 可用的特效、文字预设、转场、冲击、模型类型、混合模式或工具列表。添加特效/预设/转场前先查询准确的 id、index 或名称。',inputSchema:{type:'object',properties:{kind:{type:'string',enum:['effects','presets','transitions','impacts','models','blends','tools'],description:'目录类别，默认 effects'},query:{type:'string',description:'可选关键词过滤，例如 模糊、glow、故障、标题'},limit:{type:'integer',minimum:1,maximum:150,description:'最多返回条数，默认 60'}},additionalProperties:false}},
   {name:'add_layer',description:'新建图层。type 可选 text（文字）、shape（形状）、adjust（调整层，用于承载特效）、null（空对象）、particles（粒子）、model（3D 模型）、light（3D 灯光）、camera（摄像机）。时间以帧为单位；默认从当前播放头开始。',inputSchema:{type:'object',properties:{type:{type:'string',enum:['text','shape','adjust','null','particles','model','light','camera']},name:{type:'string',description:'可选图层名称（文字图层名默认取自文字内容）'},startFrame:{type:'integer',minimum:0,description:'起始帧，默认当前播放头'},durationFrames:{type:'integer',minimum:1,description:'持续帧数；文字默认 4 秒，其余默认到合成结束'},properties:{type:'object',description:'图层属性，如 {text:"逐光", size:160, fill:"#ffffff", x:960, y:540, opacity:100, three:true, w:400, h:200, lightType:"spot", modelKind:"cube", shape:"ellipse"}'}},required:['type'],additionalProperties:false}},
   {name:'update_layer',description:'修改图层属性（按图层 id）。支持位置 x/y/z、缩放、旋转、不透明度、填色、文字、尺寸、字体、3D 开关等；若属性已有关键帧，会在当前播放头写入关键帧。也可用 start/end 调整图层入出点，或直接改名。',inputSchema:{type:'object',properties:{layerId:{type:'string',description:'图层 id'},name:{type:'string',description:'可选新图层名称'},properties:{type:'object',description:'要修改的属性键值对象，例如 {opacity:80, x:960, y:420, fill:"#ffcc66"}；颜色用 #rrggbb'}},required:['layerId'],additionalProperties:false}},
   {name:'update_project',description:'修改当前工程的基础设置：名称 title、背景色 background/bg、节拍 bpm、首拍偏移 beatOffset。不会改变合成尺寸与帧率。',inputSchema:{type:'object',properties:{title:{type:'string'},background:{type:'string',description:'#rrggbb'},bpm:{type:'number',minimum:20,maximum:400},beatOffset:{type:'integer'}},additionalProperties:false}},

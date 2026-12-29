@@ -1,0 +1,135 @@
+/* Compact editing controls. Follow the selected Studio theme. */
+.v31{min-width:0;color:var(--n21);font-variant-numeric:tabular-nums;line-height:1.45}
+.v31 :is(button,input,summary,select,textarea):focus-visible,.v31:focus-visible{outline:2px solid var(--c-accent);outline-offset:-2px}
+.v31 button{min-height:24px}
+.v31 svg{flex-shrink:0}
+.v31 .hint{color:var(--n17);line-height:1.55;white-space:normal;overflow-wrap:anywhere}
+.v31Swatches{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.v31Swatches button{background:var(--tag);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:var(--n1)}
+.v31Swatches button:focus-visible{outline-offset:2px}
+.folderRow.trackRow{background:var(--n3)}
+.folderRow .trackLabel{background:var(--n5);display:flex;gap:0;min-width:0}
+.folderRow .trackLabel .btn.icon,.labelTitle .btn.folderAdd{width:24px;height:24px;min-width:24px;flex:none;display:grid;place-items:center;padding:0}
+.folderName{display:flex;align-items:center;flex:1;min-width:0;gap:7px;padding:0 5px;border-radius:4px}
+.folderName svg{color:var(--tag)}
+.folderName b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;min-width:0}
+.folderName span{margin-inline-start:auto;font-size:12px;color:var(--n17)}
+.folderName[aria-pressed=true]{background:var(--n9)}
+.folderSpan{position:absolute;top:38%;height:28%;border-inline:2px solid var(--tag);opacity:.72}
+.folderSpan::before{position:absolute;content:'';inset:0 0 auto;border-top:1px solid var(--tag)}
+.folderRow .tlLane{background:var(--n4)}
+.modal.folders .modalBody{overscroll-behavior:contain}
+.modal.folders .v31>.row{padding-block:6px}
+@media(hover:hover){.folderName:hover{background:var(--n8)}}
+.psdFile{white-space:normal;overflow-wrap:anywhere;margin-block:0 12px}
+.psdDialog>.row+.row{margin-block-start:8px}
+.v31Bar{display:flex;align-items:center;gap:4px;min-width:0}
+.v31Bar>.btn{flex:none}
+.v31Bar>span:first-child{font-size:12px;color:var(--n18)}
+.letterBox{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
+.letterStrip{display:flex;gap:3px;flex-wrap:wrap;max-height:124px;overflow:auto;overscroll-behavior:contain;scroll-padding-block:4px;padding-block:3px;margin-block-end:5px}
+.letterStrip button{background:var(--n6);min-width:27px;max-width:100%;height:29px;padding-inline:6px;border-radius:4px;font-size:14px;position:relative;color:var(--n21);overflow:hidden}
+.letterStrip button.hasDetail::after{content:'';position:absolute;bottom:2px;inset-inline:30%;height:2px;background:currentColor}
+.letterStrip button[aria-pressed=true]{background:var(--c-accent);color:var(--c-accentInk)}
+.letterStrip button[aria-pressed=true]:focus-visible{outline-color:var(--c-accentInk)}
+.v31 .row.letterField>span{flex:0 0 64px}
+.v31 .row.letterField>div{min-width:0;display:flex;align-items:center;gap:4px}
+.v31 .letterField .num,.v31 .letterField .colorbox{min-width:0;flex:1}
+.v31 .diamond{min-width:24px}
+.v31Fold{border-top:1px solid var(--n9);padding-top:6px;margin-block:5px}
+.v31Fold>summary{cursor:pointer;min-height:26px;font-size:12px;color:var(--n20);padding-block:4px}
+.v31Fold>.row{margin-block:5px}
+.v31Fold>.btn{width:100%;margin-top:5px}
+@media (hover:hover){.letterStrip button:not([aria-pressed=true]):hover{background:var(--n9)}}
+.pinOverlay{position:absolute;inset:0;z-index:6;width:100%;height:100%;overflow:visible;touch-action:none;cursor:crosshair;pointer-events:auto}
+.pinPanel{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.pinPanel .v31Bar .puppetTool{font-size:12px;padding-inline:6px 8px;min-height:27px;font-weight:600}
+.pinPanel .v31Bar .puppetTool.active{color:var(--c-accentInk);background:var(--c-accent)}
+.pinPanel .hint{margin:3px 0;font-size:12px}
+.pinPanel .v31Fold{margin:2px 0}
+.pinPanel .row>div>.drop{flex:1;min-width:0}
+.pinPanel .row>div>.num{min-width:0}
+.inspector .layerSource>.btn.icon{width:26px;padding:2px}
+.psdDialog .hint{margin-top:16px}
+
+dialog.modal.music,dialog.modal.performancePanel{width:min(560px,calc(100vw - 20px));min-width:0;max-width:none;max-height:calc(100dvh - 28px);overscroll-behavior:contain;overflow:auto;background:var(--n3);border:1px solid var(--n10);font-size:13px}
+dialog.modal:is(.music,.performancePanel) .modalBody{padding:14px 20px 18px;color:var(--n21)}
+dialog.modal:is(.music,.performancePanel) .modalFoot{padding-top:12px;gap:8px;margin:0;border-color:var(--n8);flex-wrap:wrap}
+.v31 :is(.modalFoot,.musicSummary) .btn{min-height:32px}
+.v31 .modalFoot .btn.solid{min-width:108px}
+.musicTools{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.v31Modes{display:flex;min-width:0;gap:2px;padding:3px;border-radius:6px;background:var(--n5)}
+.v31Modes button{flex:1;min-width:0;min-height:32px;padding:4px 6px;color:var(--n18);border-radius:4px;white-space:normal}
+.v31Modes button[aria-pressed=true]{color:var(--n1);background:var(--n22);font-weight:600}
+.v31Modes button:hover:not([aria-pressed=true]){color:var(--n22);background:var(--n8)}
+.v31Progress,.musicSummary,.beatDestinations{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--n18);min-width:0}
+.v31Progress progress{flex:1;height:5px;accent-color:var(--n21);min-width:48px;appearance:none;background:var(--n8)}
+.v31Progress progress::-webkit-progress-bar{background:var(--n8)}
+.v31Progress progress::-webkit-progress-value{background:var(--n21)}
+.musicSummary b{color:var(--n23);font-variant-numeric:tabular-nums}
+.beatDestinations span{font-size:12px;font-variant-numeric:tabular-nums}
+.driveBands{display:grid;gap:9px;padding:12px 0;border-block:1px solid var(--n8)}
+.driveBand{display:grid;grid-template-columns:42px minmax(34px,1fr) 16px minmax(114px,1fr) minmax(75px,.65fr);align-items:center;gap:8px}
+.driveBand>svg{width:100%;color:var(--n17);height:24px}
+.driveBand>*{min-width:0}
+.songList{max-height:min(38dvh,262px);overflow:auto;overscroll-behavior:contain;padding:2px}
+.songPart{display:grid;grid-template-columns:32px 108px minmax(82px,1fr) minmax(84px,1fr);align-items:center;gap:8px;margin-block:6px}
+.songPart>*{min-width:0}
+.v31Error{color:var(--n22);padding-inline-start:9px;border-left:2px solid currentColor;overflow-wrap:anywhere}
+.keyPoint[data-linked]::before{content:'';position:absolute;bottom:-1px;left:4px;width:7px;border-bottom:2px solid currentColor}
+.marker.musicMark[data-part]::before{content:'';position:absolute;top:0;height:3px;left:1px;right:1px;background:var(--n22)}
+@media(max-width:530px){
+  dialog.modal:is(.music,.performancePanel) .modalBody{padding:10px 12px 12px}
+  .driveBand{grid-template-columns:minmax(40px,1fr) minmax(105px,1fr) minmax(72px,.7fr);gap:4px}
+  .driveBand>svg{display:none}
+  .songPart{grid-template-columns:32px 1fr 1fr;gap:4px}
+  .songPart>*:last-child{grid-column:2/-1}
+  .v31Modes{display:grid;grid-template-columns:1fr 1fr}
+}
+
+.compActions{flex-wrap:wrap;gap:6px}
+.compActions .btn{flex:1 1 110px;min-width:0}
+dialog.modal.performancePanel{width:min(592px,calc(100vw - 20px))}
+.measure{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.measure :is(.hint,.v31Error){margin:0}
+.measureTotal{display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr;gap:10px;border-block:1px solid var(--n8);padding:14px 0}
+.measureTotal>div{display:grid;gap:6px;align-content:space-between;overflow-wrap:anywhere}
+.measureTotal span,.measureTitle,.measureHead,.measureRow small{color:var(--n17);font-size:12px}
+.measureTitle,.measureHead,.freezeStatus{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.measureTitle b{font-size:14px;letter-spacing:.02em;color:var(--n22)}
+.measureTotal strong{font-size:22px;line-height:1.18;letter-spacing:-.04em}
+.measureTotal strong small{font-weight:400;color:var(--n18);font-size:13px;letter-spacing:0}
+.measureTotal b{line-height:1.5;font-size:14px;font-weight:550}
+.measureList{max-height:min(36dvh,360px);overflow:auto;overscroll-behavior:contain;scroll-padding-block:3px}
+.measureRow{display:grid;grid-template-columns:minmax(0,1fr) 27px 22% 64px;gap:8px;align-items:center;min-height:32px}
+.measureRow+.measureRow{border-top:1px solid var(--n6)}
+.measureRow.effect{color:var(--n17);font-size:12px}
+.measureName{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px;padding-inline-start:var(--indent);align-items:center;min-width:0}
+.measureName>svg{margin-inline:auto}
+.measureName :is(.measureJump,span){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
+.measureName button{color:inherit}
+.measureJump{display:block;justify-self:stretch;font-weight:550}
+.measureJump:hover{text-decoration:underline}
+.measureName small{white-space:nowrap}
+.measureToggle,.measureActions .btn.icon{display:grid;place-items:center;border-radius:4px;width:24px;height:24px;padding:0}
+.measureToggle:hover{background:var(--n8)}
+.measureMeter{height:4px;background:var(--n7);border-radius:4px;overflow:hidden}
+.measureMeter i{display:block;height:100%;background:var(--n21);min-width:1px}
+.measureRow.effect .measureMeter i{background:var(--n16)}
+.measureTime{text-align:right;padding-inline-end:4px;white-space:nowrap}
+.freezeStatus{background:var(--n6);border-radius:5px;padding:12px}
+@media(max-width:518px){
+  .measureTotal{grid-template-columns:1fr 1fr}
+  .measureRow{grid-template-columns:minmax(0,1fr) 24px 52px;gap:4px}
+  .measureMeter{display:none}
+}
+
+/* Reserve space while scrubbing signed coordinates or 3-digit RGB channels. */
+.keyRow:is([data-property^="gc"],[data-property^="pp"]) .keyVector .num{width:64px;max-width:64px;flex:none}
+.keyRow[data-property^="gc"][data-property$="_tint"] .keyVector .num{width:40px}
+dialog.modal:is(.psd,.folders){min-width:0;width:min(456px,calc(100vw - 24px));max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain}
+@media (max-width:460px){
+  .modal:is(.psd,.folders) .modalFoot{flex-wrap:wrap;row-gap:8px}
+  .modal:is(.psd,.folders) .v31 .row{flex-wrap:wrap;row-gap:6px}
+  .modal:is(.psd,.folders) .v31 .row>div{min-width:min(100%,140px)}
+}

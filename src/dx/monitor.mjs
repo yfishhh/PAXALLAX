@@ -1,4 +1,5 @@
 import {call,closeDirectArea,native} from '../bridge.mjs'
+import {frozen} from '../frozen-frames.mjs'
 import {CommandDevice} from './command-device.mjs'
 import {SurfaceReader} from './surface-reader.mjs'
 import {FramePort,isolatedPlan} from './frame-port.mjs'
@@ -20,7 +21,8 @@ export class DesktopOutput{
     this.showing=false
   }
   prepare(state){
-    if(this.area&&this.plan!==state.p&&!this.busy){
+    if(this.area&&(this.plan!==state.p||this.freezeVersion!==frozen.version)&&!this.busy){
+      this.freezeVersion=frozen.version
       const isolated=typeof Worker!=='undefined'&&isolatedPlan(state.p)
       if(this.isolated!==isolated)this.shutdown()
       this.plan=state.p
@@ -31,6 +33,7 @@ export class DesktopOutput{
       if(this.closed)return closeDirectArea(area)
       this.area=area
       this.adapter=area.adapter
+      this.freezeVersion=frozen.version
       this.plan=state.p
       this.isolated=typeof Worker!=='undefined'&&isolatedPlan(state.p)
       if(this.isolated){
@@ -45,7 +48,7 @@ export class DesktopOutput{
     }).catch(e=>this.fail(e)).finally(()=>{this.opening=null})
   }
   supported(s){
-    return !!(this.engine&&this.plan===s.p&&s.directX&&s.playing&&!s.checker&&!s.guide&&!s.modal&&!s.loading&&!s.reviewPopup&&
+    return !!((!this.port||this.freezeVersion===frozen.version)&&this.engine&&this.plan===s.p&&s.directX&&s.playing&&!s.checker&&!s.guide&&!s.modal&&!s.loading&&!s.reviewPopup&&
       !s.working&&!s.menu&&!s.layerMenu&&!s.keyMenu&&!s.review&&!s.ramBuilding&&!s.modeling&&
       !s.home&&s.tool!=='placeShape'&&s.view==='camera'&&s.viewLayout==='1'&&!s.pathView&&
       !this.closed&&!this.reason)

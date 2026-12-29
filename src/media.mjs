@@ -80,11 +80,13 @@ function pumpWaves(){
     waveQueue.shift().run().finally(()=>{activeWaves--;pumpWaves()})
   }
 }
+import {frozen} from './frozen-frames.mjs'
 function commitResource(version,item){
   if(version!==mediaVersion){
     releaseResource(item)
     throw new DOMException('项目已切换','AbortError')
   }
+  if(frozen.entries.size)frozen.invalidateAsset(item.asset.id)
   releaseImage(resources.get(item.asset.id)?.el)
   resources.set(item.asset.id,item)
 }
@@ -514,6 +516,7 @@ function releaseResource(r){
 export function discardAsset(id){
   const r=resources.get(id)
   if(r)releaseResource(r)
+  if(frozen.entries.size)frozen.invalidateAsset(id)
   resources.delete(id)
 }
 export function clearMedia(){
@@ -612,10 +615,15 @@ export class AheadMedia{
       if(primeVideoIndex(l,p)&&!--budget)break
     }
   }
+  tracks(p,f){
+    return this.onDemand&&!this.originals&&frozen.entries.size
+      ?pictureTracks(p,f,false,(p,id,t)=>frozen.covers(p,id,t))
+      :pictureTracks(p,f)
+  }
   matches(p,f){
     // An audio waveform may invalidate the scene at the same timestamp.
     // Reuse the video inputs only when every current resource still matches.
-    const tracks=pictureTracks(p,f).filter(l=>l.type==='video'&&playingAt(l,f))
+    const tracks=this.tracks(p,f).filter(l=>l.type==='video'&&playingAt(l,f))
     if(tracks.length!==this.readers.size+(this.aliases?.size||0))return false
     const aliases=sharedInputs(tracks)
     return tracks.every(l=>{
@@ -625,7 +633,7 @@ export class AheadMedia{
     })
   }
   async prepare(p,f,signal){
-    const all=pictureTracks(p,f)
+    const all=this.tracks(p,f)
     const convertingImage=converting()&&all.find(l=>l.type==='image'&&playingAt(l,f)&&pendingImage(resources.get(l.asset)?.el))
     const tracks=all.filter(l=>l.type==='video'&&playingAt(l,f))
     const aliases=this.aliases=sharedInputs(tracks)

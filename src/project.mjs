@@ -1,4 +1,8 @@
-import {transformMarkers,cleanBeatTracks} from './beat-marks.mjs'
+import {restoreFlow,guideTable,followerPose,morphPaths,followsAny,verifyFollowers} from './path-flow.mjs'
+import {cineDefaults,cineNames,restoreCine,activeCamera,cleanCuts,ride,drift} from './cine.mjs'
+import {restoreLinks,controllerReader,applyLinks} from './links.mjs'
+import {driveLayer,verifyRhythms} from './music-envelope.mjs'
+import {transformMarkers,cleanBeatTracks,reconcileBeats} from './beat-marks.mjs'
 import {pictureClocks} from './cadence.mjs'
 import {sizeError} from './resolutions.mjs'
 import {sourceTime,rate,clipFrames,moveSourcePicks,slowOf} from './retime.mjs'
@@ -40,7 +44,7 @@ import {matteModes,matteDefaults,matteNames,restoreMatte,validateMattes} from '.
 export {matteModes}
 import {particleDefaults,particleNames,restoreParticles,maxParticles} from './particle-spec.mjs'
 import {cleanGrade} from './grade.mjs'
-export const names={gradeMix:'调色强度',...particleNames,timeRemap:'时间重映射',
+export const names={...cineNames,count:'粒子数量',followProgress:'路径进度',followNormal:'法线偏移',followSpan:'分布跨度',morphAmount:'变形进度',gradeMix:'调色强度',...particleNames,timeRemap:'时间重映射',
   ...shapeLabels,...matteNames,position:'位置',spread:'分布范围',particleSize:'粒子大小',poi:'目标点',poiX:'目标点 X',poiY:'目标点 Y',poiZ:'目标点 Z',x:'位置 X',y:'位置 Y',z:'位置 Z',ax:'锚点 X',ay:'锚点 Y',rx:'旋转 X',ry:'旋转 Y',rz:'旋转 Z',scale:'缩放',scaleX:'缩放 X',scaleY:'缩放 Y',stretch:'宽高比',opacity:'不透明度',
   size:'字号',tracking:'字距',stroke:'描边',focal:'焦距',focus:'对焦距离',aperture:'光圈',blurLevel:'模糊量',w:'宽度',h:'高度',radius:'圆角',maskX:'蒙版 X',maskY:'蒙版 Y',maskW:'蒙版宽',maskH:'蒙版高',feather:'羽化',reveal:'显现进度',
   ...fractureNames,bevel:'圆角比例',twist:'扭转',bend:'弯曲',taper:'锥化',pipe:'管粗',turns:'圈数',inner:'内半径',
@@ -78,6 +82,10 @@ export function ensureSplitScale(l){
 }
 export const id=()=>Math.random().toString(36).slice(2,11)+Date.now().toString(36).slice(-4)
 import {tr} from './locale/i18n.mjs'
+import {detailTrack,detailSize} from './detail-tracks.mjs'
+import {validatePuppet} from './puppet.mjs'
+import {validateLetters} from './letters.mjs'
+import {readFolders} from './folders.mjs'
 export const empty=()=>({format:'Tideframe',version:2,...defaults,floatColors:true,blurLayers:true,title:tr('未命名合成'),width:1920,height:1080,fps:30,frames:450,bg:'#0c0c0c',bpm:120,beatOffset:0,markers:[],assets:[],comps:{},layers:[]})
 export const live=(l,f)=>l.start<=f&&f<l.end&&!l.hidden
 export const visual=l=>!['camera','audio','adjust','null','light'].includes(l.type)
@@ -95,7 +103,7 @@ export function layer(p,type,start=0,extras={}){
     physics:'off',gravity:2300,distance:Math.round(p.height*.48),velocity:0,bounce:.46,delay:.075,drift:0,spin:0,
     w:480,h:260,radius:0,shape:'rect',count:62,seed:17,wind:20,flow:42,particleSize:4,particle:'spark',
     reactive:'none',strength:8,reactSource:''}
-  if(type==='camera')Object.assign(l,{z:-focalDistance(p),focal:35,focus:focalDistance(p),aperture:32,dof:false,blurLevel:100,focusLock:false,nodeMode:extras.target?'two':'one',poiX:p.width/2,poiY:p.height/2,poiZ:0,target:''})
+  if(type==='camera')Object.assign(l,{...cineDefaults,z:-focalDistance(p),focal:35,focus:focalDistance(p),aperture:32,dof:false,blurLevel:100,focusLock:false,nodeMode:extras.target?'two':'one',poiX:p.width/2,poiY:p.height/2,poiZ:0,target:''})
   if(type==='shape')Object.assign(l,shapeStyle)
   if(type==='text')l.end=Math.min(p.frames,f+p.fps*4)
   if(type==='particles')Object.assign(l,particleDefaults,{w:p.width,h:p.height,blend:'screen',spreadX:p.width,spreadY:p.height,spreadZ:Math.round(p.width*.8),flowZ:0,count:180,particleSize:6})
@@ -128,6 +136,7 @@ export function canParent(p,l,parent,byId=null,verified=null){
   while(parent){
     const item=byId?byId.get(parent):p.layers.find(i=>i.id===parent)
     if(!item||!spatial(item)||seen.has(parent))return false
+    if(!verified&&item.pathFollow&&followsAny(p,seen,item.pathFollow.source,byId))return false
     if(verified?.has(parent))break
     seen.add(parent);parent=item.parent
   }
@@ -137,14 +146,31 @@ export function canParent(p,l,parent,byId=null,verified=null){
   return true
 }
 import {presentationLayers,sceneItem} from './presentation-layers.mjs'
+// The inspector and renderer share the exact same pre-transform evaluation.
+// Only evaluate the selected row and its controllers for the live readout.
+function layerProperties(l,at,frame,p,index,controls){
+  let item=evaluate(l,at,frame,p,index)
+  if(l.musicDrive)item=driveLayer(item,p,at)
+  return l.links?.length?applyLinks(item,controls()):item
+}
+export function linkedPropertiesAt(p,l,f){
+  const clocks=pictureClocks(p,f)
+  const timeFor=t=>clocks?.get(t.id)?.pose??f,at=timeFor(l)
+  return layerProperties(l,at,at,p,p.layers.indexOf(l)+1,()=>controllerReader(p,f,timeFor))
+}
 export function sceneAt(p,f,amplitude=()=>0,reference=null,observer=null,match=null,onDemand=false){
   // Cuts, single-frame adjustments and camera activation stay frame-exact.
   const frame=reference?.f??f
   const clocks=reference?reference.clocks:pictureClocks(p,frame)
   const timeFor=l=>clocks?.get(l.id)?.pose??(match&&(l.id===match.camera||l.id===match.plate||l.surfaceTrack?.camera===match.camera)?match.frame:f)
+  let controllers
+  const controls=()=>controllers??=controllerReader(p,frame,timeFor)
   const calculate=(l,i)=>{
     const step=clocks?.get(l.id),at=timeFor(l)
-    let item=evaluate(l,at,step?.pose!=null||match&&at!==f?at:frame,p,i+1)
+    let item=layerProperties(l,at,step?.pose!=null||match&&at!==f?at:frame,p,i+1,controls)
+    if(l.type==='camera'&&l.rail)item=ride(item,at,p)
+    if(item.morph&&item.morph.enabled!==false)item={...item,_pathBlend:morphPaths(item)}
+    if(l.pathFollow)item={...item}
     if(step)item={...item,_pictureFrame:step.picture,_poseFrame:step.pose}
     return item.type==='model'&&item.modelKind==='mesh'?{...item,rigSeconds:((step?.pose??f)-item.origin)/p.fps}:item
   }
@@ -153,7 +179,7 @@ export function sceneAt(p,f,amplitude=()=>0,reference=null,observer=null,match=n
   const layers=partial?partial.candidates:p.layers.map(calculate)
   const map=partial?null:new Map(layers.map(l=>[l.id,l])),cache=new Map()
   const lookup=partial?partial.lookup:id=>map.get(id)
-  const camera=layers.find(l=>l.type==='camera'&&live(l,frame))
+  const camera=activeCamera(p,frame,layers)
   function parentMatrix(l){
     const m=l.parent?mul(world(l.parent),l.bind):l.bind
     // Flatten inherited depth for a 2D child without baking over its bind.
@@ -161,6 +187,7 @@ export function sceneAt(p,f,amplitude=()=>0,reference=null,observer=null,match=n
     if(l.three||!(m[2]||m[6]||m[8]||m[9]||m[14]))return m
     return [m[0],m[1],0,0,m[4],m[5],0,0,0,0,1,0,m[12],m[13],0,1]
   }
+  let guides
   function world(id,grid=false){
     if(!grid&&cache.has(id))return cache.get(id)
     const l=lookup(id)
@@ -185,7 +212,21 @@ export function sceneAt(p,f,amplitude=()=>0,reference=null,observer=null,match=n
     const baseS=Math.max(.0001,s/100)
     const kx=Math.max(.0001,(l.scaleX??100)/100),ky=Math.max(.0001,(l.scaleY??100)/100)
     const sx=baseS*kx*(l.stretch/100),sy=baseS*ky,sz=baseS*Math.sqrt(kx*ky)
-    const m=chain(parentMatrix(l),translate(x,y,l.three?z:0),grid?ident():rotate(l.three?l.rx:0,l.three?l.ry:0,rz),
+    const parent=parentMatrix(l)
+    const guide=l.pathFollow&&l.pathFollow.enabled!==false&&lookup(l.pathFollow.source)
+    let basis=parent
+    if(guide?.type==='shape'&&guide!==l){
+      const tab=guideTable(guides??=new Map(),guide,l.pathFollow.index)
+      const guideWorld=world(guide.id),inv=inverse(parent)
+      ;[x,y,z,rz]=followerPose(l,guide,tab,guideWorld,inv,grid,x,y,z,rz)
+      if(l._pathRun){
+        const point=pos(parent,x,y,l.three?z:0)
+        basis=guideWorld.slice()
+        if(!l.three){basis[2]=basis[6]=basis[8]=basis[9]=0;basis[10]=1}
+        basis.splice(12,3,...point);x=y=z=0
+      }
+    }
+    const m=chain(basis,translate(x,y,l.three?z:0),grid?ident():rotate(l.three?l.rx:0,l.three?l.ry:0,rz),
       l.type==='camera'?ident():scale(sx,sy,sz))
     if(!grid)cache.set(id,m)
     return m
@@ -193,14 +234,21 @@ export function sceneAt(p,f,amplitude=()=>0,reference=null,observer=null,match=n
   const base=translate(p.width/2,p.height/2,-focalDistance(p))
   let eye=camera?world(camera.id):base
   let poi=null
-  if(camera?.nodeMode==='two'){
+  if(camera?._heading){
+    poi=pos(eye).map((v,i)=>v+pos(parentMatrix(camera),...camera._heading,0)[i]*Math.max(camera.focus,1))
+    eye=mul(lookAt(pos(eye),poi),rotate(camera.rx,camera.ry,camera.rz))
+  }else if(camera?.nodeMode==='two'){
     poi=lookup(camera.target)&&camera.target!==camera.id?pos(world(camera.target),...targetPoint(camera,camera.target)):
       pos(parentMatrix(camera),camera.poiX,camera.poiY,camera.poiZ)
     eye=mul(lookAt(pos(eye),poi),rotate(camera.rx,camera.ry,camera.rz))
   }
+  if(camera)eye=drift(eye,camera,timeFor(camera),p.fps)
+  const actualEye=eye
   if(observer)eye=observer.eye
   const view=inverse(eye),flat=inverse(base),focal=observer?observer.focal:camera?p.width*clamp(camera.focal,1,500)/36:focalDistance(p)
-  const focus=Math.max(.01,(poi&&camera.focusLock)?pos(view,...poi)[2]:camera?.focus??focalDistance(p))
+  const subject=camera?.focusTarget&&camera.focusTarget!==camera.id&&lookup(camera.focusTarget)
+  const focusPoint=subject?pos(world(subject.id)):poi&&camera?.focusLock?poi:null
+  const focus=Math.max(.01,(focusPoint?pos(observer?inverse(actualEye):view,...focusPoint)[2]:camera?.focus??focalDistance(p))+(camera?.focusOffset||0))
   const ortho=observer?.ortho||0
   const display=observer?.frame?{...p,...observer.frame}:p
   const aperture=!observer&&camera?.dof?Math.max(0,camera.aperture*camera.blurLevel*.01):0
@@ -224,6 +272,7 @@ export function sceneAt(p,f,amplitude=()=>0,reference=null,observer=null,match=n
     const inverseDepth=Math.abs(plane)<1e-9?[0,0,1/Math.max(m[14],.001)]:[nx*p.width/(zoom*plane),ny*p.height/(zoom*plane),nz/plane]
     return {mat,zoom,project,ortho,inverseDepth,depth:m[14],sortDepth:Math.round((ortho?m[14]:rayDepth)*1e5)/1e5}
   }
+  for(const l of layers)if(l.pathFollow)world(l.id)
   const visible=layers.filter(l=>live(l,frame)&&(!observer||l.three)&&(visual(l)||l.type==='adjust')).map(l=>
     reference&&(l.motionBlur!==true||l.type==='adjust')?sceneItem(reference,l.id):l)
   // Respect 2D and adjustment-layer boundaries. Sort each 3D stack front to back.
@@ -250,17 +299,27 @@ export function volumeAt(p,l,f){
   if(l.fadeOut>0)gain*=clamp((l.end-f)/(p.fps*l.fadeOut),0,1)
   return clamp(gain,0,1)
 }
-export function trimRange(p,l){
+export function trimRange(p,l,assets){
   if(l.remapOn)return [0,p.frames]
+  let lo,hi
   if(l.type==='comp'){
     const c=p.comps[l.compId]
-    return [Math.max(0,l.origin-Math.round(l.source*p.fps)),Math.min(p.frames,l.origin+Math.ceil((c.frames/c.fps-l.source)*p.fps-1e-7))]
+    lo=l.origin-Math.round(l.source*p.fps)
+    hi=l.origin+Math.ceil((c.frames/c.fps-l.source)*p.fps-1e-7)
+  }else if(l.type==='video'||l.type==='audio'){
+    const asset=assets?assets.get(l.asset):p.assets.find(a=>a.id===l.asset)
+    if(!asset?.duration)return [0,p.frames]
+    const speed=rate(l)
+    lo=Math.round(l.origin-l.source*p.fps/speed)
+    hi=l.origin+clipFrames(asset.duration-l.source,p.fps,speed)
+  }else return [0,p.frames]
+  // Reversed sources can reveal their tail at the left and their head at
+  // the right. Mirror the source interval before clipping to the comp.
+  if(l.reversed){
+    const sum=l.start+l.end
+    ;[lo,hi]=[sum-hi,sum-lo]
   }
-  const asset=p.assets.find(a=>a.id===l.asset)
-  if(asset?.duration&&['video','audio'].includes(l.type)){
-    return [Math.max(0,Math.round(l.origin-l.source*p.fps/rate(l))),Math.min(p.frames,l.origin+clipFrames(asset.duration-l.source,p.fps,rate(l)))]
-  }
-  return [0,p.frames]
+  return [Math.max(0,lo),Math.min(p.frames,hi)]
 }
 export function normalize(p,restoreEffects){
   const work=projectSteps(p,restoreEffects)
@@ -296,7 +355,7 @@ function* projectSteps(p,restoreEffects){
   return p
 }
 function* normalizeScene(p,restoreEffects){
-  if(!p||p.format!=='Tideframe'||![1,2].includes(p.version)||!Array.isArray(p.layers)||!Array.isArray(p.assets))throw Error('请选择 PAXALLAX3.0 .pvx 工程')
+  if(!p||p.format!=='Tideframe'||![1,2].includes(p.version)||!Array.isArray(p.layers)||!Array.isArray(p.assets))throw Error('请选择 PAXALLAX3.2 .pvx 工程')
   if(sizeError(p.width,p.height))throw Error('合成参数超出范围，'+sizeError(p.width,p.height))
   for(let [k,min,max] of [['fps',1,120],['frames',1,2160000]])if(!Number.isInteger(p[k])||p[k]<min||p[k]>max)throw Error('合成参数超出范围')
   if(typeof p.title!=='string'||!/^#[0-9a-f]{6}$/i.test(p.bg)||!Number.isFinite(p.bpm)||p.bpm<=0||!Number.isFinite(p.beatOffset)||!Array.isArray(p.markers)||p.markers.some(n=>!Number.isInteger(n))||p.layers.length>10000)throw Error('合成设置或标记数据有误')
@@ -315,8 +374,17 @@ function* normalizeScene(p,restoreEffects){
   for(const a of p.assets){
     if(typeof a.id!=='string'||!['image','video','audio','model'].includes(a.type)||typeof a.name!=='string'||assetIds.has(a.id))throw Error('素材清单不正确')
     if(a.builtin&&!['skyline.png','skyline.wav'].includes(a.builtin))throw Error('内置素材不可用')
+    if(a.psd!=null){
+      const q=a.psd
+      if(a.type!=='image'||typeof q.book!=='string'||!/^[a-z0-9_-]{1,80}$/i.test(q.book)||
+          ![q.key,q.fallback,q.name].every(s=>typeof s==='string'&&s.length<=50000)||
+          ![q.x,q.y].every(Number.isFinite)||typeof q.merged!=='boolean'||
+          (q.png!=null&&(typeof q.png!=='string'||!q.png.startsWith('data:image/png;base64,')))||
+          (!q.png&&(typeof a.path!=='string'||!/[.]psd$/i.test(a.path))))throw Error('PSD 内嵌图片有误')
+    }
     assetIds.add(a.id)
   }
+  const folders=new Map()
   let n=0,effectCount=0
   for(let l of p.layers){
     if(++n%24===0)yield
@@ -326,6 +394,9 @@ function* normalizeScene(p,restoreEffects){
     delete l._pictureFrame;delete l._poseFrame
     if(l.mirrorX!=null)l.mirrorX=l.mirrorX===true
     if(l.mirrorY!=null)l.mirrorY=l.mirrorY===true
+    readFolders(l,folders)
+    validateLetters(l)
+    validatePuppet(l)
     validateBoard(l)
     validateDepth(l)
     validatePlanePin(l)
@@ -411,15 +482,18 @@ function* normalizeScene(p,restoreEffects){
       if(m.space!=null&&!['layer','frame'].includes(m.space))throw Error('蒙版坐标系有误')
       if(!/^ms[a-z0-9]{4,24}$/.test(m.id)||typeof m.name!=='string'||!['add','subtract','intersect','difference'].includes(m.mode)||!Array.isArray(a)||a.length<18||a.length%6||!a.every(Number.isFinite)||!['feather','opacity','expand','x','y'].every(k=>Number.isFinite(l[m.id+'_'+k])))throw Error('蒙版参数有误')
     }
-    if(l.type==='shape'&&l.shape==='path'&&(!Array.isArray(l.path)||!l.path.length||l.path.length>2000||l.path.some(a=>!Array.isArray(a)||a.length<18||a.length%6||!a.every(Number.isFinite))))throw Error('路径形状数据有误')
+    if(l.type==='shape'&&l.shape==='path'&&(!Array.isArray(l.path)||!l.path.length||l.path.length>2000||l.path.some(a=>!Array.isArray(a)||a.length<(l.openPath?12:18)||a.length%6||!a.every(Number.isFinite))))throw Error('路径形状数据有误')
     if(l.lyricTime!=null&&(!Array.isArray(l.lyricTime)||l.lyricTime.length>3000||!l.lyricTime.every(t=>Number.isFinite(t)&&t>=0&&t<=1)))throw Error('歌词时间标记无效')
+    restoreCine(l)
+    restoreLinks(l)
+    restoreFlow(l)
     validateTracking(l)
     for(const [prop,keys] of Object.entries(l.k)){
       const base=baseValue(l,prop),array=Array.isArray(base),match=boneMatch(prop)
       const bone=match&&!match[3]&&l.type==='model'&&Number(match[1])<16000
       if(match&&!bone)throw Error('关键帧骨骼通道无效')
       if((!Object.hasOwn(l,prop)&&!Object.hasOwn(vectors,prop)&&!bone)||!Array.isArray(keys)||(!array&&!Number.isFinite(base))||
-        (array&&!((Object.hasOwn(vectors,prop)||bone)&&base.every(Number.isFinite))&&!(isPath(prop)&&(l.masks.some(m=>m.id+'_path'===prop)||l.type==='shape'&&shapeTrack(prop)))))throw Error('关键帧属性有误')
+        (array&&!((Object.hasOwn(vectors,prop)||bone||detailTrack(prop)&&base.length===detailSize(prop))&&base.every(Number.isFinite))&&!(isPath(prop)&&(l.masks.some(m=>m.id+'_path'===prop)||l.type==='shape'&&shapeTrack(prop)))))throw Error('关键帧属性有误')
       for(const [n,k] of keys.entries()){
         if(n&&n%2048===0)yield
         if(!Number.isInteger(k.f)||(n>0&&keys[n-1].f>=k.f)||!(array?Array.isArray(k.v)&&k.v.length===base.length&&k.v.every(Number.isFinite):Number.isFinite(k.v))||
@@ -433,7 +507,11 @@ function* normalizeScene(p,restoreEffects){
       if(effectCount>=384){effectCount=0;yield}
     }
   }
+  cleanCuts(p)
+  verifyFollowers(p,byId)
   validateMattes(p,byId)
+  verifyRhythms(p)
+  reconcileBeats(p)
   p.version=2
   if(n>0&&n<24)yield
   return p
@@ -452,6 +530,7 @@ export function reframeProject(p,w,h){
       const delta=[dx,dy,prop==='position'&&l.type==='camera'?-((w-p.width)*35/36):0]
       axis.forEach((a,i)=>{l[a]+=delta[i];for(const k of l.k[prop]||[])k.v[i]+=delta[i]})
     }
+    if(l.pathFollow){l.pathFollow.origin[0]+=dx;l.pathFollow.origin[1]+=dy}
     if(l.type==='camera'){
       const dz=(w-p.width)*35/36
       l.focus=Math.max(.01,l.focus+dz)
@@ -483,6 +562,7 @@ export function resizeProject(p,w,h,fps,frames){
       l.k[prop]=Array.from(new Map(keys.map(k=>[retime(k.f),{...k,f:retime(k.f)}])).values())
     }
   }
+  cleanCuts(p,retime,frames)
   if(ratio!==1){transformMarkers(p,retime);p.beatOffset=retime(p.beatOffset)}
   Object.assign(p,{width:w,height:h,fps,frames})
 }

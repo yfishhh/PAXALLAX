@@ -1,3 +1,4 @@
+import {QueueIndicator} from './queue-panel.jsx'
 import {prepareLabels} from './workspace-layout.mjs'
 import {prepareSurface} from './display-surface.mjs'
 import {commandLabel} from './keymap.mjs'
@@ -114,10 +115,11 @@ export function Home({s}){
   const stamp=time=>{const date=new Date(time);return Number.isFinite(+date)?dates.format(date):''}
   return <main className="startPage">
     <header className="homeMast">
-      <div className="homeBrand"><TemplateIcon size={24}/><b>PAXALLAX3.0</b></div>
+      <div className="homeBrand"><TemplateIcon size={24}/><b>PAXALLAX3.2</b></div>
       <div className="homeMastActions">
         <span className="homeVersion">STUDIO</span>
         <div className="homeMastButtons">
+          <QueueIndicator home/>
           <Button className="homeTextBtn" icon={Palette} size={14} tip="偏好设置 (Ctrl+,)" onClick={()=>modal('prefs')}>偏好设置</Button>
           <Button className="homeTextBtn" icon={Keyboard} size={14} tip="快捷键 (?)" onClick={()=>modal('help')}>快捷键</Button>
         </div>
@@ -135,7 +137,7 @@ export function Home({s}){
           <CalibrationRuler/>
         </div>
         <div className="homeWord">
-          <h1>PAXALLAX3.0</h1>
+          <h1>PAXALLAX3.2</h1>
           <p>手绘与抠图 · 骨骼动画 · 三维合成</p>
         </div>
       </section>

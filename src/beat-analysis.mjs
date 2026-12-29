@@ -39,10 +39,12 @@ function avg(a,lo,hi){
   return v/Math.max(1,hi-lo)
 }
 const max2=(a,b)=>a>b?a:b
-export function scanDrums(pcm){
+export function scanDrums(pcm,withBands=false){
   const frames=Math.ceil(pcm.length/H),scale=pcm instanceof Int16Array?1/32768:1
   const peaks=new Float32Array(Math.ceil(frames/2)),events=[]
-  if(!frames)return {events,peaks}
+  const energy=withBands?new Float32Array(peaks.length*3):null
+  const result=energy?{events,peaks,energy}:{events,peaks}
+  if(!frames)return result
   const rms=new Float32Array(frames),flux=new Float32Array(frames),body=new Float32Array(frames),kick=new Float32Array(frames)
   const level=new Float32Array(frames),spread=new Float32Array(frames),bright=new Float32Array(frames)
   const r=new Float64Array(N),im=new Float64Array(N)
@@ -60,7 +62,7 @@ export function scanDrums(pcm){
     rms[n]=Math.sqrt(power/H)
     ceiling=max2(ceiling,peak)
   }
-  if(ceiling<.0002)return {events,peaks}
+  if(ceiling<.0002)return result
   const silence=Math.max(.00007,ceiling*.00045)
   // Positive spectral differences against a 15ms reference. A local max
   // across nearby bins rejects sustained harmonics with small pitch drift.
@@ -86,6 +88,14 @@ export function scanDrums(pcm){
       maximum=max2(maximum,on[k])
       total+=on[k]
     }
+    // Reuse this pass for spectrum motion. Peak-pool both hops to
+    // preserve short attacks even when a 100 Hz window straddles a beat.
+    if(energy){
+      const j=3*(n>>1)
+      energy[j]=max2(energy[j],Math.sqrt(e[0]**2+e[1]**2))
+      energy[j+1]=max2(energy[j+1],Math.sqrt(e[2]**2+e[3]**2+e[4]**2))
+      energy[j+2]=max2(energy[j+2],Math.sqrt(e[5]**2+e[6]**2))
+    }
     const low=on[0]+.60*on[1],mid=on[2]+.72*on[3],top=on[4]+on[5]+.75*on[6]
     kick[n]=low;body[n]=low+.65*mid
     bright[n]=top
@@ -99,7 +109,7 @@ export function scanDrums(pcm){
     const v=(flux[i-1]||0)*.25+flux[i]*.5+(flux[i+1]||0)*.25
     novelty[i]=v;highest=max2(highest,v)
   }
-  if(highest<silence*2)return {events,peaks}
+  if(highest<silence*2)return result
   let tail=frames-1
   while(tail>0&&rms[tail]<silence)tail--
   for(let i=0;i<frames;i++){
@@ -169,7 +179,7 @@ export function scanDrums(pcm){
     }
     e.accent=e.emphasis>=0
   }
-  return {events,peaks}
+  return result
 }
 
 

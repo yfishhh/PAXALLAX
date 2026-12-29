@@ -19,6 +19,9 @@ uniform vec2 wheelBlend;
 uniform vec4 bands[8];
 uniform vec4 pick,pickRange;
 uniform bool showKey,useCurve,useBands,useTone;
+uniform bool useRelations,useMixer;
+uniform vec4 mixer[3],gradient,mapInk[3],winStyle,winRect;
+uniform vec2 halation;
 uniform vec4 textureStyle,edge,grit;
 const vec3 luminance=vec3(.2126,.7152,.0722);
 float yOf(vec3 col){return dot(col,luminance);}
@@ -66,6 +69,41 @@ vec3 selective(vec3 col){
   hsl.z=clamp(hsl.z+delta.z*chromatic*.46,0.,1.);
   return fromHsl(hsl);
 }
+float areaWeight(){
+  if(winStyle.x<.5)return 1.;
+  vec2 d=(uv-winRect.xy)*resolution;
+  vec2 dir=vec2(cos(winStyle.y),sin(winStyle.y));
+  vec2 local=vec2(dot(d,dir),dot(d,vec2(-dir.y,dir.x)))/(winRect.zw*resolution);
+  float m;
+  if(winStyle.x>2.5){
+    float v=clamp(.5+.5*local.x,0.,1.);
+    m=mix(v,v*v*(3.-2.*v),winStyle.z);
+  }else{
+    float r=winStyle.x<1.5?length(local):max(abs(local.x),abs(local.y));
+    float aa=1./max(1.,min(winRect.z*resolution.x,winRect.w*resolution.y));
+    m=1.-smoothstep(1.-max(aa,winStyle.z),1.+aa*.5,r);
+  }
+  return winStyle.w>.5?1.-m:m;
+}
+// Move chroma toward grey only as far as needed to fit the requested luma.
+vec3 fitLuma(vec3 c,float y){
+  vec3 delta=c-yOf(c);
+  float low=max(-min(delta.r,min(delta.g,delta.b)),.00001);
+  float high=max(max(delta.r,max(delta.g,delta.b)),.00001);
+  return y+delta*min(1.,min(y/low,(1.-y)/high));
+}
+vec3 secondary(vec3 c){
+  vec3 hsl=toHsl(c);
+  vec3 x=(vec3(hsl.x/360.,yOf(c),hsl.y)*1023.+.5)/1024.;
+  vec3 h=texture(curveMap,vec2(x.x,.75)).rgb-.5;
+  float lum=texture(curveMap,vec2(x.y,.75)).a;
+  float sat=texture(curveMap,vec2(x.z,.25)).a;
+  float mixIn=smoothstep(0.,.14,hsl.y);
+  hsl.x+=h.x*360.*mixIn;
+  hsl.y=clamp(hsl.y*(1.+2.*h.y)*4.*lum*sat,0.,1.);
+  hsl.z=clamp(hsl.z+h.z*mixIn,0.,1.);
+  return fromHsl(hsl);
+}
 // Tetrahedral interpolation follows the neutral diagonal exactly, even on
 // GPUs that use fixed-point interpolation weights for half-float textures.
 vec3 lookupCube(vec3 p){
@@ -99,9 +137,20 @@ vec3 look(vec3 src){
     c=mix(vec3(yOf(c)),c,sat);
   }
   if(useBands)c=selective(clamp(c,0.,1.));
+  if(useRelations)c=secondary(clamp(c,0.,1.));
   if(useCurve){
     vec3 x=(clamp(c,0.,1.)*1023.+.5)/1024.;
-    c=vec3(texture(curveMap,vec2(x.r,.5)).r,texture(curveMap,vec2(x.g,.5)).g,texture(curveMap,vec2(x.b,.5)).b);
+    c=vec3(texture(curveMap,vec2(x.r,.25)).r,texture(curveMap,vec2(x.g,.25)).g,texture(curveMap,vec2(x.b,.25)).b);
+  }
+  if(useMixer){
+    vec4 v=vec4(clamp(c,0.,1.),1.);
+    c=vec3(dot(mixer[0],v),dot(mixer[1],v),dot(mixer[2],v));
+    if(gradient.w>.5)c=fitLuma(c,yOf(v.rgb));
+  }
+  if(gradient.x>0.){
+    float y=clamp(yOf(c),0.,1.);
+    vec3 ink=y<gradient.y?mix(mapInk[0].rgb,mapInk[1].rgb,y/gradient.y):mix(mapInk[1].rgb,mapInk[2].rgb,(y-gradient.y)/(1.-gradient.y));
+    c=mix(c,mix(ink,fitLuma(ink,y),gradient.z),gradient.x);
   }
   if(lutStrength>0.){
     vec3 p=clamp((c-domainMin)/(domainMax-domainMin),0.,1.);
@@ -117,7 +166,7 @@ vec3 finishStyle(vec3 c,vec3 src){
       +texture(sourceFrame,uv+vec2(0.,d.y))+texture(sourceFrame,uv-vec2(0.,d.y));
     if(avg.a>.00001)c+=vec3(detail*yOf(src-straight(avg))*(detail>0.?1.78:.9));
   }
-  if(textureStyle.y>0.||textureStyle.z>0.){
+  if(textureStyle.y>0.||textureStyle.z>0.||halation.x>0.){
     vec3 blur=vec3(0.),halo=vec3(0.);
     float weights=0.,brights=0.;
     // A low-discrepancy disc keeps the cost bounded for broad, soft veils.
@@ -137,6 +186,11 @@ vec3 finishStyle(vec3 c,vec3 src){
       if(textureStyle.z>0.&&brights>.00001){
         halo=look(halo/brights)*(brights/weights);
         c+=(1.-clamp(c,0.,1.))*halo*textureStyle.z*1.5;
+      }
+      if(halation.x>0.){
+        float spill=max(0.,brights/weights-smoothstep(textureStyle.w-.12,textureStyle.w+.12,yOf(src)));
+        vec3 tint=fromHsl(vec3(halation.y,.92,.57));
+        c+=(1.-clamp(c,0.,1.))*tint*spill*halation.x*2.35;
       }
     }
   }
@@ -161,7 +215,7 @@ void main(){
   }else frame=texture(sourceFrame,uv);
   if(frame.a<=.000001){outColor=vec4(0.);return;}
   vec3 src=clamp(straight(frame),0.,1.);
-  float mask=qualifier(src);
+  float mask=qualifier(src)*areaWeight();
   vec3 c=look(src);
   if(cubeOrder==0)c=finishStyle(c,src);
   c=mix(src,clamp(c,0.,1.),amount*mask);

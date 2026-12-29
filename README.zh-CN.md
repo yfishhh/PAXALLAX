@@ -1,8 +1,38 @@
-# PAXALLAX 3.0
+# PAXALLAX 3.2
 
-[**下载 3.0 完整版 · Windows x64**](https://github.com/yfishhh/PAXALLAX/releases/download/v3.0.0/PAXALLAX3.0-Windows-x64.zip)　·　[版本说明与校验值](https://github.com/yfishhh/PAXALLAX/releases/tag/v3.0.0)　·　[English](README.md)
+[**下载 Windows x64 完整版**](https://github.com/yfishhh/PAXALLAX/releases/download/v3.2.0/PAXALLAX3.2-Windows-x64.zip)　·　[版本说明及校验值](https://github.com/yfishhh/PAXALLAX/releases/tag/v3.2.0)　·　[中文指南](docs/3.2.md)　·　[English](README.md)
 
-PAXALLAX 是一款面向 **音乐 PV、歌词动画和动态片头** 的 Windows 剪辑与合成软件。你可以在波形上找落点，让字距在鼓点到来时收紧，再用同一条缓动曲线带动镜头。文字、模型、画笔和视频都放在同一条时间轴上，改一处就能回看它对整个镜头的影响。
+PAXALLAX 是一款制作 **音乐 PV、歌词动画和动态片头** 的 Windows 剪辑与合成软件。想让一张立绘在副歌第一拍抬手，可以给它布置关节，按两拍生成招手动作，再让镜头沿轨道推近。文字、视频、2D 立绘和 3D 模型共用一条时间轴。
+
+![PAXALLAX 3.2 实际渲染。左边标出人物关节，右边显示招手和踏步的输出效果](docs/character-rig.gif)
+
+*同一张透明图片的 4 秒动作。左侧叠加了求解后的关节位置，右侧是软件渲染的结果。下方标出动画关键帧。*
+
+## 让立绘动起来
+
+1. 导入透明背景的人物图片，在时间轴选中它，点 **属性 → 人物布控**。也能右键图片、视频或预合成图层进入。
+2. 选 **全身 16 关节** 或 **半身 10 关节**。透明图片可按轮廓初排。人物偏在一侧时，用「框定人物」圈出范围。拖动关节对齐原图，按住 Shift 同步两侧。拖菱形移动整套关节，按住 Alt 拖菱形只调整骨盆。
+3. 点 **开始摆姿**。将播放头移到下一拍，拖手腕或脚踝，肘膝会随之弯曲。想让人物屈膝，开启「双脚固定」再下移骨盆。「姿势打帧」一次记录整套关节。
+4. 展开 **生成动作**，选择招手、点头、呼吸起伏、重心摆动或全身的原地踏步。设置幅度和帧数，也可以点「两拍」按工程 BPM 换算时长。写入后按 **U** 查看关键帧，进曲线编辑器微调。
+5. 在 **姿势库** 保存常用动作。每个图层可保存 32 个姿势。复制到另一套骨架时会按骨长适配，半身和全身之间只传递共有的关节。镜像、复位和局部旋转都可以在摆姿时完成。
+
+每层一套布控。框选只用于定位初始关节。背景、多人、遮挡和交叉的四肢建议先抠图或拆层。视频中的人物由你设置的关键帧驱动。头发、衣摆还可以用原有的「木偶变形」加自由钉。
+
+[查看布控界面与时间轴](docs/puppet-2d.png) · [详细步骤和边界](docs/3.2.md#2d-人物布控) · [下载中英文离线图解](https://github.com/yfishhh/PAXALLAX/releases/download/v3.2.0/3.2-Guide.html)
+
+## 3.2 还可以做什么
+
+| 要完成的镜头 | 从哪里开始 |
+| --- | --- |
+| 沿曲线推镜，在鼓点切到另一台摄像机 | 选摄像机，在属性里绘制运镜轨道。调进度曲线、手持幅度、跟焦目标或机位切换。 |
+| 推镜时让标题字距收紧、粒子变密 | 给空对象添加联动滑块，把同一滑块映射到不同属性。摄像机的空间运动可另外交给父级空对象。 |
+| 让轮廓变形、虚线流动、歌词沿弧线排列 | 用形状的矢量动画与布尔运算编辑轮廓。在动效里设置文字、图层或粒子的路径跟随。 |
+| 给新歌套用自己做过的镜头 | 在「预设 → 镜头模板」保存或插入镜头。替换文字和素材，用 BPM 或指定拍数调整时长。 |
+| 上一镜导出时接着剪下一镜 | **Ctrl+M → 加入渲染队列**。队列会保留入队时的合成快照。导出期间保持软件打开，源文件留在原位。退出后未完成的任务需要从头重试。 |
+
+从 3.0 升级也会得到 [3.1 的六项工具](docs/3.1.md)，包括单帧性能分析与预合成冻结、图层文件夹、PSD 分层导入与同步、自由木偶钉、逐字动画和节拍联动。按 **F1 → 3.2 新功能** 查看入口。便携包里的 `3.2-Guide.html` 含 6 章、34 张中英文截图和一个摄像机交互实验。
+
+## 3.0 功能短片
 
 **《每一拍》**　2 分钟 · 中文画面说明，配乐与音效 · [下载 1080p60 原片](https://github.com/yfishhh/PAXALLAX/releases/download/v3.0.0/PAXALLAX-3.0-Every-Beat-1080p60.mp4)
 
@@ -10,9 +40,11 @@ https://github.com/user-attachments/assets/9643d350-c5d3-4bbc-a80d-8df246dca3e3
 
 ## 运行软件
 
-[下载完整压缩包](https://github.com/yfishhh/PAXALLAX/releases/download/v3.0.0/PAXALLAX3.0-Windows-x64.zip)，全部解压后打开 `PAXALLAX3.0.exe`。移动软件时请保留整个文件夹。完整版已带 Direct3D 11 渲染器、FFmpeg 和歌曲字幕、智能抠图、慢放补帧、深度估计所需的本地模型，下载后无需编译。
+[下载完整压缩包](https://github.com/yfishhh/PAXALLAX/releases/download/v3.2.0/PAXALLAX3.2-Windows-x64.zip)，全部解压后打开 `PAXALLAX3.2.exe`。移动软件时请保留整个文件夹。完整版已带 Direct3D 11 渲染器、FFmpeg 和歌曲字幕、智能抠图、慢放补帧、深度估计所需的本地模型，下载后无需编译。
 
 运行环境为 **Windows x64**、[.NET Framework 4.8](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48)、[WebView2 运行时](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section)及支持 WebGL 2 的显卡驱动。本地模型还需要 [Visual C++ v14 x64 运行库](https://aka.ms/vc14/vc_redist.x64.exe)。
+
+**从旧版升级。** 先保存并退出旧版。不同版本共用偏好设置、素材库和恢复目录。打开旧工程后建议按 **Ctrl+Shift+S** 另存一份，保留原文件供旧版使用。[历史 3.0 发行包](https://github.com/yfishhh/PAXALLAX/releases/tag/v3.0.0) 仍可下载。
 
 按 **F1** 查看快捷键，在「偏好设置 → 外观与工作区 → 界面语言」切换简体中文或 English。
 
@@ -27,7 +59,7 @@ git clone https://github.com/yfishhh/PAXALLAX.git
 Set-Location PAXALLAX
 npm ci
 npm run desktop
-.\PAXALLAX3.0\PAXALLAX3.0.exe
+.\PAXALLAX3.2\PAXALLAX3.2.exe
 ```
 
 首次构建会从 NuGet 下载并校验 WebView2 SDK，安装指定版本的着色器工具并编译 C++ Direct3D 11 渲染器。若只需 WebGL 版，可在全新目录执行 `npm run desktop -- -SkipDirectX`。[构建说明](docs/BUILD.md)列出下载项和离线构建方法。
@@ -158,10 +190,13 @@ node tools/orbit.mjs
 npm test
 npm run test:locale
 npm run test:rig
+npm run test:32
 npm run test:render
 ```
 
 最后一项在无界面 Edge 中绘制测试场景，逐像素比较 RGBA 数据。桌面音频与曲线预设验证见[构建指南](docs/BUILD.md#中文)。
+
+[2D 骨架求解](src/figure.mjs)与[轮廓初排](src/figure-fit.mjs)独立于[操作面板](src/figure-panel.jsx)。[木偶网格](src/puppet-draw.mjs)由两种渲染后端共用。Windows 队列和 GPU 对照检查见[3.2 构建与验证](docs/BUILD.md#verify-32--验证-32)。
 
 ## 授权
 

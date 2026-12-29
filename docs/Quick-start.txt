@@ -1,5 +1,49 @@
-PAXALLAX 3.0  /  Windows x64
-Quick start
+PAXALLAX 3.2  /  Windows x64
+Quick start · 3.2.0
+
+Start with 3.2
+  Save and close earlier versions before launching 3.2. Versions 3.0, 3.1 and 3.2 share local preferences, libraries and recovery storage. Use Ctrl+Shift+S to keep a separate copy of an older project.
+  1. Select a camera and choose Draw rail or Three-point arc. Drag squares for knots and circles for tangents. Press Esc to leave rail editing. Keyframe Rail progress or replace those keys with even or eased timing.
+  2. Choose Add control slider on a null, or right-click selected layers and choose New linked controller. Parents pass on transforms. Sliders drive parameters. One null can do both.
+  3. Shape properties include morphs, stroke drawing and flowing dashes. Shift+Enter finishes an open pen path. Combine closed shapes with Boolean operations. Use Motion to place letters, particles or layers on a path.
+  4. Find Shot templates under Presets or save a template from the timeline context menu. Replace text, images, video or audio. Use project BPM or a beat count to retime the new precomp.
+  5. Press Ctrl+M and choose Add to render queue. You can edit another project while a render runs. Keep the app open and the source files in place. Resume paused jobs in the app. After quitting, retry incomplete jobs from the beginning.
+  6. Select an image, video or precomp. Choose Props → Character Rig, pick a full or upper body and align the joints. Click Start posing. Drag a wrist or ankle to key the limb, or open Generate motion → Wave, choose 2 beats and insert the keys. Start with a transparent cutout.
+  Press F1 and choose New in 3.2. For offline, illustrated help open 3.2-Guide.html. See 3.2.md for details.
+
+Tools introduced in 3.1
+  1. Open the PAXALLAX3.2 menu and choose Performance. Expand a layer to inspect its cost. Click the snowflake or select a precomp and choose Smart Freeze in its properties.
+  2. Select layers and press Ctrl+G. Click a folder name to select all members. Ctrl+Shift+G dissolves a folder.
+  3. Drop a PSD into Media and choose Layers and folders. To refresh it after an external edit, select an imported layer and click Sync PSD beside the replace control.
+  4. Select an image, video or precomp and choose Puppet. Shift-click to fix an area, click to add a moving pin and drag it at a later time.
+  5. Open Per-character animation on a text layer. Ctrl-click individual characters or Shift-click a range. Open Staggered entrance to generate keys.
+  6. Open Beat Link from beat detection, or right-click selected keyframes or multiple layers. Bind timing, stagger layers, drive motion by frequency or edit section markers.
+  Press F1 and choose New in 3.1, or open 3.1-Guide.html for offline screenshots. See 3.1.md for the full bilingual guide.
+
+Color, effects and the timeline
+  Open Color grade to browse 48 looks. Try Portrait, Anime, Stage or Map. Mixer has three RGB output rows and a three-color gradient map. Drag the midpoint diamond to rebalance the colors.
+  Under Curves, use the selector for Hue to Hue, Hue to Saturation, Hue to Lightness, Luma to Saturation and Saturation to Saturation. Sample a source color to position control points. Hue wraps at red.
+  Local confines the grade to an ellipse, box or linear gradient. In Graded view, drag the area, resize with the squares and rotate with the circle. Shift snaps rotation to 15 degrees. The color key and window intersect. Save a preset to retain spatial settings including halation. A .cube stores color transforms only.
+  Click New beside effect search for the 32 additions under Beat Sync, Type & Edges, Diffraction and Refractive Glass. Choose project BPM, timeline markers or detected accents. Without matching markers the clock falls back to BPM.
+  Select layers, then drag clips to retime them together, layer names to reorder or the canvas and translation handles to reposition. Selected children follow their parents once. Locked items are skipped. In the assembly view, Ctrl+click to toggle models or Shift+click a range in the list.
+  Press F3 for the curve toolbar or Shift+F3 for presets. Copy and paste with Ctrl+Alt+C and Ctrl+Alt+V. The inspector works on the current segment. Shift flattens a handle and Alt adjusts it precisely. Shift+S toggles snapping.
+  Under PAXALLAX → Preview cache → Cache limit, choose up to 24 GB of GPU memory. The editor allocates on demand. Leave headroom for rendering and other applications.
+
+DeepSeek balance
+  In the AI assistant, open the API and MCP settings. Choose the official
+  DeepSeek endpoint, enter your API key, and save. Click the balance in
+  the chat footer for available, paid and promotional funds by currency.
+  Click Refresh to retry. After changing keys, save before checking.
+  Only the official DeepSeek endpoint is supported. Opening the assistant,
+  saving settings and finishing a chat can trigger a balance check. The
+  balance stays out of project files. Proxy endpoints are excluded.
+
+Modeling and Tripo
+  In the Modeling panel, Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes
+  your last edit, including after using a color picker or menu. Finish
+  editing a name or number first to keep local text undo available.
+  Open Modeling → Tripo 3D and set up the connection for your Tripo OpenAPI region. Review every external request before confirming. Cloud jobs can consume credits. Import completed GLBs as new layers. Pausing status checks does not cancel cloud work.
+  The AI assistant connection panel can copy the local MCP configuration. Local model, mesh and animation tools work without a Tripo key. Keep credentials and tokens out of prompts. See Tripo-MCP.md for examples.
 
 Choose a language
   On Home, click 偏好设置 (Preferences). The first tab is 外观与工作区
@@ -35,6 +79,33 @@ Work with layers
   parenting, mattes, keyframes and timing move together. Ctrl+Z undoes
   the paste as one step. Highlighted keys take precedence when copying.
   Click a layer row to switch back to layer selection.
+
+  Ctrl-click layers or Shift-click a range. Position the playhead and
+  click the scissors or press Ctrl+Shift+D. A ×3 badge means three layers
+  can be split here. Locked clips and clips that start or end at the cut
+  are skipped. The later segments remain selected. Delete removes those
+  segments as a group. Ctrl+Z undoes one operation for the entire group.
+  Split selected layers is also in the context menu and at the top of
+  Properties under Layer timing when multiple layers are selected.
+
+  To trim a group, select multiple layers and drag the left or right
+  edge of any unlocked clip in the selection. Each editable clip gains
+  or loses the same number of frames. The group stops at a source limit
+  or when one clip reaches one frame. Hold Alt to bypass snapping.
+  To make lengths equal, open Properties → Layer timing and set Duration
+  in frames. Each clip keeps its own in point. Alt+[ or Alt+] sets in or
+  out points at the playhead, including the current frame. Layers that
+  cannot reach that frame are skipped. Ctrl+Z undoes the whole trim.
+
+  Select one unlocked spatial layer and click Null in the toolbar or
+  find Null with Shift+A. The new parent matches the layer's in and out
+  points and 2D or 3D mode. Its pivot follows the anchor at the playhead
+  or the nearest frame in the clip. An existing parent now controls the
+  new null. Keyframes stay in place. If expressions use layer indices,
+  the new null appears at the end of the stack to preserve references.
+  Ctrl+Z undoes creation and parenting together. Alt-click for a standalone
+  null. No selection, multiple layers, locked layers, audio and adjustment
+  layers also create a standalone null.
 
   Select an unlocked media layer and choose Properties → Replace source.
   Search project media, presets or your library. Double-click an item,
@@ -89,7 +160,7 @@ Color passes
   rounding. Changing it may shift colors in both preview and export.
 
 Set up a shot
-  1. Extract the entire ZIP. Keep PAXALLAX3.0.exe beside its folders and DLLs.
+  1. Extract the entire ZIP. Keep PAXALLAX3.2.exe beside its folders and DLLs.
      Run the EXE. Start a new project and choose a size, frame rate and length.
   2. Import a clip under Media and add it to the timeline. Right-click its
      layer and choose Fit to frame if you want the whole image in view.

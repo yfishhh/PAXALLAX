@@ -1,4 +1,4 @@
-/* PAXALLAX3.0 · precision darkroom instrument styles & fluid kinetic motion. */
+/* PAXALLAX3.1 · precision darkroom instrument styles & fluid kinetic motion. */
 :root{
   --bg:var(--n1);--stage:var(--n0);--panel:var(--n3);--panelHead:var(--n4);--inset:var(--n1);--low:var(--n2);--high:var(--n10);
   --border:var(--n8);--line:var(--n6);--surfaceLine:var(--n9);--rule:var(--n10);--fieldLine:var(--n9);
@@ -57,7 +57,7 @@
 .sep{background:var(--border)}
 
 /* ==========================================================================
-   00 // START PAGE — PAXALLAX3.0 editorial plate + project bay
+   00 // START PAGE — PAXALLAX3.1 editorial plate + project bay
    ========================================================================== */
 .appShell.atHome{padding:0;display:block;background:var(--n1)}
 .appShell .startPage{display:grid;grid-template-rows:52px minmax(0,1fr);height:100%;background:var(--n1);overflow:hidden}

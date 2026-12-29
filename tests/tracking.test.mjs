@@ -163,7 +163,7 @@ test('stabilizer shader branch and catalog stay in sync',()=>{
   assert.ok(fxTypes.includes('stabilizer'),'stabilizer has a shader mode')
   assert.equal(fxTypes.length,Object.keys(specs).filter(t=>t!=='repeater'&&!clockFx(t)).length+3,'fxTypes keeps its extra copy, defocus and glow modes')
   assert.ok(specs.stabilizer,'stabilizer spec exists')
-  assert.equal(Object.keys(specs).length,685,'catalog holds 685 effects')
+  assert.equal(Object.keys(specs).length,717,'catalog holds 717 effects')
   assert.equal(specs.stabilizer[1],'扭曲')
   const mode=fxTypes.indexOf('stabilizer')
   assert.ok(mode>0)

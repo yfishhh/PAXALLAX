@@ -6,3 +6,8 @@
 *.fbx binary
 *.pxt binary
 *.wasm binary
+
+*.gif binary
+assets/*.svg text eol=crlf
+# Preserve the encoder notices byte for byte for the signed-off manifests.
+docs/encoder-notices/*.txt -text

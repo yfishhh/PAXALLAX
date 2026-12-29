@@ -141,7 +141,7 @@ export function SurfaceTools({l,obj,scope,changePart,data,setTab,modify}){
     </Section>
     <Section name="表面">
       <Row title="基础色"><ColorField color={m.fill} onChange={tint} tip="材质基础色"/></Row>
-      <Swatches color={m.fill} tint={tint}/>
+      <Swatches color={m.fill} tint={fill=>modify({fill})}/>
       {prop('metallic','金属度')}{prop('roughness','粗糙度')}{prop('specular','镜面反射',200)}{prop('clearcoat','清漆')}{prop('reflection','环境反射',250)}
       <Button kind="soft" icon={ImagePlus} onClick={()=>setTab('贴图')}>管理贴图</Button>
     </Section>

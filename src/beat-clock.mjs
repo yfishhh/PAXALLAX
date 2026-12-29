@@ -101,9 +101,10 @@ export function musicEvents(plan,events){
 }
 // Project the per-source peak envelope onto the edit, including negative
 // playback rates and repeats. Silence and hard cuts leave gaps in the trace.
-export function musicWave(plan,blocks){
+export function musicWave(plan,blocks,spectrum=false){
   const hz=Math.min(100,300000/plan.seconds)
   const wave=new Float32Array(Math.ceil(plan.seconds*hz))
+  const energy=spectrum?new Float32Array(wave.length*3):null
   let j=0,block
   for(let i=0;i<wave.length;i++){
     const t=plan.start+i/hz
@@ -121,8 +122,16 @@ export function musicWave(plan,blocks){
     let peak=block.peaks[k]||0
     const stride=Math.min(40,Math.ceil(Math.abs(q.b-q.a)/(q.end-q.start)*100/hz))
     for(let s=1;s<stride;s++)peak=Math.max(peak,block.peaks[k+(q.a>q.b?-s:s)]||0)
+    if(energy&&block.energy){
+      const step=q.a>q.b?-3:3
+      for(let band=0;band<3;band++){
+        let v=0
+        for(let b=0;b<stride;b++)v=Math.max(v,block.energy[k*3+band+b*step]||0)
+        energy[i*3+band]=v
+      }
+    }
     wave[i]=peak
   }
-  return {wave,hz}
+  return energy?{wave,hz,energy}:{wave,hz}
 }
 

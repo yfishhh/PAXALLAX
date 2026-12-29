@@ -17,11 +17,11 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Obj = System.Collections.Generic.Dictionary<string,object>;
 
-[assembly:System.Reflection.AssemblyTitle("PAXALLAX3.0")]
-[assembly:System.Reflection.AssemblyProduct("PAXALLAX3.0")]
+[assembly:System.Reflection.AssemblyTitle("PAXALLAX3.2")]
+[assembly:System.Reflection.AssemblyProduct("PAXALLAX3.2")]
 [assembly:System.Reflection.AssemblyDescription("PV 动画与图层合成工作台")]
-[assembly:System.Reflection.AssemblyVersion("3.0.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("3.0.0.0")]
+[assembly:System.Reflection.AssemblyVersion("3.2.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("3.2.0.0")]
 
 namespace Tideframe {
   static class UiLanguage {
@@ -55,7 +55,7 @@ namespace Tideframe {
       string value=input??"";
       if(value.Length>65536)value=value.Substring(0,65536);
       try{
-        value=System.Text.RegularExpressions.Regex.Replace(value,@"(?i)(\bBearer\s+|(?:access_token|api[-_]?key|authorization|token|password|secret)[""']?\s*[:=]\s*[""']?(?:Bearer\s+)?)[^\s&""']+","$1[隐藏]");
+        value=System.Text.RegularExpressions.Regex.Replace(value,@"(?i)(\bBearer\s+|(?:access_token|api[-_]?key|authorization|token|password|secret|\bkey)[""']?\s*[:=]\s*[""']?(?:Bearer\s+)?)[^\s&""']+","$1[隐藏]");
         return System.Text.RegularExpressions.Regex.Replace(value,@"\bsk-[A-Za-z0-9_-]{10,}",UiLanguage.Pick("[隐藏]","[hidden]"));
       }catch{return UiLanguage.Pick("诊断文本无法脱敏","Unable to redact diagnostic text");}
     }
@@ -103,7 +103,7 @@ namespace Tideframe {
         advice=UiLanguage.Pick("检查文件是否被其他程序占用、路径是否过长以及磁盘空间是否充足。","Check whether the file is in use, the path is too long or the disk is full.");
       }else if(ex is System.Runtime.InteropServices.COMException||type.StartsWith("Microsoft.Web.WebView2")){
         cause=UiLanguage.Pick("WebView2 组件异常","WebView2 error");reason=UiLanguage.Pick("内嵌浏览器组件通信出错：","Cannot communicate with the embedded browser  ")+ex.Message;
-        advice=UiLanguage.Pick("尝试重新载入界面；若仍报错，请重启 PAXALLAX3.0，并确认系统已安装完整的 WebView2 运行时。","Reload the interface. If the error returns, restart PAXALLAX3.0 and check the WebView2 Runtime installation.");
+        advice=UiLanguage.Pick("尝试重新载入界面；若仍报错，请重启 PAXALLAX3.2，并确认系统已安装完整的 WebView2 运行时。","Reload the interface. If the error returns, restart PAXALLAX3.2 and check the WebView2 Runtime installation.");
       }else if(ex is System.Runtime.InteropServices.ExternalException){
         cause=UiLanguage.Pick("系统图形组件错误","Graphics error");reason=UiLanguage.Pick("图形接口调用失败：","Graphics operation failed  ")+ex.Message;
         advice=UiLanguage.Pick("尝试重新载入界面；若反复出现，请更新显卡驱动或降低预览分辨率与缓存上限。","Reload the interface. If the error returns, update your graphics driver or lower the preview resolution and cache limit.");
@@ -122,7 +122,7 @@ namespace Tideframe {
       if(ex==null)return UiLanguage.Pick("无异常信息","No error details");
       var sb=new StringBuilder();
       sb.Append(UiLanguage.Pick("时间：","Time  ")).Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")).Append("\r\n");
-      sb.Append(UiLanguage.Pick("版本：PAXALLAX3.0\r\n","Version PAXALLAX3.0\r\n"));
+      sb.Append(UiLanguage.Pick("版本：PAXALLAX3.2\r\n","Version PAXALLAX3.2\r\n"));
       try{sb.Append(UiLanguage.Pick("系统：","System  ")).Append(Environment.OSVersion.VersionString).Append(" / .NET ").Append(Environment.Version).Append("\r\n");}catch{}
       sb.Append(UiLanguage.Pick("异常类型：","Exception type  ")).Append(ex.GetType().FullName).Append("\r\n");
       sb.Append(UiLanguage.Pick("错误信息：","Error message  ")).Append(ex.Message).Append("\r\n");
@@ -133,7 +133,7 @@ namespace Tideframe {
     }
     internal static string DescribeCrash(string kind,string cause,string reason,string advice,string detail){
       var sb=new StringBuilder();
-      sb.Append(UiLanguage.Pick("PAXALLAX3.0 遇到问题\r\n\r\n","PAXALLAX3.0 ran into a problem\r\n\r\n"));
+      sb.Append(UiLanguage.Pick("PAXALLAX3.2 遇到问题\r\n\r\n","PAXALLAX3.2 ran into a problem\r\n\r\n"));
       sb.Append(UiLanguage.Pick("崩溃类型：","Error type  ")).Append(kind).Append("\r\n");
       sb.Append(UiLanguage.Pick("原因分类：","Category  ")).Append(cause).Append("\r\n");
       sb.Append(UiLanguage.Pick("出错原因：","Cause  ")).Append(reason).Append("\r\n");
@@ -152,8 +152,8 @@ namespace Tideframe {
         WriteCrashLog(UiLanguage.Pick("界面线程异常","Interface thread error"),"",Convert.ToString(e.Exception),ExceptionDetail(e.Exception));
 #if !TEST
         try{
-          string text=DescribeCrash(UiLanguage.Pick("界面线程异常","Interface thread error"),UiLanguage.Pick("未知原因","Unknown cause"),e.Exception.Message,UiLanguage.Pick("可继续操作；若反复出现，请重启 PAXALLAX3.0。","You can continue working. Restart PAXALLAX3.0 if this happens again."),ExceptionDetail(e.Exception));
-          MessageBox.Show(text,UiLanguage.Pick("PAXALLAX3.0 · 界面线程异常","PAXALLAX3.0 · Interface thread error"),MessageBoxButtons.OK,MessageBoxIcon.Error);
+          string text=DescribeCrash(UiLanguage.Pick("界面线程异常","Interface thread error"),UiLanguage.Pick("未知原因","Unknown cause"),e.Exception.Message,UiLanguage.Pick("可继续操作；若反复出现，请重启 PAXALLAX3.2。","You can continue working. Restart PAXALLAX3.2 if this happens again."),ExceptionDetail(e.Exception));
+          MessageBox.Show(text,UiLanguage.Pick("PAXALLAX3.2 · 界面线程异常","PAXALLAX3.2 · Interface thread error"),MessageBoxButtons.OK,MessageBoxIcon.Error);
         }catch{}
 #endif
       };
@@ -162,13 +162,13 @@ namespace Tideframe {
           var ex=e.ExceptionObject as Exception;
           string kind=UiLanguage.Pick("程序严重错误","Critical error"),cause,reason,advice,detail;
           if(ex!=null){AnalyzeException(ex,out cause,out reason,out advice);detail=ExceptionDetail(ex);}
-          else{cause=UiLanguage.Pick("未知原因","Unknown cause");reason=Convert.ToString(e.ExceptionObject);advice=UiLanguage.Pick("请重启 PAXALLAX3.0，并把 crash.log 提供给开发者。","Restart PAXALLAX3.0 and share crash.log with the developer.");detail=reason;}
+          else{cause=UiLanguage.Pick("未知原因","Unknown cause");reason=Convert.ToString(e.ExceptionObject);advice=UiLanguage.Pick("请重启 PAXALLAX3.2，并把 crash.log 提供给开发者。","Restart PAXALLAX3.2 and share crash.log with the developer.");detail=reason;}
           WriteCrashLog(kind,cause,reason,detail);
 #if !TEST
           try{
             string text=DescribeCrash(kind,cause,reason,advice,detail);
             if(text.Length>2400)text=text.Substring(0,2400)+"\r\n…";
-            MessageBox.Show(text,"PAXALLAX3.0 · "+kind,MessageBoxButtons.OK,MessageBoxIcon.Error);
+            MessageBox.Show(text,"PAXALLAX3.2 · "+kind,MessageBoxButtons.OK,MessageBoxIcon.Error);
           }catch{}
 #endif
         }catch{}
@@ -229,7 +229,7 @@ namespace Tideframe {
     readonly string initial;
     bool dirty,allowClose;
     const string host="https://studio.tideframe.local/";
-    const string supported="*.mp4;*.mov;*.m4v;*.mkv;*.webm;*.avi;*.ts;*.mpg;*.wmv;*.mp3;*.wav;*.ogg;*.aac;*.flac;*.m4a;*.opus;*.wma;*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.avif;*.glb;*.gltf;*.obj;*.fbx";
+    const string supported="*.mp4;*.mov;*.m4v;*.mkv;*.webm;*.avi;*.ts;*.mpg;*.wmv;*.mp3;*.wav;*.ogg;*.aac;*.flac;*.m4a;*.opus;*.wma;*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.avif;*.psd;*.glb;*.gltf;*.obj;*.fbx";
     string recovery{get{return Path.Combine(data,"recovery.pvx");}}
     readonly object draftGate=new object();
     bool reloaded,viewDead;
@@ -301,16 +301,22 @@ namespace Tideframe {
       revealTime=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 #endif
     }
-    public Studio(string path) {
-      Text="PAXALLAX3.0";
+#if !TEST
+    protected override bool ShowWithoutActivation {get{return job!=null;}}
+#endif
+    public Studio(string path):this(path,null){}
+    Studio(string path,QueueRun run) {
+      job=run;
+      if(job!=null)allowClose=true;
+      Text="PAXALLAX3.2";
       initial=path;
 #if TEST
       data=Path.Combine(root,"test-profile");
 #endif
       // Profile migration, the first file list and fonts can overlap native
       // control creation. Only the WebView profile must be ready before use.
-      installedFonts=Task.Run(()=>ListFonts());
-      profileReady=Task.Run(()=>{
+      installedFonts=job==null?Task.Run(()=>ListFonts()):Task.FromResult(new string[0]);
+      profileReady=job!=null?(Task)Task.FromResult(true):Task.Run(()=>{
         PrepareProfile();
         firstCatalog=Task.Run(()=>HomeCatalog());
       });
@@ -321,6 +327,11 @@ namespace Tideframe {
       MinimumSize=new Size(940,620);
       ClientSize=new Size(1490,890);
       WindowState=FormWindowState.Maximized;
+      if(job!=null){
+        WindowState=FormWindowState.Normal;
+        StartPosition=FormStartPosition.Manual;
+        Location=new Point(-30000,-30000);ShowInTaskbar=false;Opacity=0;
+      }
       browser.DefaultBackgroundColor=BackColor;
       browser.Dock=DockStyle.Fill;
       Controls.Add(browser);
@@ -336,6 +347,21 @@ namespace Tideframe {
         if(collecting!=null&&!viewDead&&e.CloseReason==CloseReason.UserClosing){
           collecting.Cancel();e.Cancel=true;return;
         }
+        if(job==null&&activeJob!=null&&e.CloseReason==CloseReason.UserClosing){
+          e.Cancel=true;
+          if(closingQueue)return;
+#if !TEST
+          if(!activeJob.finalizing&&MessageBox.Show(this,UiLanguage.Pick("后台仍在渲染。退出会停止队列，未完成的任务下次可以从头重试。仍要退出吗？","Rendering is in progress. Quitting stops the queue. Unfinished jobs can be retried from the beginning next time. Quit now?"),Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){allowClose=false;Send(new {@event="keptOpen"});return;}
+#endif
+          // The worker may have finished while the confirmation was open.
+          if(activeJob!=null){
+            closingQueue=true;
+            if(!activeJob.finalizing)SignalStop(activeJob);
+            return;
+          }
+          e.Cancel=false;
+        }
+        StopQueue();
         if(collecting!=null)collecting.Cancel();
         AbortRender();StopSpeech();StopMatte();StopMotion();StopDepth();EndBeatReads();
       };
@@ -408,13 +434,19 @@ namespace Tideframe {
       try{
         await profileReady;
         if(IsDisposed||Disposing)return;
-        var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(data,"WebView"));
+        if(job!=null)WatchWorkerStartup();
+        var env=job==null?await CoreWebView2Environment.CreateAsync(null,Path.Combine(data,"WebView")):
+          await CoreWebView2Environment.CreateAsync(null,Path.Combine(data,"QueueWebView32"),new CoreWebView2EnvironmentOptions{AdditionalBrowserArguments="--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows"});
         if(IsDisposed||Disposing)return;
         // Prepare the small IPC codec off-thread during browser startup.
         // No project data, video frames or recent files are read here.
         PrepareProtocol();
         await browser.EnsureCoreWebView2Async(env);
         if(IsDisposed||Disposing)return;
+        if(job!=null){
+          if(job.cancel){Close();return;}
+          await web.AddScriptToExecuteOnDocumentCreatedAsync("window.__paxRenderJob=true;");
+        }
         web.Settings.AreDefaultContextMenusEnabled=false;
         web.Settings.AreBrowserAcceleratorKeysEnabled=false;
         web.Settings.IsZoomControlEnabled=false;
@@ -432,7 +464,7 @@ namespace Tideframe {
           if(a.PermissionKind!=CoreWebView2PermissionKind.Microphone||!(a.Uri==host.TrimEnd('/')||a.Uri.StartsWith(host,StringComparison.Ordinal))||DateTime.UtcNow>microphoneTicket)return;
           microphoneTicket=DateTime.MinValue;
           try{a.SavesInProfile=false;}catch{}
-          if(microphoneOK||MessageBox.Show(this,UiLanguage.Pick("允许使用麦克风录制配音吗？录音在本机处理，点击「加入时间轴」才会保存音频。","Allow microphone access for voiceover? Audio is processed locally and saved only when you choose Add to timeline."),UiLanguage.Pick("PAXALLAX3.0 · 麦克风","PAXALLAX3.0 · Microphone"),MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes){
+          if(microphoneOK||MessageBox.Show(this,UiLanguage.Pick("允许使用麦克风录制配音吗？录音在本机处理，点击「加入时间轴」才会保存音频。","Allow microphone access for voiceover? Audio is processed locally and saved only when you choose Add to timeline."),UiLanguage.Pick("PAXALLAX3.2 · 麦克风","PAXALLAX3.2 · Microphone"),MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes){
             microphoneOK=true;a.State=CoreWebView2PermissionState.Allow;
           }
         };
@@ -440,6 +472,12 @@ namespace Tideframe {
         web.ProcessFailed+=(s,a)=>{
           try{
             var k=a.ProcessFailedKind;
+            if(job!=null){
+              if(k==CoreWebView2ProcessFailedKind.RenderProcessExited||k==CoreWebView2ProcessFailedKind.BrowserProcessExited){
+                job.failure=UiLanguage.Pick("后台渲染进程已退出","Background renderer exited");BeginInvoke((Action)Close);
+              }
+              return;
+            }
             string desc="",rsn="";int exitCode=0;
             try{desc=a.ProcessDescription??"";}catch{}
             try{rsn=a.Reason.ToString();}catch{}
@@ -471,16 +509,16 @@ namespace Tideframe {
               kind=UiLanguage.Pick("WebView2 组件进程异常","WebView2 component error");
               cause=UiLanguage.Pick("浏览器组件进程退出","Browser component exited");
               reason=UiLanguage.Pick("内嵌浏览器的辅助组件进程已退出","An embedded browser helper exited")+(desc.Length>0?UiLanguage.Pick("（"," (")+desc+UiLanguage.Pick("）",")"):"")+(exitCode!=0?UiLanguage.Pick("，退出码 ",", exit code ")+exitCode:"")+"。";
-              advice=UiLanguage.Pick("尝试重新载入界面或重启 PAXALLAX3.0；若反复出现，请把 crash.log 提供给开发者。","Reload or restart PAXALLAX3.0. If this continues, share crash.log with the developer.");
+              advice=UiLanguage.Pick("尝试重新载入界面或重启 PAXALLAX3.2；若反复出现，请把 crash.log 提供给开发者。","Reload or restart PAXALLAX3.2. If this continues, share crash.log with the developer.");
             }else{
               kind=UiLanguage.Pick("WebView2 进程异常","WebView2 process error");
               cause=UiLanguage.Pick("内嵌浏览器进程异常","Embedded browser error");
               reason=UiLanguage.Pick("内嵌浏览器的子进程异常：","Embedded browser subprocess failed  ")+k+(desc.Length>0?UiLanguage.Pick("（"," (")+desc+UiLanguage.Pick("）",")"):"")+(rsn.Length>0?UiLanguage.Pick("，原因：",", reason  ")+ProcessReasonText(rsn):"")+"。";
-              advice=UiLanguage.Pick("如果界面显示异常，请重新载入界面或重启 PAXALLAX3.0。","If the interface looks wrong, reload or restart PAXALLAX3.0.");
+              advice=UiLanguage.Pick("如果界面显示异常，请重新载入界面或重启 PAXALLAX3.2。","If the interface looks wrong, reload or restart PAXALLAX3.2.");
             }
             var sb=new StringBuilder();
             sb.Append(UiLanguage.Pick("时间：","Time  ")).Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")).Append("\r\n");
-            sb.Append(UiLanguage.Pick("版本：PAXALLAX3.0\r\n","Version PAXALLAX3.0\r\n"));
+            sb.Append(UiLanguage.Pick("版本：PAXALLAX3.2\r\n","Version PAXALLAX3.2\r\n"));
             sb.Append(UiLanguage.Pick("进程事件：","Process event  ")).Append(k).Append("\r\n");
             sb.Append(UiLanguage.Pick("进程说明：","Process details  ")).Append(desc).Append("\r\n");
             sb.Append(UiLanguage.Pick("失败原因状态：","Failure status  ")).Append(rsn).Append("\r\n");
@@ -518,6 +556,7 @@ namespace Tideframe {
           }
         };
         web.NavigationCompleted+=(sender2,reply)=>{
+          if(job!=null&&!reply.IsSuccess){job.failure="Could not start the background renderer";BeginInvoke((Action)Close);return;}
           if(launch==null)return;
           // A failed navigation must also reveal the built-in error page.
           if(!reply.IsSuccess){ShowEditor();return;}
@@ -526,10 +565,11 @@ namespace Tideframe {
           DismissIfSuspended();
         };
 #if TEST
-        web.NavigationCompleted+=Smoke;
+        if(job==null)web.NavigationCompleted+=Smoke;
 #endif
         web.Navigate(host+"index.html");
       }catch(Exception err){
+        if(job!=null){job.failure=err.Message;if(!IsDisposed)Close();return;}
 #if TEST
         File.WriteAllText(Path.Combine(root,"failure.log"),err.ToString());
 #else
@@ -623,7 +663,7 @@ namespace Tideframe {
       try{
         string ext=Path.GetExtension(path).ToLowerInvariant();
         string mime=ext==".jpg"||ext==".jpeg"?"image/jpeg":ext==".mp3"?"audio/mpeg":ext==".m4a"?"audio/mp4":
-          ext==".fbx"?"application/octet-stream":ext==".glb"?"model/gltf-binary":ext==".gltf"?"model/gltf+json":ext==".obj"?"text/plain":
+          (ext==".psd"||ext==".fbx")?"application/octet-stream":ext==".glb"?"model/gltf-binary":ext==".gltf"?"model/gltf+json":ext==".obj"?"text/plain":
           Has(path,"*.png;*.bmp;*.avif;*.webp")?"image/"+ext.Substring(1):
           Has(path,"*.wav;*.flac;*.aac;*.ogg;*.opus")?"audio/"+ext.Substring(1):
           ext==".webm"?"video/webm":ext==".mov"?"video/quicktime":"video/mp4";
@@ -786,7 +826,7 @@ namespace Tideframe {
       }
       if(!Has(path,supported))throw new Exception("不支持的文件 "+name);
       string type=Has(path,"*.glb;*.gltf;*.obj;*.fbx")?"model":
-        Has(path,"*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.avif")?"image":
+        Has(path,"*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.avif;*.psd")?"image":
         Has(path,"*.mp3;*.wav;*.ogg;*.aac;*.flac;*.m4a;*.opus;*.wma")?"audio":"video";
       if(type=="model"&&new FileInfo(path).Length>268435456)throw new Exception("模型文件过大，请控制在 256 MB 以内");
       bool hasAudio=type=="audio";
@@ -962,7 +1002,7 @@ namespace Tideframe {
     }
     async Task<bool> ExportDraft(IWin32Window owner){
       string target;
-      using(var dialog=new SaveFileDialog{FileName=UiLanguage.Pick("恢复工程 ","Recover project ")+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".pvx",Filter=UiLanguage.Pick("PAXALLAX3.0 工程|*.pvx","PAXALLAX3.0 project|*.pvx"),DefaultExt="pvx",AddExtension=true,OverwritePrompt=false,RestoreDirectory=true}){
+      using(var dialog=new SaveFileDialog{FileName=UiLanguage.Pick("恢复工程 ","Recover project ")+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".pvx",Filter=UiLanguage.Pick("PAXALLAX3.2 工程|*.pvx","PAXALLAX3.2 project|*.pvx"),DefaultExt="pvx",AddExtension=true,OverwritePrompt=false,RestoreDirectory=true}){
         if(dialog.ShowDialog(owner)!=DialogResult.OK)return false;
         target=dialog.FileName;
       }
@@ -993,13 +1033,13 @@ namespace Tideframe {
                 if(Process.Start(start)==null)throw new InvalidOperationException(UiLanguage.Pick("系统未能创建新的应用窗口","Windows could not create a new app window"));
                 allowClose=true;Close();
               }catch(Exception ex){
-                MessageBox.Show(this,UiLanguage.Pick("无法重新启动。可以手动打开软件，再从主页恢复工程。\n","Restart failed. Open the app manually and recover your project from Home.\n")+ex.Message,"PAXALLAX3.0",MessageBoxButtons.OK,MessageBoxIcon.Error);
+                MessageBox.Show(this,UiLanguage.Pick("无法重新启动。可以手动打开软件，再从主页恢复工程。\n","Restart failed. Open the app manually and recover your project from Home.\n")+ex.Message,"PAXALLAX3.2",MessageBoxButtons.OK,MessageBoxIcon.Error);
               }
             }
           }catch{}
         }
       }catch{
-        try{MessageBox.Show(Program.DescribeCrash(kind,cause,reason,advice,detail),"PAXALLAX3.0 · "+kind,MessageBoxButtons.OK,MessageBoxIcon.Error);}catch{}
+        try{MessageBox.Show(Program.DescribeCrash(kind,cause,reason,advice,detail),"PAXALLAX3.2 · "+kind,MessageBoxButtons.OK,MessageBoxIcon.Error);}catch{}
       }finally{crashDialogOpen=false;}
 #endif
     }
@@ -1021,7 +1061,7 @@ namespace Tideframe {
     static void EnsureTls(){
       try{ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;}catch{}
     }
-    object AiHttp(Obj m){
+    static object AiHttp(Obj m){
       string url=S(m,"url").Trim();
       Uri uri;
       if(!Uri.TryCreate(url,UriKind.Absolute,out uri)||(uri.Scheme!="http"&&uri.Scheme!="https"))throw new Exception("AI 接口地址需以 http:// 或 https:// 开头");
@@ -1038,8 +1078,9 @@ namespace Tideframe {
       try{
         EnsureTls();
         HttpWebRequest req=(HttpWebRequest)WebRequest.Create(uri);
-        req.Method=method;req.Timeout=timeout;req.ReadWriteTimeout=timeout;req.AllowAutoRedirect=true;req.KeepAlive=false;
-        req.UserAgent="PAXALLAX3.0-AI/3.0";
+        bool accountRead=method=="GET"&&S(m,"redirect")=="error";
+        req.Method=method;req.Timeout=timeout;req.ReadWriteTimeout=timeout;req.AllowAutoRedirect=!accountRead;req.KeepAlive=false;
+        req.UserAgent="PAXALLAX3.2-AI/3.2";
         try{req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;}catch{}
         bool hasContentType=false;
         if(m.ContainsKey("headers")&&m["headers"]!=null){
@@ -1070,11 +1111,11 @@ namespace Tideframe {
         try{
           resp=(HttpWebResponse)req.GetResponse();
           status=(int)resp.StatusCode;
-          text=ReadResponseText(resp);
+          text=ReadResponseText(resp,accountRead);
         }catch(WebException we){
           HttpWebResponse errorResp=we.Response as HttpWebResponse;
           if(errorResp==null)throw new Exception("网络请求失败："+we.Message);
-          resp=errorResp;status=(int)errorResp.StatusCode;text=ReadResponseText(errorResp);
+          resp=errorResp;status=(int)errorResp.StatusCode;text=ReadResponseText(errorResp,accountRead);
         }finally{
           if(resp!=null){try{resp.Close();}catch{}}
         }
@@ -1086,11 +1127,17 @@ namespace Tideframe {
         throw new Exception("网络请求失败："+msg);
       }
     }
-    static string ReadResponseText(HttpWebResponse resp){
+    static string ReadResponseText(HttpWebResponse resp,bool accountRead){
       if(resp==null)return "";
       using(Stream stream=resp.GetResponseStream()){
         if(stream==null)return "";
-        using(var reader=new StreamReader(stream,Encoding.UTF8,true))return reader.ReadToEnd();
+        using(var reader=new StreamReader(stream,Encoding.UTF8,true)){
+          if(!accountRead)return reader.ReadToEnd();
+          if((int)resp.StatusCode!=200)return "";
+          char[] buffer=new char[32769];
+          int size=reader.ReadBlock(buffer,0,buffer.Length);
+          return size>=buffer.Length?"":new string(buffer,0,size);
+        }
       }
     }
     string mcpTokenPath{get{return Path.Combine(data,"mcp-token.txt");}}
@@ -1343,7 +1390,7 @@ namespace Tideframe {
       try{
         Send(new { @event="mcpRequest", data=new Obj{{"rid",rid},{"body",body}} });
         if(!pending.Done.Wait(60000)){
-          return "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32000,\"message\":\"PAXALLAX3.0 界面未及时响应，请确认应用窗口处于编辑状态\"}}";
+          return "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32000,\"message\":\"PAXALLAX3.2 界面未及时响应，请确认应用窗口处于编辑状态\"}}";
         }
         return pending.Json??"";
       }finally{
@@ -1382,7 +1429,7 @@ namespace Tideframe {
           if(cmd!="previewRestore")Send(new {id=id,data=result});
           return;
         }
-        if((cmd=="save"||cmd=="backup"||cmd=="rescueWrite")&&m.ContainsKey("projectBytes")){
+        if((cmd=="save"||cmd=="backup"||cmd=="rescueWrite"||cmd=="shotSave"||cmd=="queueAdd")&&m.ContainsKey("projectBytes")){
           m["json"]=await ReceiveUpload(id,N(m,"projectBytes",1,MaxProjectBytes),false);
         }
         object answer=null;
@@ -1438,7 +1485,7 @@ namespace Tideframe {
             answer=await Media(paths.ToArray());break;
           case "import":
             await Task.Yield();
-            using(var dialog=new OpenFileDialog{Multiselect=!(bool)m["single"],RestoreDirectory=true,Filter=S(m,"filter")=="shelf"?UiLanguage.Pick("图片、视频或独立 GLB|","Images, videos or standalone GLB|")+shelfTypes:S(m,"filter")=="sound"?UiLanguage.Pick("音效|","Sound effects|")+soundTypes:S(m,"filter")=="speech"?UiLanguage.Pick("音视频|*.mp3;*.wav;*.ogg;*.m4a;*.aac;*.opus;*.flac;*.wma;*.mp4;*.mov;*.mkv;*.avi;*.webm;*.wmv;*.m4v","Audio and video|*.mp3;*.wav;*.ogg;*.m4a;*.aac;*.opus;*.flac;*.wma;*.mp4;*.mov;*.mkv;*.avi;*.webm;*.wmv;*.m4v"):S(m,"filter")=="model"?UiLanguage.Pick("三维模型|*.glb;*.gltf;*.obj;*.fbx","3D models|*.glb;*.gltf;*.obj;*.fbx"):S(m,"filter")=="image"?UiLanguage.Pick("贴图|*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.avif","Textures|*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.avif"):UiLanguage.Pick("视频、图片、音频、模型及歌词|","Video, images, audio, models and lyrics|")+supported+UiLanguage.Pick(";*.lrc;*.srt;*.txt|所有文件|*.*",";*.lrc;*.srt;*.txt|All files|*.*")}){
+            using(var dialog=new OpenFileDialog{Multiselect=!(bool)m["single"],RestoreDirectory=true,Filter=S(m,"filter")=="psd"?"PSD|*.psd":S(m,"filter")=="shelf"?UiLanguage.Pick("图片、视频或独立 GLB|","Images, videos or standalone GLB|")+shelfTypes:S(m,"filter")=="sound"?UiLanguage.Pick("音效|","Sound effects|")+soundTypes:S(m,"filter")=="speech"?UiLanguage.Pick("音视频|*.mp3;*.wav;*.ogg;*.m4a;*.aac;*.opus;*.flac;*.wma;*.mp4;*.mov;*.mkv;*.avi;*.webm;*.wmv;*.m4v","Audio and video|*.mp3;*.wav;*.ogg;*.m4a;*.aac;*.opus;*.flac;*.wma;*.mp4;*.mov;*.mkv;*.avi;*.webm;*.wmv;*.m4v"):S(m,"filter")=="model"?UiLanguage.Pick("三维模型|*.glb;*.gltf;*.obj;*.fbx","3D models|*.glb;*.gltf;*.obj;*.fbx"):S(m,"filter")=="image"?UiLanguage.Pick("贴图|*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.avif","Textures|*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.avif"):UiLanguage.Pick("视频、图片、音频、模型及歌词|","Video, images, audio, models and lyrics|")+supported+UiLanguage.Pick(";*.lrc;*.srt;*.txt|所有文件|*.*",";*.lrc;*.srt;*.txt|All files|*.*")}){
               if(dialog.ShowDialog(this)==DialogResult.OK)answer=await Media(dialog.FileNames);
             }
             break;
@@ -1453,6 +1500,22 @@ namespace Tideframe {
           case "shelfUpdate":answer=await Task.Run(()=>ShelfUpdate(m));break;
           case "shelfRead":answer=await ReadOne(ShelfFile(m));break;
           case "modelCompanion":answer=ModelCompanion(m);break;
+          case "shotSave":answer=await StoreShot(m);break;
+          case "shotList":answer=await Task.Run(()=>ShotCatalog());break;
+          case "shotArchive":ArchiveShot(m);break;
+          case "queueList":OwnQueue();answer=JobList();break;
+          case "queueAdd":await Task.Yield();answer=await QueueAdd(m);break;
+          case "queueAction":await Task.Yield();answer=QueueAction(m);break;
+          case "queueRead":
+            if(job==null||workerReady)throw new InvalidOperationException();
+            workerReady=true;
+            answer=new {project=await ReadProjectData(job.path),settings=json.Deserialize<Obj>(job.settings),language=UiLanguage.Code};
+            break;
+          case "queueFinish":
+            if(job==null)throw new InvalidOperationException();
+            job.failure=S(m,"error");job.actualEncoder=S(m,"encoder");
+            BeginInvoke((Action)Close);return;
+          case "shotRead":answer=await ReadShot(m);break;
           case "packProject":answer=await CollectProject(m,id);break;
           case "packCancel":if(collecting!=null&&packageTicket==S(m,"ticket"))collecting.Cancel();break;
           case "packResolve":answer=await ReadOne(ResolvePackage(m));break;
@@ -1518,7 +1581,7 @@ namespace Tideframe {
           case "forget":answer=await Remember(S(m,"path"),true);break;
           case "open":
             await Task.Yield();
-            using(var dialog=new OpenFileDialog{RestoreDirectory=true,Filter=UiLanguage.Pick("PAXALLAX3.0 工程|*.pvx","PAXALLAX3.0 project|*.pvx")}){
+            using(var dialog=new OpenFileDialog{RestoreDirectory=true,Filter=UiLanguage.Pick("PAXALLAX3.2 工程|*.pvx","PAXALLAX3.2 project|*.pvx")}){
               if(dialog.ShowDialog(this)==DialogResult.OK)answer=await Document(dialog.FileName);
             }
             break;
@@ -1558,7 +1621,7 @@ namespace Tideframe {
                 if(next==null){answer=false;break;}
                 revisions[path]=next;answer=path;break;
               }
-            }else if(!documents.Contains(path))path=SavePath(S(m,"name"),"pvx",UiLanguage.Pick("PAXALLAX3.0 工程","PAXALLAX3.0 project"));
+            }else if(!documents.Contains(path))path=SavePath(S(m,"name"),"pvx",UiLanguage.Pick("PAXALLAX3.2 工程","PAXALLAX3.2 project"));
             if(path!=null){
               var projectText=S(m,"json");
               bool purgeDraft=!m.ContainsKey("preserve");
@@ -1575,22 +1638,27 @@ namespace Tideframe {
             }
             break;
           case "probeNvenc":answer=await ProbeNvenc(m);break;
-          case "begin":await Task.Yield();answer=BeginRender(m);break;
-          case "frame":await AcceptFrame(m.ContainsKey("repeat")&&true.Equals(m["repeat"]));break;
-          case "end":answer=await FinishRender();break;
+          case "begin":await Task.Yield();await WaitForRun();answer=BeginRender(m);ReportFrame();break;
+          case "frame":await WaitForRun();await AcceptFrame(m.ContainsKey("repeat")&&true.Equals(m["repeat"]));ReportFrame();break;
+          case "end":
+            await WaitForRun();
+            if(job!=null){job.finalizing=true;job.changed();}
+            answer=await FinishRender();break;
           case "abort":AbortRender();break;
           case "reveal":
-            if(exported!=null&&File.Exists(exported))Process.Start("explorer.exe","/select,\""+exported+"\"");
+            if(exported!=null&&(File.Exists(exported)||Directory.Exists(exported)))Process.Start("explorer.exe","/select,\""+exported+"\"");
             break;
           case "crash":{
             var crashKind=S(m,"kind");var crashCause=S(m,"cause");var crashReason=S(m,"reason");
             var crashAdvice=S(m,"advice");var crashDetail=S(m,"detail");
             bool crashPopup=true;
             try{if(m.ContainsKey("popup")&&m["popup"]!=null)crashPopup=(bool)m["popup"];}catch{}
+            if(job!=null)crashPopup=false;
             if(crashPopup)ReportCrashLater(crashKind,crashCause,crashReason,crashAdvice,crashDetail);
             else if(!ReportCrash(crashKind,crashCause,crashReason,crashAdvice,crashDetail,false))throw new Exception("写入诊断日志失败");
             answer=m.ContainsKey("withPath")?(object)Program.CrashLogFile:true;break;
           }
+          case "tripo":answer=await Tripo(m);break;
           case "aiHttp":answer=await Task.Run(()=>AiHttp(m));break;
           case "mcpStart":answer=StartMcp(m);break;
           case "mcpStop":StopMcp();answer=McpStatus();break;
@@ -1629,7 +1697,7 @@ namespace Tideframe {
     public CrashDialog(string kind,string cause,string reason,string advice,string detail,bool canRestart=false,bool hang=false,string draftTime="",Func<IWin32Window,Task<bool>> saveDraft=null){
       HandleCreated+=(s,e)=>Program.MatchTitleBar(Handle);
       bool hasDraft=draftTime.Length>0&&saveDraft!=null;
-      Text="PAXALLAX3.0 · "+kind;
+      Text="PAXALLAX3.2 · "+kind;
       StartPosition=FormStartPosition.CenterParent;
       FormBorderStyle=FormBorderStyle.Sizable;
       MaximizeBox=false;MinimizeBox=false;ShowInTaskbar=false;

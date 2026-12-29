@@ -7,7 +7,7 @@ import {Mic,Pipette,Paintbrush,ScissorsLineDashed,Settings2,GripVertical,Chevron
 import {commandLabel} from './keymap.mjs'
 import React,{useEffect,useRef,useState} from 'react'
 import {Type,Shapes,Plus,Video,Lightbulb,Scan,SlidersHorizontal,Layers,Orbit,Box,Boxes,Import,FileMusic,PanelsTopLeft,Sparkles,Disc,Triangle,Sun,SunDim,Spotlight,RectangleHorizontal,Camera,Target,Search,X,Grid2X2,Blend,Focus,FileVideo2,ScanLine,SquareDashed,Film,ScanSearch,Ruler} from 'lucide-react'
-import {get,patch,useStudio,addLayer,modal,requestPrecompose,addLightRig,addShadowPlane,importFiles,selected,toast,pause,applyEffectTo} from './state.mjs'
+import {get,patch,useStudio,addLayer,addNull,modal,requestPrecompose,addLightRig,addShadowPlane,importFiles,selected,toast,pause,applyEffectTo} from './state.mjs'
 import {Button} from './ui.jsx'
 
 export function enterModels(){
@@ -45,7 +45,7 @@ function catalog({width,height}){
       ['一键去幕',Pipette,()=>{const l=selected();if(!['video','image'].includes(l?.type))return toast('请先选中视频或图片');if(l.fx.some(f=>f.type==='screenKey'))patch({inspect:'效果'});else applyEffectTo(l.id,'screenKey')},'绿幕 红幕 蓝幕 黑幕 白幕 抠像 抠图 chroma key','screenKey','去幕'],
       ['智能抠图',ScissorsLineDashed,()=>openBoard('cut'),'选区 去背景 遮罩 roto matte','cut','抠图'],
       ['调整图层',SlidersHorizontal,add('adjust'),'adjust 特效','adjust','调整层'],
-      ['空对象',Scan,add('null'),'null 父级','null','空对象'],
+      ['空对象',Scan,addNull,'null 父级 控制','null','空对象'],
       ['粒子图层',Sparkles,add('particles'),'particles 发射器 3d','particles','粒子'],
       ['预合成…',Layers,requestPrecompose,'comp 嵌套','precomp','预合成'],
       ['导入素材',Import,()=>importFiles(),'video image audio 视频 图片 音乐','import','导入']
@@ -86,9 +86,11 @@ function catalog({width,height}){
     ]]
   ]
 }
-function runCommand(id,action){
+const nullHelp='单选图层时创建同起止帧的父级空对象，按住 Alt 单击可独立创建'
+function runCommand(id,action,event){
   if(get().modeling&&!['model','cube','sphere','importModel','grade','depth','cache','planar','motion2d','cameraSolve','stabilize'].includes(id))
     leaveModels({view:'camera',focus:false})
+  if(id==='null'&&event?.altKey)return addLayer('null')
   action()
 }
 function ComponentPalette({s}){
@@ -122,7 +124,7 @@ function ComponentPalette({s}){
         <label><Search size={15}/><input ref={input} placeholder="搜索组件，如摄像机、柔光箱" aria-label="搜索组件" value={query} onChange={e=>setQuery(e.target.value)}/></label>
         <div className="paletteList" role="menu" aria-label="组件列表">
           {data.map(([name,I,list])=><section key={name} role="group" aria-label={name}><h3>{name}</h3>
-            {list.map(([label,Icon,doIt,,id])=><button key={label} role="menuitem" type="button" onClick={()=>{dismiss();runCommand(id,doIt)}}><Icon size={16}/>{label}</button>)}
+            {list.map(([label,Icon,doIt,,id])=><button key={label} role="menuitem" type="button" title={id==='null'?nullHelp:undefined} onClick={e=>{dismiss();runCommand(id,doIt,e)}}><Icon size={16}/>{label}</button>)}
           </section>)}
           {!data.length&&<div className="paletteEmpty" role="status">没有匹配的组件<Button kind="soft" onClick={()=>{setQuery('');setGroup('全部');input.current?.focus()}}>清空搜索</Button></div>}
         </div>
@@ -242,8 +244,8 @@ export function LayerTools(){
       return <React.Fragment key={id}>
         {i%3===0&&<div className="railRule" aria-hidden="true"/>}
         <Button icon={shape?Shapes:Icon} data-tool={id} command={toolTips[id]||['autoBeat','import','captions','cache'].includes(id)?id:undefined}
-          tip={toolTips[id]||name} active={active} title={shape?'形状 · 单击画布放置或拖动绘制':undefined}
-          onClick={active?()=>cancelShape():()=>runCommand(id,run)}>{compactLabel(label)}</Button>
+          tip={toolTips[id]||name} active={active} title={shape?'形状 · 单击画布放置或拖动绘制':id==='null'?nullHelp:undefined}
+          onClick={active?()=>cancelShape():e=>runCommand(id,run,e)}>{compactLabel(label)}</Button>
       </React.Fragment>
     })}
     {s.menu==='layer'&&<ComponentPalette s={s}/>}

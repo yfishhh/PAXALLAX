@@ -5,6 +5,7 @@ import {native,call,on} from './bridge.mjs'
 import {get,toast,beginBatch,endBatch} from './state.mjs'
 import {toolDefs,runAiTool,getProjectBrief} from './ai-tools.mjs'
 import {handleMcpMessage} from './ai-mcp.mjs'
+import {balanceReader,sameBalanceAccount} from './ai-balance.mjs'
 import {AI_PRESETS,DEFAULT_AI_CONFIG,normalizeAiConfig,isConfigReady,sendChatCompletion,testAiConnection as verifyAiConnection} from './ai-api.mjs'
 export {AI_PRESETS,DEFAULT_AI_CONFIG,isConfigReady}
 
@@ -20,6 +21,7 @@ let ai={
   open:false,
   view:'chat',
   config:readConfig(),
+  balance:null,
   chat:[],
   running:false,
   stopping:false,
@@ -31,13 +33,17 @@ const subscribe=fn=>{listeners.add(fn);return()=>listeners.delete(fn)}
 export function useAi(){return useSyncExternalStore(subscribe,getAi)}
 function patchAi(data){ai={...ai,...data};listeners.forEach(fn=>fn())}
 function patchMcp(data){patchAi({mcp:{...ai.mcp,...data}})}
+const billing=balanceReader(native?call:null,balance=>patchAi({balance}))
+export function refreshAiBalance(force=false){
+  if(ai.open)return billing.refresh(ai.config,force)
+}
 
 let msgSeq=0
 const msgId=()=>'m'+(++msgSeq)+'_'+Date.now().toString(36)
 let runSeq=0
 let inited=false
 
-const SYSTEM_PROMPT='你是 PAXALLAX3.0 的 AI 剪辑助手，通过提供的工具直接编辑当前打开的合成工程。规则：\n'+
+const SYSTEM_PROMPT='你是 PAXALLAX3.2 的 AI 剪辑助手，通过提供的工具直接编辑当前打开的合成工程。规则：\n'+
 '1. 用中文简洁回答。开始任务或工程发生变化时先调用 get_project 了解工程、当前帧与图层 id；操作具体图层前可调用 get_layer。不要臆造图层 id。\n'+
 '2. 工程时间以帧存储，fps 见 get_project；用户说秒时换算成帧。添加特效、文字预设、转场或冲击前，先用 list_catalog 查询准确的 id / index / 名称。\n'+
 '3. 画面坐标左上角为 (0,0)，x 向右增大，y 向下增大（要让图层向上移动请减小 y）；位置默认在画面中心。缩放为百分比，不透明度 0–100，角度单位为度。\n'+
@@ -51,7 +57,7 @@ function pushHistory(wire,role,content){
   wire.push({role,content})
 }
 function initialWire(chatBefore,text){
-  const wire=[{role:'system',content:tr(SYSTEM_PROMPT)+'\n\n'+tr('当前工程快照：')+' '+getProjectBrief()}]
+  const wire=[{role:'system',content:tr(SYSTEM_PROMPT)+'\n'+tr('建模先查 model_inspect，用 model_animate 写入骨骼和动画。Tripo 仅在用户要求云端建模时使用。tripo_request 返回待确认状态时，提醒用户核对后结束本轮，不要索取密钥或重复提交。云端任务和扣点不可撤销。')+'\n\n'+tr('当前工程快照：')+' '+getProjectBrief()}]
   for(const m of chatBefore.slice(-18)){
     if(m.role==='user'&&m.text)pushHistory(wire,'user',m.text)
     else if(m.role==='assistant'&&m.text&&!m.error&&!m.pending)pushHistory(wire,'assistant',m.text)
@@ -60,8 +66,8 @@ function initialWire(chatBefore,text){
   return wire
 }
 
-export function setAiPanel(open){patchAi({open:!!open})}
-export function toggleAiPanel(){patchAi({open:!ai.open})}
+export function setAiPanel(open){patchAi({open:!!open});if(open)refreshAiBalance()}
+export function toggleAiPanel(){setAiPanel(!ai.open)}
 export function setAiView(view){if(view==='chat'||view==='settings')patchAi({view})}
 
 export async function startMcp(port=ai.config.mcpPort,restart=false){
@@ -97,7 +103,9 @@ export function saveAiConfig(patch={},opts={}){
   const prev=ai.config
   const next=normalizeAiConfig({...prev,...patch})
   try{localStorage.setItem(STORE_KEY,JSON.stringify(next))}catch{}
+  if(!sameBalanceAccount(prev,next))billing.reset()
   patchAi({config:next})
+  refreshAiBalance()
   if(native){
     if(!next.mcpEnabled){
       if(ai.mcp.running||prev.mcpEnabled)stopMcp()
@@ -110,7 +118,9 @@ export function saveAiConfig(patch={},opts={}){
 
 export async function testAiConnection(override){
   const config=normalizeAiConfig({...ai.config,...(override||{})})
-  return verifyAiConnection(config)
+  const result=await verifyAiConnection(config)
+  if(sameBalanceAccount(config,ai.config))refreshAiBalance(true)
+  return result
 }
 
 export function stopAiRun(){
@@ -213,6 +223,7 @@ export async function sendAiPrompt(raw){
     endBatch()
     if(runId===runSeq)syncAssistant()
     patchAi({running:false,stopping:false,status:''})
+    if(sameBalanceAccount(config,ai.config))refreshAiBalance(true)
   }
   if(changed)toast('AI 已完成剪辑 · Ctrl+Z 可撤销本轮改动')
   return !assistant.error

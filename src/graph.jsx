@@ -1,11 +1,13 @@
 import {curveTracks,linkedArms,applyArms,linkedPoints,movePoints} from './curve-links.mjs'
+import {curveMagnet,curveDistance,nearestControl} from './curve-snap.mjs'
 import {Link2,Unlink2,Library} from 'lucide-react'
 import './curves.css'
 import {labelColor} from './project.mjs'
 import React,{useMemo,useState,useLayoutEffect,useRef} from 'react'
 import {ChartSpline,Gauge,ChevronLeft,ChevronRight,MoveHorizontal,Maximize2,Diamond,SlidersHorizontal,MousePointer2} from 'lucide-react'
 import {patch,get,selected,editTracks,update,seek,pause,toast} from './state.mjs'
-import {isPath,axesFor,activeTrack,channelsFor,part,setPart,handles,setHandle,sample,speedAt,setSpeed,indexAt,refFor,sameKey,modeOf,modes,keyId,formatValue} from './keyframes.mjs'
+import {channelNames} from './detail-tracks.mjs'
+import {isPath,axesFor,activeTrack,channelsFor,part,setPart,handles,sample,speedAt,setSpeed,indexAt,refFor,sameKey,modeOf,modes,keyId,formatValue} from './keyframes.mjs'
 import {clamp,round,timecode} from './math.mjs'
 import {propName} from './inspector.jsx'
 import {Button,Drop,NumberField,drag} from './ui.jsx'
@@ -14,7 +16,7 @@ import {keyMenu,graphFor,marquee,startKeyDrag,chooseKeys,includesKey,changeMode}
 const colors=['var(--gx)','var(--gy)','var(--gz)']
 const unitFor=p=>p==='breakCenter'?' px':p==='breakSpin'?'°':p.startsWith('break')?'%':p==='timeRemap'?' s':['rx','ry','rz'].includes(p)?'°':p==='focal'?' mm':['opacity','scale','scaleX','scaleY','stretch','blurLevel','reveal'].includes(p)||p.endsWith('_opacity')?'%':/^(position|poi|spread|particleSize|ax|ay|size|tracking|w|h|radius|focus|aperture|stroke|maskX|maskY)$|_(x|y|feather|expand)$/.test(p)?' px':''
 const show=n=>Math.abs(n)>=100000?(n/1000).toFixed(1)+'k':String(round(n,Math.abs(n)<5?3:1))
-const snapPx=9,releasePx=24
+const linearSpeed=(a,b,c,axes,fps)=>(c<0?Math.hypot(...axes.map(i=>part(b.v,i)-part(a.v,i))):part(b.v,c)-part(a.v,c))*fps/Math.max(1,b.f-a.f)
 const inRange=(x,lo,hi)=>x>=lo&&x<=hi
 const yRange=(a,b,speed,axis)=>{
   if(!Number.isFinite(a)||!Number.isFinite(b))return [-1,1]
@@ -43,7 +45,7 @@ export function GraphSwitch({s}){
     <Button active={s.graph==='value'} tip="值曲线" size={14} icon={ChartSpline} onClick={()=>graphFor('value')}>值曲线</Button>
     <Button active={s.graph==='speed'} tip="速度曲线" size={14} icon={Gauge} onClick={()=>graphFor('speed')}>速度曲线</Button>
     {more&&<Button active={linked} icon={linked?Link2:Unlink2} size={15} tip="联动编辑曲线" title="按各段的时间和变化幅度同步手柄，单击可独立调整" onClick={()=>patch({graphLinked:!linked})}/>}
-    <Button icon={Library} active={!!s.curvePanel} tip="自定义曲线" size={15} onClick={()=>patch({curvePanel:!s.curvePanel})}/>
+    <Button icon={Library} className="curveLibrary" active={!!s.curvePanel} tip="曲线预设" title="自定义曲线" command="curvePanel" size={14} onClick={()=>patch({curvePanel:!s.curvePanel})}>曲线预设</Button>
   </div>
 }
 export const Graph=React.memo(function Graph({s,px,offset,visible,height,onSeek}){
@@ -87,7 +89,7 @@ function GroupGraph({s,tracks,px,offset,visible,height,onSeek}){
   </>
 }
 function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,baseIndex}){
-  const linked=tracks&&s.graphLinked!==false
+  const linked=tracks&&s.graphLinked!==false,guide=useRef(null)
   const [side,setSide]=useState('out'),[lock,setLock]=useState(null),[single,setSingle]=useState(false),hover=useRef(null)
   const {fps,frames}=s.p,keys=l.k[prop],vec=!!axesFor(prop),speed=s.graph==='speed'
   const axes=channelsFor(l,prop)
@@ -160,7 +162,22 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
     label.lastElementChild.textContent=Math.round((x-9+offset)/px)+' f　 '+show(lo+(B-y)*ratio)+units
     el.style.display=''
   }
-  const freeze=()=>{hideHover();setLock(extent)},release=()=>setLock(null)
+  function showSnap(kind,value,x,base){
+    const el=guide.current
+    if(!el)return
+    if(!kind){el.style.display='none';return}
+    const y=sy(value),line=el.firstElementChild,tag=el.lastElementChild
+    const diagonal=!speed&&kind==='line'&&base
+    line.setAttribute('x1',diagonal?sx(base[0].f):0)
+    line.setAttribute('x2',diagonal?sx(base[1].f):width)
+    line.setAttribute('y1',diagonal?sy(part(base[0].v,axis)):y)
+    line.setAttribute('y2',diagonal?sy(part(base[1].v,axis)):y)
+    tag.setAttribute('transform','translate('+clamp(x+13>width-118?x-128:x+13,0,width-118)+' '+clamp(y<30?y+9:y-30,0,H-22)+')')
+    tag.lastElementChild.textContent=show(value)+units
+    el.dataset.snap=kind
+    el.style.display=''
+  }
+  const freeze=()=>{hideHover();setLock(extent)},release=()=>{showSnap(null);setLock(null)}
   const step=[1,2,5,10,15,30,60,120,300,600,1200,1800,3600,7200,14400,28800,57600,115200,230400,460800].find(f=>f*px>50)||frames
   for(let t=Math.floor(offset/px/step)*step;t<(offset+width)/px;t+=step)grid.push(sx(t))
   const spacing=(hi-lo)/Math.max(2,(B-T)/35),pow=10**Math.floor(Math.log10(spacing))
@@ -178,54 +195,45 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
     else if(includesKey(s.keySelection,ref))chooseKeys([...selection,ref],{graphAxis:vec?axis:s.graphAxis})
     const channel=Math.max(0,axis),span=Math.max(1,right.f-left.f)
     const delta=part(right.v,channel)-part(left.v,channel)
-    const speedBase=(axis<0?Math.hypot(...axes.map(i=>part(right.v,i)-part(left.v,i))):delta)*fps/span
-    let snapped=false
-    const snap=(value,target)=>{
-      const d=Math.abs(value-target)/Math.max(1e-9,ratio)
-      if(snapped){if(d>(H<130?10:releasePx))snapped=false}
-      else if(d<(H<130?4:snapPx))snapped=true
-      return snapped?target:value
-    }
+    const speedBase=linearSpeed(left,right,axis,axes,fps)
+    const magnet=curveMagnet(ratio,H),distance=curveDistance()
+    const originals=new Map(s.p.layers.map(layer=>[layer.id,layer]))
+    const affected=batch.length?batch:[{id:l.id,prop,i:a.i,axis,primary:true}]
     drag(ev,(dx,y,e)=>{
-      const t=a.t+dx/((right.f-left.f)*px),tc=clamp(t,.001,.999),raw=a.v-y*ratio*(e.altKey?.1:1)
-      if(speed){
-        const v=snap(raw,speedBase)
-        if(batch.length)return editTracks(batch,p=>applyArms(p,batch,a.end,tc,v,true),'graphHandle')
-        update(target=>{
-          const track=target.k[prop],u=track[a.i],w=track[a.i+1]
-          setSpeed(u,w,axis,a.end,a.end?1-t:t,v,fps,axes)
-        },'graphHandle')
-      }else{
-        const lineV=a.baseY+delta*(a.end?tc-1:tc)
-        const v=e.shiftKey?a.baseY:snap(raw,lineV)
-        if(batch.length)return editTracks(batch,p=>applyArms(p,batch,a.end,tc,v-a.baseY),'graphHandle')
-        update(target=>{
-          const track=target.k[prop],u=track[a.i],w=track[a.i+1]
-          setHandle(u,w,axis,a.end,t,v-a.baseY)
-        },'graphHandle')
-      }
+      const tc=clamp(a.t+dx/(span*px),.001,.999),dy=distance(y,e.altKey)
+      const raw=a.v-dy*ratio,line=speed?speedBase:a.baseY+delta*(a.end?tc-1:tc)
+      const result=magnet(axis<0?Math.max(0,raw):raw,speed?0:a.baseY,line,{
+        enabled:get().snap&&!e.altKey,forceFlat:e.shiftKey,keep:speed&&Math.abs(dy)<1e-8
+      })
+      showSnap(result.kind,result.value,sx(left.f+span*tc),[left,right])
+      editTracks(affected,p=>applyArms(p,affected,a.end,tc,speed?result.value:result.value-a.baseY,speed),'graphHandle',{},originals)
     },release,'grabbing',true)
   }
   const boundValue=n=>prop==='spread'?clamp(n,0,100000):n
   function dragPoint(e,d){
     const {k,i,channel,end}=d
     if(e.button===0)setSide(end?'in':'out')
-    const ref=refFor(l,prop,k.f),snapStates=new Map()
+    const ref=refFor(l,prop,k.f),magnet=curveMagnet(ratio,H),distance=curveDistance()
     const transfer=linked&&includesKey(s.keySelection,ref)?linkedPoints(tracks,ref,vec?channel:s.graphAxis,speed,end):[]
     startKeyDrag(e,ref,px,{begin:freeze,end:release,isolated:tracks&&!linked,extra:{graphAxis:vec||!tracks?channel:s.graphAxis},adjust:(p,delta,y,ev,refs)=>{
-      if(ev.shiftKey)y=0
-      const change=-y*ratio*(ev.altKey?.1:1)
-      if(transfer.length){
-        if(speed&&Math.abs(y)<=.2)return
-        return movePoints(p,transfer,delta,change,(x,candidate,base)=>{
-          if(!x.primary)return candidate
-          const d=Math.abs(candidate-base)/Math.max(1e-9,ratio)
-          const near=snapStates.get(x)?d<=releasePx:d<snapPx
-          snapStates.set(x,near)
-          return near?base:candidate
-        })
-      }
+      const dy=distance(y,ev.altKey)
+      if(ev.shiftKey||Math.abs(dy)<1e-8){showSnap(null);return}
+      let change=-dy*ratio
       const dest=p.layers.find(a=>a.id===l.id).k[prop]
+      // The grabbed key drives the entire selection. Other selected keys
+      // must not be independently pulled toward unrelated local slopes.
+      if(speed){
+        const dir=i===keys.length-1||end&&i>0
+        const idx=indexAt(dest,k.f+delta)-(dir?1:0),a=dest[idx],b=dest[idx+1]
+        if(a&&b){
+          const original=pointValue(keys,i,channel,true,fps,axes,dir)
+          const raw=original+change
+          const result=magnet(channel<0?Math.max(0,raw):raw,0,linearSpeed(a,b,channel,axes,fps),{enabled:get().snap&&!ev.altKey})
+          showSnap(result.kind,result.value,sx(k.f+delta))
+          change=result.value-original
+        }
+      }
+      if(transfer.length)return movePoints(p,transfer,delta,change)
       for(const r of refs)if(r.id===l.id&&r.prop===prop){
         const index=indexAt(dest,r.f+delta),out=dest[index],j=indexAt(keys,r.f)
         if(speed){
@@ -233,19 +241,19 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
           const a=dest[dir?index-1:index],b=dest[dir?index:index+1]
           if(!a||!b)continue
           const original=pointValue(keys,j,channel,true,fps,axes,dir),h=handles(a,b,Math.max(0,channel))
-          if(h!=='hold'&&Math.abs(y)>.2){
-            const base=(channel<0?Math.hypot(...axes.map(m=>part(b.v,m)-part(a.v,m))):part(b.v,channel)-part(a.v,channel))*fps/Math.max(1,b.f-a.f)
-            const candidate=original+change,d=Math.abs(candidate-base)/Math.max(1e-9,ratio)
-            const id=l.id+'/'+j+'/'+channel+'/'+(dir?1:0)
-            let snapped=snapStates.get(id)||false
-            if(snapped){if(d>releasePx)snapped=false}
-            else if(d<snapPx)snapped=true
-            snapStates.set(id,snapped)
-            setSpeed(a,b,channel,dir,dir?1-h[2]:h[0],snapped?base:candidate,fps,axes)
-          }
+          if(h!=='hold')setSpeed(a,b,channel,dir,dir?1-h[2]:h[0],original+change,fps,axes)
         }else setPart(out,channel,boundValue(round(part(keys[j].v,channel)+change,5)))
       }
     }})
+  }
+  function hit(e,context=false){
+    if(!e.target.closest('.armKnob,.graphKey'))return
+    const r=e.currentTarget.getBoundingClientRect()
+    const near=nearestControl(dots,arms,e.clientX-r.left,e.clientY-r.top,sy,context)
+    if(context){
+      if(near?.dot)keyMenu(e,refFor(l,prop,near.dot.k.f))
+    }else if(near?.dot)dragPoint(e,near.dot)
+    else if(near?.arm)editArm(e,near.arm)
   }
   function chooseKey(i){
     const f=keys[clamp(i,0,keys.length-1)].f
@@ -295,10 +303,10 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
           <Drop tip="曲线属性" options={props.map(k=>[k,propName(l,k)])} value={prop} onChange={pickProp}/>}
 
         {vec&&tracks&&height<145?<div className="compactAxes">
-          <Drop tip="曲线分量" value={axis} options={(speed?[-1,...axes]:axes).map(i=>[i,i<0?'合速度':'XYZ'[i]])} onChange={v=>patch({graphAxis:+v})}/>
+          <Drop tip="曲线分量" value={axis} options={(speed?[-1,...axes]:axes).map(i=>[i,i<0?'合速度':channelNames(prop)[i]])} onChange={v=>patch({graphAxis:+v})}/>
           {axis>=0&&<button className="axisSolo" aria-label="仅显示当前轴" title="仅显示当前轴" aria-pressed={single} onClick={()=>setSingle(!single)}>独显</button>}
         </div>:vec&&<div className="axisTabs">
-          {(speed?[-1,...axes]:axes).map(i=><button key={i} aria-label={i<0?'合速度':'曲线 '+'XYZ'[i]} aria-pressed={i===axis} style={{'--axis':color(i)}} onClick={()=>patch({graphAxis:i})}>{i<0?'合速度':'XYZ'[i]}</button>)}
+          {(speed?[-1,...axes]:axes).map(i=><button key={i} aria-label={i<0?'合速度':'曲线 '+channelNames(prop)[i]} aria-pressed={i===axis} style={{'--axis':color(i)}} onClick={()=>patch({graphAxis:i})}>{i<0?'合速度':channelNames(prop)[i]}</button>)}
           {axis>=0&&<button className="axisSolo" aria-label="仅显示当前轴" title="仅显示当前轴" aria-pressed={single} onClick={()=>setSingle(!single)}>独显</button>}
         </div>}
         {!tracks&&<div className="graphNav">
@@ -317,13 +325,13 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
         </div>}
         <div className="axisTabs modes">{Object.entries(modes).map(([k,v])=>
           <button key={k} disabled={l.locked} style={{'--axis':'var(--accent)'}} aria-pressed={k===interp} onClick={()=>{if(!pick&&!tracks)chooseKey(activeIndex);changeMode(k,tracks&&!linked?s.keySelection.filter(r=>r.id===l.id&&r.prop===prop):undefined)}}>{v}</button>)}</div>
-        {!tracks&&<p className="graphHint">{keys.length<2?'再添加一个关键帧即可绘制曲线。':interp==='hold'?'定格会保持当前值直至下一帧。':speed?'横拖手柄调影响范围，纵拖调速度。':'拖动关键帧改时间和值，拖圆点调曲率。'}</p>}
+        {!tracks&&<p className="graphHint">{keys.length<2?'再添加一个关键帧即可绘制曲线。':interp==='hold'?'定格会保持当前值直至下一帧。':speed?'横拖手柄调影响范围，纵拖调速度。':'拖动关键帧改时间和值，拖圆点调曲率。'}<br/>按住 Alt 微调并暂时关闭吸附，Shift 拉平手柄。</p>}
       </div>
       <div className="yScale">{ticks.map(t=><span key={t} style={{top:sy(t)}}>{show(t)}</span>)}<small>{units||'值'}</small></div>
     </div>
     <div className="graphLane">
       <svg className="curvePlot" width={width} height={H} style={{left:offset}} aria-label={speed?'速度曲线编辑区':'值曲线编辑区'}
-        onPointerMove={readHover} onPointerLeave={hideHover}
+        onPointerMove={readHover} onPointerLeave={hideHover} onPointerDownCapture={e=>hit(e)} onContextMenuCapture={e=>hit(e,true)}
         onPointerDown={e=>marquee(e,px,onSeek)}>
         {grid.map(x=><line className="gridX" key={x} x1={x} x2={x} y2={H}/>)}
         {ticks.map(t=><line className={t===0?'gridZero':'gridY'} key={t} x2={width} y1={sy(t)} y2={sy(t)}/>)}
@@ -345,6 +353,9 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
           <title>{(a.end?'入':'出')+'手柄　'+(speed?show((a.end?1-a.t:a.t)*100)+'%　':'')+show(a.v)+units}</title>
           <circle r="8" fill="transparent"/><circle className="armTip" r="3.75"/>
         </g>)}
+        <g ref={guide} pointerEvents="none" className="hoverRead snapRead" style={{display:'none'}}>
+          <line/><g><rect rx="5" width="114" height="21"/><text x="7" y="14"/></g>
+        </g>
         <g ref={hover} pointerEvents="none" className="hoverRead" style={{display:'none'}}>
           <line y1="0" y2={H}/>
           <g><rect rx="5" width="134" height="22"/><text x="7" y="15"/></g>

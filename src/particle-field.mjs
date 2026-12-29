@@ -1,3 +1,4 @@
+import {pathPose} from './path-flow.mjs'
 import {clamp,rad} from './math.mjs'
 import {beatIndex} from './beat-marks.mjs'
 import {particleDefaults,maxParticles} from './particle-spec.mjs'
@@ -71,7 +72,7 @@ export function particlesAt(layer,t,p,f){
   const sphere=l.emitter==='sphere'||l.emitter==='shell',ring=l.emitter==='ring',point=l.emitter==='point',cone=l.emitter==='cone'
   const tube=l.emitter==='tunnel',spiral=l.emitter==='spiral'
   const shaped=sphere||ring||point||cone||tube||spiral
-  const loop=field&&!shaped
+  const loop=field&&!shaped&&!l._pathRun
   for(let group=0;group<times.length;group++)for(let i=0;i<count;i++){
     const s=seeds[i],v=s.v,duration=life*(1+variance*(2*s.c-1))
     let age=times[group]
@@ -83,7 +84,10 @@ export function particlesAt(layer,t,p,f){
     if(!field&&(age<0||age>=duration))continue
     const u=field?s.a:age/duration
     let x,y,z,dx=0,dy=0,dz=0
-    if(loop){
+    if(l._pathRun){
+      const at=pathPose(l._pathRun,l.followProgress+(l.pathFollow.fit?i/Math.max(1,count-(l._pathRun.open?1:0)):s.x)*l.followSpan,l.followNormal)
+      x=at.x;y=at.y;z=l.pathFollow.depth?d*(s.z-.5):0
+    }else if(loop){
       // Keep the precise wrap and speed convention of existing scenes.
       x=w*(wrap(s.x+v*(l.wind*t/Math.max(1,baseX||l.w)))-.5)
       y=h*(wrap(s.y+v*(-l.flow*t/Math.max(1,baseY||l.h)))-.5)

@@ -58,7 +58,7 @@ export class BeatScan{
     }
     return touch(this.samples,k,{start,samples},5)
   }
-  async scan(plan,signal,onProgress=()=>{}){
+  async scan(plan,signal,onProgress=()=>{},spectrum=false){
     const required=new Set()
     for(const [a,b] of plan.intervals){
       for(let k=blockAt(a);k<Math.ceil(b/span);k++)required.add(k)
@@ -79,6 +79,7 @@ export class BeatScan{
           const low=k*span,high=(k+1)*span
           const trim=Math.round((low-start)*100)
           block={start:low,end:high,decoded:samples.length>0,peaks:result.peaks.slice(trim,trim+span*100),
+            energy:result.energy?.slice(3*trim,3*(trim+span*100)),
             events:result.events.map(e=>({...e,t:start+e.t})).filter(e=>e.t>=low&&e.t<high)}
           touch(this.results,k,block,320)
         }
@@ -89,7 +90,7 @@ export class BeatScan{
       if(!decoded)throw Error('这段素材没有可读的音频，请换一条音轨。')
       const projected=musicEvents(plan,events)
       const pulse=drumTempo(selectDrums(projected,plan,{sense:52,spacing:100}))
-      return {events:projected,pulse,...musicWave(plan,blocks)}
+      return {events:projected,pulse,...musicWave(plan,blocks,spectrum)}
     }finally{worker?.terminate()}
   }
   // Sample an audition in the edited clock. A reverse or repeated section

@@ -1,3 +1,4 @@
+import {frozen} from '../frozen-frames.mjs'
 import {pictureTracks,playingAt} from '../comps.mjs'
 import {stillImage,stillPacket} from '../still-images.mjs'
 import {takePackets} from './avc-packets.mjs'
@@ -6,6 +7,7 @@ import {call} from '../bridge.mjs'
 // The isolated planner owns only its sources. Native optical-flow fields,
 // live paint and imported mesh textures stay with their original owner.
 export function isolatedPlan(p){
+  if(frozen.entries.size&&p.layers.some(l=>l.type==='comp'))return false
   for(const c of [p,...Object.values(p.comps||{})]){
     for(const l of c.layers){
       if(l.modelKind==='mesh'||l.textureAsset||l.particleAsset||l.goboAsset||

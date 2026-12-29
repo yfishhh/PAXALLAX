@@ -243,11 +243,15 @@ export function startKeyDrag(e,ref,px,{snap,adjust,begin,end,extra,isolated}={})
       const layers=new Map(p.layers.map(l=>[l.id,l]))
       for(const {id,prop,times} of tracks.values()){
         const l=layers.get(id),keys=l.k[prop]
-        for(const k of keys)if(times.has(k.f-step))k.f+=delta-step
-        sorted(keys)
+        // Rebuild from the drag start so returning to the initial Y or
+        // time also restores any speed handles edited on the previous move.
+        if(delta){
+          for(const k of keys)if(times.has(k.f))k.f+=delta
+          sorted(keys)
+        }
       }
       adjust?.(p,delta,dy,ev,refs)
-    },'moveKeyGroup',{keySelection:rest.length?[...rest,...sel]:sel,frame:ref.f+delta})
+    },'moveKeyGroup',{keySelection:rest.length?[...rest,...sel]:sel,frame:ref.f+delta},layerById)
     step=delta
   },()=>{
     if(!moved&&chosen&&!multi&&refs.length>1)chooseKeys([ref],extra)

@@ -69,7 +69,7 @@ export function nearestParameter(segment,project,xy){
 }
 export function changeTopology(l,id,index,remove,t){
   const prop=id+'_path',path=l[prop]
-  if(!path||index<0||index>=path.length/6||remove&&path.length<=18)return false
+  if(!path||index<0||index>=path.length/6||remove&&path.length<=(l.openPath&&id.startsWith('sv')?12:18))return false
   const transform=p=>remove?p.slice(0,index*6).concat(p.slice(index*6+6)):subdivide(p,index,t)
   l[prop]=transform(path)
   for(const key of l.k[prop]||[]){
