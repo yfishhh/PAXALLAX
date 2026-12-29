@@ -1,16 +1,26 @@
 # PAXALLAX 3.0
 
-**简体中文** · [English](README.md)　/　[运行软件](#运行软件) · [拆解片头](#拆解片头) · [功能索引](#功能索引) · [预览](#预览) · [授权](#授权)
+[**下载 3.0 完整版 · Windows x64**](https://github.com/yfishhh/PAXALLAX/releases/download/v3.0.0/PAXALLAX3.0-Windows-x64.zip)　·　[版本说明与校验值](https://github.com/yfishhh/PAXALLAX/releases/tag/v3.0.0)　·　[English](README.md)
 
-PAXALLAX 是一款面向 **音乐 PV、歌词动画和动态片头** 的 Windows x64 剪辑与合成软件。你可以在波形上找落点，让字距在鼓点到来时收紧，再用同一条缓动曲线带动镜头。文字、模型、画笔和视频都放在同一条时间轴上，改一处就能回看它对整个镜头的影响。
+PAXALLAX 是一款面向 **音乐 PV、歌词动画和动态片头** 的 Windows 剪辑与合成软件。你可以在波形上找落点，让字距在鼓点到来时收紧，再用同一条缓动曲线带动镜头。文字、模型、画笔和视频都放在同一条时间轴上，改一处就能回看它对整个镜头的影响。
 
-![ORBIT 片头循环播放。发光的圆点沿椭圆运行，标题在日食前聚拢、停留、散开](docs/orbit.webp)
+**《每一拍》**　2 分钟 · 中文画面说明，配乐与音效 · [下载 1080p60 原片](https://github.com/yfishhh/PAXALLAX/releases/download/v3.0.0/PAXALLAX-3.0-Every-Beat-1080p60.mp4)
 
-**ORBIT**　4 秒 · 24 fps · 17 个图层 · 144 个关键帧 · 8 个标记。上图是 960 × 540 的无声循环预览，工程为 1920 × 1080。[生成可编辑工程](#拆解片头)后，你可以换字、改节奏，或单独关掉某一层观察它的作用。
+https://github.com/user-attachments/assets/9643d350-c5d3-4bbc-a80d-8df246dca3e3
 
 ## 运行软件
 
-仓库提供源码。用 Windows x64、Git、Node.js 24 和 npm、Windows PowerShell 5.1、.NET Framework 4.8 与 Microsoft Edge WebView2 运行时构建。显卡驱动需要支持 WebGL 2。
+[下载完整压缩包](https://github.com/yfishhh/PAXALLAX/releases/download/v3.0.0/PAXALLAX3.0-Windows-x64.zip)，全部解压后打开 `PAXALLAX3.0.exe`。移动软件时请保留整个文件夹。完整版已带 Direct3D 11 渲染器、FFmpeg 和歌曲字幕、智能抠图、慢放补帧、深度估计所需的本地模型，下载后无需编译。
+
+运行环境为 **Windows x64**、[.NET Framework 4.8](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48)、[WebView2 运行时](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section)及支持 WebGL 2 的显卡驱动。本地模型还需要 [Visual C++ v14 x64 运行库](https://aka.ms/vc14/vc_redist.x64.exe)。
+
+按 **F1** 查看快捷键，在「偏好设置 → 外观与工作区 → 界面语言」切换简体中文或 English。
+
+[拆解片头](#拆解片头) · [功能索引](#功能索引) · [预览](#预览) · [从源码构建](#从源码构建) · [授权](#授权)
+
+## 从源码构建
+
+自行编译时还需要 Git、Node.js 24 和 npm、Windows PowerShell 5.1。下列命令构建基础版，完整版附带的可选组件需要另行配置。
 
 ```powershell
 git clone https://github.com/yfishhh/PAXALLAX.git
@@ -20,7 +30,7 @@ npm run desktop
 .\PAXALLAX3.0\PAXALLAX3.0.exe
 ```
 
-首次构建会从 NuGet 下载并校验 WebView2 SDK，安装指定版本的着色器工具并编译 C++ Direct3D 11 渲染器。若只需 WebGL 版，可在全新目录执行 `npm run desktop -- -SkipDirectX`。[构建说明](docs/BUILD.md)列出下载项和离线构建方法。移动软件时请保留整个 `PAXALLAX3.0` 文件夹。按 **F1** 查快捷键，在「偏好设置 → 外观与工作区 → 界面语言」切换简体中文或 English。
+首次构建会从 NuGet 下载并校验 WebView2 SDK，安装指定版本的着色器工具并编译 C++ Direct3D 11 渲染器。若只需 WebGL 版，可在全新目录执行 `npm run desktop -- -SkipDirectX`。[构建说明](docs/BUILD.md)列出下载项和离线构建方法。
 
 | 想做的事 | 需要准备什么 |
 | --- | --- |
@@ -32,6 +42,10 @@ npm run desktop
 准备好带有 `bin\ffmpeg.exe`、`bin\ffprobe.exe`、所需 DLL 和根目录 `LICENSE.txt` 的 FFmpeg 发行包后，关闭编辑器，在仓库根目录运行 `npm run desktop -- -EncoderDir .\build\ffmpeg`。把最后的路径换成你的发行包目录。所有可选组件的安装和离线构建见[完整步骤](docs/BUILD.md#中文)。
 
 ## 拆解片头
+
+![ORBIT 片头循环播放。发光的圆点沿椭圆运行，标题在日食前聚拢、停留、散开](docs/orbit.webp)
+
+**ORBIT**　4 秒 · 24 fps · 17 个图层 · 144 个关键帧 · 8 个标记。上图是 960 × 540 的无声循环预览，工程为 1920 × 1080。生成可编辑工程后，你可以换字、改节奏，或单独关掉某一层观察它的作用。
 
 在仓库根目录运行下面这条命令，在软件主页选择「打开项目」，打开 `build\ORBIT.pvx`。
 

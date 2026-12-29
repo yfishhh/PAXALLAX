@@ -4,6 +4,12 @@ The [PAXALLAX license](LICENSE) covers the project's original material. Each dep
 
 [软件许可](LICENSE.zh-CN.md)适用于项目原创内容。依赖保留各自授权。源码仓库没有个人工程、会话记录、第三方音视频、FFmpeg 可执行文件或模型权重。
 
+## Windows x64 release · Windows x64 完整版
+
+The [3.0 portable ZIP](https://github.com/yfishhh/PAXALLAX/releases/tag/v3.0.0) includes the optional local runtimes and models listed below. See `licenses/CREDITS.txt` inside the ZIP for their origins and notices. The editor launches FFmpeg and FFprobe as separate processes. This build of [FFmpeg at 9fc8c785e2](https://github.com/FFmpeg/FFmpeg/commit/9fc8c785e2747c87121ec28f8f10ceab0562384b) is distributed under GPL-3.0-or-later. Its [corresponding source and build scripts](https://github.com/yfishhh/PAXALLAX/releases/download/v3.0.0/FFmpeg-Corresponding-Source.zip) include the sources for x264, dav1d, zlib and the NVIDIA codec headers.
+
+[3.0 完整版](https://github.com/yfishhh/PAXALLAX/releases/tag/v3.0.0)包含下方列出的本地运行库和模型，来源及许可见压缩包内的 `licenses/CREDITS.txt`。编辑器通过独立进程调用 FFmpeg 和 FFprobe。随附的 FFmpeg 构建按 GPL 第 3 版或更高版本分发。[对应源码与构建脚本](https://github.com/yfishhh/PAXALLAX/releases/download/v3.0.0/FFmpeg-Corresponding-Source.zip)包含 FFmpeg、x264、dav1d、zlib 和 NVIDIA 编解码头文件。第三方组件保留各自的许可。
+
 ## Files in the repository · 仓库内的文件
 
 - [ufbx](https://github.com/ufbx/ufbx) v0.25.0, revision `29903ab594e6c569e41ec1bf683aff23a5356116`. The FBX reader in `tools/ufbx` and its contribution to `src/fbx.wasm` use the MIT option in the [upstream license](tools/ufbx/LICENSE). The C bridge and source build are in `tools/fbx-bridge.c` and `tools/build-fbx.ps1`.

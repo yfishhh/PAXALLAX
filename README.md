@@ -1,18 +1,26 @@
 # PAXALLAX 3.0
 
-[**简体中文**](README.zh-CN.md) · **English**　/　[Build](#build-on-windows) · [Try the title](#inside-orbit) · [Tools](#find-a-tool) · [Playback](#playback) · [License](#license)
+[**Download 3.0 for Windows x64 · 下载完整版**](https://github.com/yfishhh/PAXALLAX/releases/download/v3.0.0/PAXALLAX3.0-Windows-x64.zip)　·　[Release notes & checksums](https://github.com/yfishhh/PAXALLAX/releases/tag/v3.0.0)　·　[简体中文](README.zh-CN.md)
 
-PAXALLAX is a Windows x64 editor for **music videos, animated lyrics and motion graphics**. Mark a drum hit on the waveform, tighten the spacing of a title on that beat, then give the camera the same easing. Text, footage, drawings and 3D models share a timeline so you can check the whole shot as you work.
+PAXALLAX is a Windows editor for **music videos, animated lyrics and motion graphics**. Mark a drum hit on the waveform, tighten the spacing of a title on that beat, then give the camera the same easing. Text, footage, drawings and 3D models share a timeline so you can check the whole shot as you work.
 
-面向音乐 PV、歌词动画与动态片头的 Windows 剪辑与合成软件。[中文介绍与操作指南](README.zh-CN.md) · [中文构建说明](docs/BUILD.md#中文)
+**Every Beat · 每一拍**　2 min · Chinese titles, music and sound effects · [Download the 1080p60 film](https://github.com/yfishhh/PAXALLAX/releases/download/v3.0.0/PAXALLAX-3.0-Every-Beat-1080p60.mp4)
 
-![ORBIT motion study. A point of light traces an ellipse as the letters draw together over an eclipse and drift apart again.](docs/orbit.webp)
+https://github.com/user-attachments/assets/9643d350-c5d3-4bbc-a80d-8df246dca3e3
 
-**ORBIT**　4 seconds · 24 fps · 17 layers · 144 keyframes · 8 markers. This silent loop is shown at 960 × 540. [Generate the editable 1920 × 1080 project](#inside-orbit) to change the words, retime the entrance or turn individual layers off.
+## Run the portable edition
+
+[Download the complete ZIP](https://github.com/yfishhh/PAXALLAX/releases/download/v3.0.0/PAXALLAX3.0-Windows-x64.zip), extract the whole folder, then run `PAXALLAX3.0.exe`. Keep the files together. The package includes the Direct3D 11 renderer, FFmpeg, and local models for captions, foreground selection, slow motion and depth. You can skip the build steps below.
+
+Use **Windows x64** with [.NET Framework 4.8](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48), [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section) and a WebGL 2 graphics driver. The local model tools also need the [Visual C++ v14 x64 runtime](https://aka.ms/vc14/vc_redist.x64.exe).
+
+To switch to English, open **偏好设置 → 外观与工作区 → 界面语言**. Press **F1** for shortcuts.
+
+[Try the ORBIT title](#inside-orbit) · [Find a tool](#find-a-tool) · [Playback](#playback) · [Build from source](#build-on-windows) · [License](#license)
 
 ## Build on Windows
 
-This repository contains the source. Use Windows x64, Git, Node.js 24 with npm, Windows PowerShell 5.1, .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime. The graphics driver needs to support WebGL 2.
+To build from source, add Git, Node.js 24 with npm and Windows PowerShell 5.1 to the requirements above. The default build leaves out the optional components included in the portable ZIP.
 
 ```powershell
 git clone https://github.com/yfishhh/PAXALLAX.git
@@ -22,7 +30,7 @@ npm run desktop
 .\PAXALLAX3.0\PAXALLAX3.0.exe
 ```
 
-The first build verifies the WebView2 SDK from NuGet, installs the pinned shader tools and builds the C++ Direct3D 11 renderer. On a clean build, use `npm run desktop -- -SkipDirectX` for a WebGL-only build. [Build details](docs/BUILD.md) cover required downloads and offline use. Keep the entire `PAXALLAX3.0` folder together. Press **F1** for shortcuts. Switch between English and Simplified Chinese under **Preferences → Appearance & workspace → Interface language**.
+The first build verifies the WebView2 SDK from NuGet, installs the pinned shader tools and builds the C++ Direct3D 11 renderer. On a clean build, use `npm run desktop -- -SkipDirectX` for a WebGL-only build. [Build details](docs/BUILD.md) cover required downloads and offline use.
 
 | What you want to do | What you need |
 | --- | --- |
@@ -34,6 +42,10 @@ The first build verifies the WebView2 SDK from NuGet, installs the pinned shader
 For video export, prepare an FFmpeg distribution containing `bin\ffmpeg.exe`, `bin\ffprobe.exe`, any required DLLs and a root `LICENSE.txt`. Close the app and run `npm run desktop -- -EncoderDir .\build\ffmpeg` from the repository root, substituting the path to your distribution. See the [build guide](docs/BUILD.md#english) for optional components and offline builds.
 
 ## Inside ORBIT
+
+![ORBIT motion study. A point of light traces an ellipse as the letters draw together over an eclipse and drift apart again.](docs/orbit.webp)
+
+**ORBIT**　4 seconds · 24 fps · 17 layers · 144 keyframes · 8 markers. This silent loop is shown at 960 × 540. Generate the editable 1920 × 1080 project below to change the words, retime the entrance or turn individual layers off.
 
 Run this command at the repository root. On the home screen choose **Open project** and select `build\ORBIT.pvx`.
 
