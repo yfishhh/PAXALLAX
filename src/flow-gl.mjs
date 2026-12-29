@@ -355,7 +355,7 @@ export class FlowPass{
     this.r=renderer;this.gl=gl
     this.passes=[]
     try{
-      for(const source of [sceneShader,estimate,regularize,resolveFlow,header+patchSearch,header+support,header+expand,header+consensus,header+contour])
+      for(const source of flowFragments)
         this.passes.push(program(gl,screen,source))
     }catch(e){
       this.passes.forEach(pass=>pass.free())
@@ -622,3 +622,4 @@ export class FlowPass{
   }
 }
 
+export const flowFragments=[sceneShader,estimate,regularize,resolveFlow,header+patchSearch,header+support,header+expand,header+consensus,header+contour]

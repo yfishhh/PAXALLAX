@@ -119,3 +119,5 @@ export class GlowTiles{
     this.blur.free();this.expand.free();this.classify.free()
   }
 }
+
+export {classify,expand,blur}

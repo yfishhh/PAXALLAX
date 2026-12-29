@@ -1,6 +1,13 @@
 // The on-demand transport owns a single program monitor. Explicit RAM builds
 // and before/after review keep their own transport, settings and cache rules.
 const preference='paxallax.preview.nativeLive'
+const gpuPreference='paxallax.preview.d3d11'
+export function directGpuPreference(){
+  try{return localStorage.getItem(gpuPreference)!=='off'}catch{return true}
+}
+export function storeGpuPreference(enabled){
+  try{localStorage.setItem(gpuPreference,enabled?'on':'off')}catch{}
+}
 export function directPreference(desktop=false){
   // The native range bridge is available on the desktop. A standalone
   // browser can opt in as well, retaining its previous default otherwise.

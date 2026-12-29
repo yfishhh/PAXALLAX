@@ -75,6 +75,7 @@ namespace Tideframe {
     }
     async void Smoke(object sender,CoreWebView2NavigationCompletedEventArgs e){
       try{
+        web.IsMuted=true;
         Log("Page "+e.IsSuccess+" "+e.WebErrorStatus);
         await Monitor("!!window.testStudio && !testStudio.get().loading",100);
         Log("Started");

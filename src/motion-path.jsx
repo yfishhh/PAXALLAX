@@ -14,7 +14,7 @@ export function MotionPath({s,scene,l,scale,top=false}){
   const mat=mul(l.three?scene.view:scene.flat,parent),zoom=l.three?scene.focal:s.p.width*35/36
   function toScreen(v){
     if(top){const [x,,z]=pos(parent,...v);return [x,z]}
-    const [x,y,z]=pos(mat,...v)
+    const [x,y,z]=pos(mat,v[0],v[1],l.three?v[2]:0)
     return z<.05?null:[x*zoom/z+s.p.width*.5,y*zoom/z+s.p.height*.5]
   }
   let d='',move=true
@@ -65,9 +65,9 @@ export function MotionPath({s,scene,l,scale,top=false}){
         next=[k.v[0],k.v[1],k.v[2]+dy/scale]
       }else{
         const [x,y]=pts[index]
-        next=[...localFromScreen(mat,s.p,zoom,x+dx/scale,y+dy/scale,k.v[2]),k.v[2]]
+        next=[...localFromScreen(mat,s.p,zoom,x+dx/scale,y+dy/scale,l.three?k.v[2]:0),k.v[2]]
       }
-      update(target=>{target.k.position[index].v=next.map(v=>round(v,4))},'motionPath')
+      update(target=>{target.k.position[index].v=next.map((v,i)=>i===2&&!l.three?k.v[i]:round(v,4))},'motionPath')
     },null,'move')
   }
   const path=<g className="motionTrace">

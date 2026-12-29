@@ -4,6 +4,7 @@ import {flowActive,sourceTime,slowOf} from './retime.mjs'
 import {flowOptions} from './flow-pair.mjs'
 import {movieDirectory} from './movie-directory.mjs'
 import {orderedAvc} from './avc-order.mjs'
+import {retainPacket} from './dx/avc-packets.mjs'
 import {requestMotion} from './motion-fields.mjs'
 
 const audioTables=new WeakMap()
@@ -183,6 +184,7 @@ export class SequenceReader {
     this.decoder=null;this.pumping=false;this.flushed=false
     for(const frame of this.frames.values())frame.close()
     this.frames.clear()
+    this.avc=null
     this.view._frame=null;this.view._pair=null
     this.settle(Error('decoder stopped'))
   }
@@ -301,8 +303,10 @@ export class SequenceReader {
           if(bytes.byteLength<n)throw Error('truncated packet')
           this.bytes=bytes;this.base=a;decodeCounts.reads++
         }
+        const chunk=new Uint8Array(this.bytes,a-this.base,n)
+        retainPacket(this,t,i,chunk)
         decoder.decode(new EncodedVideoChunk({
-          type:t.key[i]===i?'key':'delta',timestamp:t.pts[i],duration:duration(t,t.rank[i]),data:new Uint8Array(this.bytes,a-this.base,n)
+          type:t.key[i]===i?'key':'delta',timestamp:t.pts[i],duration:duration(t,t.rank[i]),data:chunk
         }))
         this.next++;decodeCounts.packets++
       }
@@ -384,6 +388,7 @@ export class SequenceReader {
     signal.throwIfAborted()
     decodeCounts.frames++
     this.view._frame=this.frames.get(index)
+    this.currentSample=index
     if(typeof TESTING!=='undefined'&&TESTING&&!decodeCounts.color)decodeCounts.color=[t.config.colorSpace,this.view._frame.colorSpace.toJSON()]
     this.view._pair=null
     if(blend){

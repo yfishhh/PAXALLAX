@@ -8,7 +8,7 @@ import {call,native} from './bridge.mjs'
 import {basisGroups,basisItems,paintBasis} from './shelf-art.mjs'
 import {shelfSource,unpackPeaks,canCollect} from './shelf-store.mjs'
 import {refreshShelf,clearShelfNote,collectFiles,stopCollecting,collectAsset,changeShelf,
-  useShelf,insertShelf,shelfDrag,inProject} from './shelf-actions.mjs'
+  useShelf,insertShelf,shelfDrag,inProject,startMediaDrag} from './shelf-actions.mjs'
 
 const modes=[['project','项目','项目素材'],['basis','预设素材','预设素材库'],['mine','我的素材','我的素材库'],['sound','音效','我的音效库']]
 const names={audio:'音效',image:'图片',video:'视频',model:'GLB'}
@@ -32,7 +32,7 @@ export function SaveToShelf({a}){
     title="保存独立副本并让本项目使用该副本" onClick={()=>collectAsset(a)}/>
 }
 
-const ArtPreview=memo(function ArtPreview({item}){
+export const ArtPreview=memo(function ArtPreview({item}){
   const ref=useRef()
   useEffect(()=>{
     const el=ref.current
@@ -137,7 +137,7 @@ function MediaEntry({item,editing,listen,present,change,add,pending,groups,expan
   return <div className={'shelfRow'+(sound?' soundRow':'')+(editing?' selected':'')} title={info}>
     <div className="entryTop">
       <button className="shelfAsset" aria-label={(sound?'试听「':'加入合成「')+(item.basis?tr(item.name):item.name)+'」'} disabled={busy}
-        draggable={!busy} onDragStart={e=>{e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData(shelfDrag,item.key)}}
+        draggable={!busy} onDragStart={e=>startMediaDrag(e,shelfDrag,item.key)}
         onDragEnd={e=>{if(!expanded&&e.dataTransfer.dropEffect==='copy')e.currentTarget.blur()}}
         onClick={e=>sound?change('listen',active?'':item.key):place(e)}>
         {sound?<span className="shelfPlay">{active?<Headphones size={16}/>:<Play size={15}/>}</span>:

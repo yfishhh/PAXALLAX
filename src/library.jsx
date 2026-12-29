@@ -1,4 +1,5 @@
 import {tr,searchLabel} from './locale/i18n.mjs'
+import {startMediaDrag} from './shelf-actions.mjs'
 import {ShelfTabs,ShelfPane,SaveToShelf} from './shelf.jsx'
 import {FxDirectory} from './fx3/directory.jsx'
 import {renderPreset} from './fx3/preset-proof.mjs'
@@ -163,7 +164,7 @@ const Asset=memo(function Asset({a,index,current,loading,r,thumb,peaks}){
       openLayerMenu(e,l?.asset===a.id&&l.type===a.type?l:null,a)
     }}
     onKeyDown={e=>{if(e.target===e.currentTarget&&r&&e.key==='Enter'){e.preventDefault();e.stopPropagation();addMedia(a)}}}
-    draggable={!!r} onDragStart={e=>e.dataTransfer.setData('asset',a.id)} onDoubleClick={e=>r&&!e.target.closest('button')&&addMedia(a)} title={a.path||a.name}>
+    draggable={!!r} onDragStart={e=>startMediaDrag(e,'asset',a.id)} onDoubleClick={e=>r&&!e.target.closest('button')&&addMedia(a)} title={a.path||a.name}>
     <span className="filmIndex" aria-hidden="true">{String(index+1).padStart(2,'0')}<i/><Icon type={a.type} size={13}/></span>
     <div className={'assetPic '+a.type}>{!r?<span>{loading?'读取中':'未链接'}</span>:a.type==='model'?<Icon type="model" size={22}/>:thumb?<img src={thumb} crossOrigin="anonymous" decoding="async" draggable={false} alt=""/>:<Waveform peaks={peaks}/>}</div>
     <div className="assetInfo"><strong translate="no" title={a.name}>{a.name}</strong><small>{a.type==='model'?(a.format||'3D').toUpperCase()+' · '+(a.jointCount?a.jointCount+'骨骼 · '+(a.motionClips?.length||0)+'动作':(a.triCount||0)+' 面'):a.duration?round(a.duration,2)+' s':a.width+' × '+a.height}</small></div>
@@ -326,7 +327,7 @@ function CompAsset({s,id,c}){
     if(!confirm)return setConfirm(true)
     edit(p=>{delete p.comps[id]})
   }
-  return <div className={'asset compAsset'+(id===here?' here':'')} draggable={canAdd} onDragStart={e=>e.dataTransfer.setData('comp',id)}
+  return <div className={'asset compAsset'+(id===here?' here':'')} draggable={canAdd} onDragStart={e=>startMediaDrag(e,'comp',id)}
     onDoubleClick={e=>{if(!e.target.closest('button'))enterComp(null,id)}} translate="no" title={c.title+tr(' · 双击编辑')}>
     <div className="assetPic"><Icon type="comp" size={20}/></div>
     <div className="assetInfo"><strong translate="no">{c.title}</strong><small>{id===here?'编辑中':'预合成'} · {round(c.frames/c.fps,2)} s</small></div>

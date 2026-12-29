@@ -1,4 +1,4 @@
-import {axesFor,handles,indexAt,isPath,part,setHandle,setSpeed,speedAt,setPart} from './keyframes.mjs'
+import {axesFor,activeTrack,channelsFor,handles,indexAt,isPath,part,setHandle,setSpeed,speedAt,setPart} from './keyframes.mjs'
 import {clamp,round} from './math.mjs'
 
 // Keep rows in the layer order even when clicking a point changes the active
@@ -20,7 +20,7 @@ export function curveTracks(p,refs){
     if(!wanted||l.locked)continue
     for(const prop of Object.keys(l.k)){
       const selected=wanted.get(prop),keys=l.k[prop]
-      if(!selected||!keys?.length)continue
+      if(!selected||!keys?.length||!activeTrack(l,prop))continue
       const indices=[]
       for(const f of selected){
         const i=indexAt(keys,f)
@@ -42,13 +42,13 @@ export function selectedSpans(track,enter=false,isolated=true){
   }
   return [...out]
 }
-export function trackAxis(prop,channel,speed=false){
-  return axesFor(prop)?clamp(channel??0,speed?-1:0,2):0
+export function trackAxis(prop,channel,speed=false,l){
+  return axesFor(prop)?clamp(channel??0,speed?-1:0,channelsFor(l,prop).length-1):0
 }
-const difference=(a,b,axis)=>axis<0?Math.hypot(...[0,1,2].map(i=>part(b.v,i)-part(a.v,i))):part(b.v,axis)-part(a.v,axis)
-const rate=(a,b,axis,fps)=>difference(a,b,axis)*fps/(b.f-a.f)
+const difference=(a,b,axis,axes)=>axis<0?Math.hypot(...axes.map(i=>part(b.v,i)-part(a.v,i))):part(b.v,axis)-part(a.v,axis)
+const rate=(a,b,axis,fps,axes)=>difference(a,b,axis,axes)*fps/(b.f-a.f)
 const transfer=(v,src,dst,like)=>Math.abs(src)>1e-7?v*dst/src:like?v:0
-const held=(a,b,axis)=>axis<0?[0,1,2].every(i=>handles(a,b,i)==='hold'):handles(a,b,axis)==='hold'
+const held=(a,b,axis,axes)=>axis<0?axes.every(i=>handles(a,b,i)==='hold'):handles(a,b,axis)==='hold'
 const limits=(v,prop)=>prop==='spread'?clamp(v,0,100000):v
 
 export function linkedArms(tracks,ref,index,axis,end,speed){
@@ -59,12 +59,13 @@ export function linkedArms(tracks,ref,index,axis,end,speed){
   const preferIn=source.selected.has(right.f)&&!source.selected.has(left.f)
   const result=[]
   for(const tr of tracks){
-    const c=trackAxis(tr.prop,axis,speed)
+    const axes=channelsFor(tr.l,tr.prop),c=trackAxis(tr.prop,axis,speed,tr.l)
+    if(axis===2&&axes.length===2)continue
     const seq=selectedSpans(tr,preferIn)
     if(tr===source&&!seq.includes(index))seq.push(index)
     for(const i of seq){
       const a=tr.keys[i],b=tr.keys[i+1]
-      if(held(a,b,c))continue
+      if(held(a,b,c,axes))continue
       result.push({id:tr.l.id,prop:tr.prop,i,axis:c,primary:tr===source&&i===index})
     }
   }
@@ -78,16 +79,17 @@ export function applyArms(p,arms,end,t,value,speed=false,influenceOnly=false){
   const main=arms.find(a=>a.primary)
   if(!main)return false
   const src=layers.get(main.id).k[main.prop]
-  const metric=(a,b,c)=>speed?rate(a,b,c,p.fps):difference(a,b,c)
-  const base=metric(src[main.i],src[main.i+1],main.axis)
+  const metric=(a,b,c,axes)=>speed?rate(a,b,c,p.fps,axes):difference(a,b,c,axes)
+  const base=metric(src[main.i],src[main.i+1],main.axis,channelsFor(layers.get(main.id),main.prop))
   let changed=false
   for(const {id,prop,i,axis,primary} of arms){
     const l=layers.get(id),track=l?.k[prop],a=track?.[i],b=track?.[i+1]
-    if(l?.locked||!a||!b||held(a,b,axis))continue
-    const d=metric(a,b,axis)
-    const v=influenceOnly?speedAt(a,b,axis,end?1:0,p.fps):primary?value:transfer(value,base,d,prop===main.prop)
+    const axes=channelsFor(l,prop)
+    if(l?.locked||!a||!b||axis>=axes.length||held(a,b,axis,axes))continue
+    const d=metric(a,b,axis,axes)
+    const v=influenceOnly?speedAt(a,b,axis,end?1:0,p.fps,axes):primary?value:transfer(value,base,d,prop===main.prop)
     if(!Number.isFinite(v))continue
-    if(speed)setSpeed(a,b,axis,end,end?1-t:t,v,p.fps)
+    if(speed)setSpeed(a,b,axis,end,end?1-t:t,v,p.fps,axes)
     else setHandle(a,b,axis,end,t,v)
     changed=true
   }
@@ -112,12 +114,13 @@ export function linkedPoints(tracks,ref,axis,speed,end,all=true){
   const out=[]
   for(const tr of tracks){
     if(!all&&tr!==source)continue
-    const c=trackAxis(tr.prop,axis,speed)
+    const axes=channelsFor(tr.l,tr.prop),c=trackAxis(tr.prop,axis,speed,tr.l)
+    if(axis===2&&axes.length===2)continue
     const scale=tr.prop===ref.prop?1:clamp(amplitude(tr.keys,Math.max(0,c))/from,1e-4,1e4)
     for(const j of tr.indices){
       const dir=j>0&&(end||j===tr.keys.length-1)
       const i=dir?j-1:j,k=tr.keys[j],a=tr.keys[i],b=tr.keys[i+1]
-      if(speed&&(!a||!b||held(a,b,c)))continue
+      if(speed&&(!a||!b||held(a,b,c,axes)))continue
       out.push({id:tr.l.id,prop:tr.prop,c,f:k.f,original:part(k.v,c),dir,scale,
         segment:speed?[a,b]:null,primary:tr===source&&k.f===ref.f})
     }
@@ -129,11 +132,12 @@ export function movePoints(p,points,dt,amount,snap){
   const main=points.find(x=>x.primary)
   if(!main)return false
   let origin
-  if(main.segment)origin=rate(...main.segment,main.c,p.fps)
+  if(main.segment)origin=rate(...main.segment,main.c,p.fps,channelsFor(map.get(main.id),main.prop))
   for(const x of points){
     const {id,prop,c,f,original,dir,segment,scale}=x
     const l=map.get(id),keys=l?.k[prop]
-    if(l?.locked||!keys)continue
+    const axes=channelsFor(l,prop)
+    if(l?.locked||!keys||c>=axes.length)continue
     const index=indexAt(keys,f+dt)
     if(keys[index]?.f!==f+dt)continue
     if(!segment){
@@ -141,14 +145,14 @@ export function movePoints(p,points,dt,amount,snap){
       continue
     }
     const i=dir?index-1:index,a=keys[i],b=keys[i+1]
-    if(!a||!b||held(a,b,c))continue
-    const local=rate(...segment,c,p.fps)
+    if(!a||!b||held(a,b,c,axes))continue
+    const local=rate(...segment,c,p.fps,axes)
     const change=x.primary?amount:transfer(amount,origin,local,prop===main.prop)
-    let v=speedAt(...segment,c,dir?1:0,p.fps)+change
-    if(snap)v=snap(x,v,rate(a,b,c,p.fps))
+    let v=speedAt(...segment,c,dir?1:0,p.fps,axes)+change
+    if(snap)v=snap(x,v,rate(a,b,c,p.fps,axes))
     if(!Number.isFinite(v))continue
     const h=handles(a,b,Math.max(0,c))
-    setSpeed(a,b,c,dir,h==='hold'?1/3:dir?1-h[2]:h[0],v,p.fps)
+    setSpeed(a,b,c,dir,h==='hold'?1/3:dir?1-h[2]:h[0],v,p.fps,axes)
   }
   return true
 }

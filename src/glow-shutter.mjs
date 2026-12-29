@@ -41,11 +41,13 @@ export function drawGlowGroup(renderer,poses,id,slot){
   gl.disable(gl.DEPTH_TEST)
   gl.disable(gl.BLEND)
   if(renderer.lighting.lights?.length)renderer.lighting.overlays(poses[0])
+  // All four poses target the same empty stage. Clear all four lanes
+  // once, before enabling the individual channel write masks.
+  renderer.target(2,true)
   try{
     for(let k=0;k<4;k++){
-      // renderLayerToStage clears and draws only the enabled lane.
       gl.colorMask(k===0,k===1,k===2,k===3)
-      if(renderer.renderLayerToStage(poses[k],{...items[k],fx:[]},2,3)!==2)return
+      if(renderer.renderLayerToStage(poses[k],{...items[k],fx:[]},2,3,true)!==2)return
     }
   }finally{gl.colorMask(true,true,true,true)}
   // The packed stage is retained only until four taps are composited.

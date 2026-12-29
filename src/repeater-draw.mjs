@@ -91,3 +91,5 @@ export class RepeaterDraw{
     gl.deleteBuffer(this.quad);gl.deleteBuffer(this.buffer);gl.deleteVertexArray(this.vao)
   }
 }
+
+export {vertex,fragment}

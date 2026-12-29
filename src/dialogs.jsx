@@ -30,13 +30,15 @@ import {parseLyrics,round,clamp,timecode} from './math.mjs'
 import {outputRates,canSupersample} from './output.mjs'
 import {copyText} from './crash.mjs'
 import {renderMovie,cancelRender} from './export.mjs'
+import {PackageDialog} from './package-dialog.jsx'
+import {SourcePicker} from './source-picker.jsx'
 import {call,native,pick} from './bridge.mjs'
 import {graphicsDevice,engineText,videoEncoders,encoderPreference,chooseEncoder} from './acceleration.mjs'
 import {motionStatus,observeMotion} from './motion-fields.mjs'
 import {CacheStorage} from './cache-storage.jsx'
 import {continuousWindow,hasPicture} from './review-range.mjs'
 import {frameCache,CACHE_SIZES,AHEAD_OPTIONS} from './frame-cache.mjs'
-import {selectLanguage,setNativeLive} from './state.mjs'
+import {selectLanguage,setNativeLive,setAutoSave,setDirectX,directMetrics} from './state.mjs'
 import {THEMES,getTheme,applyTheme} from './prefs.mjs'
 const close=()=>patch({modal:null})
 function Foot({label,action,icon:Icon=Check,disabled=false,extra}){
@@ -270,6 +272,7 @@ const helpDefaults=[
     ['Ctrl + Z / Y','撤销、重做'],
     ['Ctrl + S / Ctrl + Shift + S','保存、另存工程'],
     ['Ctrl + I','导入素材'],
+    ['替换素材','选中素材图层，在「属性」顶部点「替换素材」。可搜索、双击，或用方向键和回车确认。也可以按住 Alt 从素材库拖到所选图层。'],
     ['Ctrl + M','导出合成'],
     ['空格 / ← →','播放与暂停、逐帧查看'],
     ['Ctrl + Home','将当前图层移到画面中心'],
@@ -312,7 +315,7 @@ const helpDefaults=[
   ]],
   ['跟踪与稳定',[
     ['文字贴不稳','墙面和招牌选「局部贴附」，移动物体选「紧跟特征点」。拖到文字偏离的帧，按住 Alt 单击正确位置。点「净预览」复查。'],
-    ['入口','点工作区左侧的「跟踪」，或选中视频后从属性进入跟踪与稳定。每次分析一段没有切镜的画面。'],
+    ['入口','点左侧「跟踪」，在右上角选择视频图层。每次分析一段没有切镜的画面。已有平面跟踪可从「已应用」继续编辑。'],
     ['平面跟踪','在纹理清晰的一帧圈出平面，排除前景遮挡，拖动贴合面四角。分析后检查低置信度区域，可逐帧校正和分段重算。'],
     ['3D 跟踪摄像机','已知焦距可直接输入。未知时试用估算固定焦距。拍摄接近平面、纯旋转或缺少视差时，选择平面匹配或云台纯旋转。'],
     ['Shift + 单击特征','选文字、平面或绑定图层作为跟踪目标。依次点击同一表面的三个点，确定平面朝向。'],
@@ -323,7 +326,7 @@ const helpDefaults=[
     ['变形稳定器','先试平滑运动，再对比透视或局部网格变形。可锁定到某一帧，分屏查看边缘和裁切量。'],
     ['分屏对比','拖动中间分界线，双击居中。轨迹图可切换 X、Y、旋转和缩放，拖动图表能定位对应帧。'],
     ['使用工作区','在时间轴选定工作区。检测到切镜后，可把滑块移到目标片段，点「截取当前镜头」后重新分析。'],
-    ['调整稳定参数','视频或调整层的「效果」面板可重新打开稳定器。原素材和变换未变时，能从工程读取运动数据。'],
+    ['调整稳定参数','点左侧「跟踪」→「已应用」，选择要调整的稳定结果。原素材和变换未变时，能从工程读取运动数据。'],
     ['避免漂移','相机路径平滑会改变原始投影。需要严格贴合画面时将平滑设为 0%。']
   ]],
   ['3D 与灯光',[
@@ -465,6 +468,9 @@ function CacheDialog(){
       <progress max={info.limitMB*1048576} value={info.bytes} aria-label="成品显存用量"/>
       <span>{info.width} × {info.height}　单帧 {memory(perFrame)}　约可容纳 {info.capacity} 帧</span>
     </div>
+    {native&&s.directX&&s.nativeLive&&<p className="hint" title={directMetrics()?.nativeError||''}>
+      {directMetrics()?.nativeReady?<span translate="no">Direct3D 11 · {directMetrics()?.adapter}</span>:directMetrics()?.nativeError?'已切换至兼容渲染器。':'正在准备 Direct3D 11…'}
+    </p>}
     <Row title="预览方式"><Drop tip="预览方式" disabled={!!s.review} value={s.nativeLive?'live':frameCache.continuous?'ordered':'clock'} options={{live:'直放',ordered:'连续优先',clock:'实时优先'}} onChange={v=>{
       if(v==='live')return setNativeLive(true)
       frameCache.setContinuous(v==='ordered')
@@ -566,6 +572,19 @@ function Prefs(){
       </button>)}
     </div>
     <div className="handleOptions">
+      {native&&<Row title="DirectX 11"><Switch label="DirectX 11" checked={s.directX} onChange={setDirectX}/></Row>}
+      {native&&<p className="hint">{s.directX?'直放优先使用 Direct3D 11。编辑和多视图沿用兼容渲染器。':'使用兼容渲染器。'}</p>}
+      <Row title="自动保存工程" className="autoSaveRow">
+        <Switch label="自动保存工程" checked={s.autoSave.enabled} onChange={enabled=>setAutoSave({enabled})}/>
+        {s.autoSave.enabled&&<div className="saveEvery">
+          <span>保存间隔</span>
+          <NumberField n={s.autoSave.minutes} tip="自动保存间隔" unit={s.uiLanguage==='en'?' min':' 分钟'} precision={0} min={1} max={120} step={1} commitOnRelease onChange={minutes=>setAutoSave({minutes})}/>
+        </div>}
+      </Row>
+      <p className="hint">{!native?'浏览器版仅保留恢复草稿，写回原文件需使用桌面版。':
+        s.autoSave.enabled&&!s.home&&!s.path?'按 Ctrl+S 选择工程保存位置，之后将自动写回。当前仍保留恢复草稿。':
+        '只写回已命名且有修改的工程。关闭此项或尚未选定路径时，仍保留恢复草稿。'}</p>
+      {s.autoSaveError&&<p className="hint" role="alert">{s.autoSaveError}</p>}
       <Row title="3D 拖柄大小"><div className="handleScale">
         <input aria-label="3D 拖柄大小" type="range" min={75} max={160} step={5} value={s.gizmoSize||100} onChange={ev=>setGizmoSize(+ev.target.value)}/>
         <output>{s.gizmoSize||100}%</output>
@@ -603,20 +622,20 @@ export function Dialogs(){
     else if(!m&&!busy&&ref.current?.open)ref.current?.close()
   },[m,busy])
   const type=busy?'progress':m?.type
-  const titles={depth:'深度图',grade:'调色面板',mediaShelf:'素材库',autoBeat:'音乐自动踩点',board:'画板',speech:'智能字幕',voice:'录制配音',findLayer:'查找图层',precompose:'预合成',newton:'力场与碰撞',motion:'运动模糊设置',camera:'新建摄像机',track:'跟踪与稳定','new':'新建项目',comp:'合成设置',lyrics:'导入歌词',fxsearch:'搜索特效',export:'导出合成',beats:'节拍与打点',cache:'预览缓存',help:'快捷键与使用帮助',prefs:'偏好设置',fxpreset:'保存到用户预设',close:'保存当前工程？',confirm:'保存当前工程？',progress:'导出合成',done:'导出完成',error:'无法完成导出'}
+  const titles={sourcePicker:'替换素材',package:'打包工程',depth:'深度图',grade:'调色面板',mediaShelf:'素材库',autoBeat:'音乐自动踩点',board:'画板',speech:'智能字幕',voice:'录制配音',findLayer:'查找图层',precompose:'预合成',newton:'力场与碰撞',motion:'运动模糊设置',camera:'新建摄像机',track:'跟踪与稳定','new':'新建项目',comp:'合成设置',lyrics:'导入歌词',fxsearch:'搜索特效',export:'导出合成',beats:'节拍与打点',cache:'预览缓存',help:'快捷键与使用帮助',prefs:'偏好设置',fxpreset:'保存到用户预设',close:'保存当前工程？',confirm:'保存当前工程？',progress:'导出合成',done:'导出完成',error:'无法完成导出'}
   async function proceed(saveFirst){
     if(saveFirst&&!await save())return
     close()
     if(type==='close'){endSession();call('close')}
     else m.action()
   }
-  return <dialog ref={ref} aria-label={titles[type]} className={'modal '+type} onCancel={e=>{e.preventDefault();if(type==='depth')window.dispatchEvent(new Event('depthExit'));else if(type==='board')window.dispatchEvent(new Event('boardExit'));else if(type==='voice')window.dispatchEvent(new Event('voiceExit'));else if(type==='track')window.dispatchEvent(new Event('trackExit'));else if(type==='grade')window.dispatchEvent(new Event('gradeExit'));else if(!busy)close()}} onPointerDown={e=>{
-    if(e.target===ref.current&&!busy&&!['confirm','close','board','grade','depth','track','voice'].includes(type)){
+  return <dialog ref={ref} aria-label={titles[type]} className={'modal '+type} onCancel={e=>{e.preventDefault();if(type==='package')window.dispatchEvent(new Event('cancelCollection'));else if(type==='depth')window.dispatchEvent(new Event('depthExit'));else if(type==='board')window.dispatchEvent(new Event('boardExit'));else if(type==='voice')window.dispatchEvent(new Event('voiceExit'));else if(type==='track')window.dispatchEvent(new Event('trackExit'));else if(type==='grade')window.dispatchEvent(new Event('gradeExit'));else if(!busy)close()}} onPointerDown={e=>{
+    if(e.target===ref.current&&!busy&&!['package','confirm','close','board','grade','depth','track','voice'].includes(type)){
       const r=ref.current.getBoundingClientRect()
       if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()
     }
   }}>
-    {type==='depth'?<DepthStudio s={s} m={m}/>:type==='voice'?<VoiceDialog s={s} m={m}/>:type==='track'?<TrackStudio s={s} m={m}/>:type==='grade'?<GradeDialog s={s} m={m}/>:type==='board'?<BoardDialog s={s} m={m}/>: (m||busy)&&<>
+    {type==='package'?<PackageDialog s={s} close={close}/>:type==='depth'?<DepthStudio s={s} m={m}/>:type==='voice'?<VoiceDialog s={s} m={m}/>:type==='track'?<TrackStudio key={m.fxId||m.pinHost||'new'} s={s} m={m}/>:type==='grade'?<GradeDialog s={s} m={m}/>:type==='board'?<BoardDialog s={s} m={m}/>: (m||busy)&&<>
       <div className="modalTitle"><h2>{titles[type]}</h2>{!busy&&<Button icon={X} tip="关闭" onClick={close}/>}</div>
       <div className="modalBody" key={type}>
         {(type==='new'||type==='comp')&&<Setup s={s} newDoc={type==='new'}/>}
@@ -630,6 +649,7 @@ export function Dialogs(){
         {type==='findLayer'&&<LayerFinder s={s}/>}
         {type==='fxsearch'&&<EffectSearch s={s}/>}
         {type==='mediaShelf'&&<ShelfDialog s={s}/>}
+        {type==='sourcePicker'&&<SourcePicker {...{s,m,close}}/>}
         {type==='autoBeat'&&<BeatPanel {...{s,m,close}}/>}
         {type==='beats'&&<Beats s={s}/>}
         {type==='export'&&<Export {...{s,m}}/>}

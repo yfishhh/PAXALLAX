@@ -4,7 +4,7 @@ import {RotateCcw,Play,Pause,SkipBack,SkipForward,StepForward,Bone} from 'lucide
 import {openBoard} from './board/open.mjs'
 import {Paintbrush as EditImage,Blend as GradeIcon} from 'lucide-react'
 import {FrameDial} from './scrub-controls.jsx'
-import {dropShelf} from './shelf-actions.mjs'
+import {dropShelf,dropReplacement,swapIntent} from './shelf-actions.mjs'
 import {visibleMarkers,nearbyMarkers} from './beat-marks.mjs'
 import {Pipette} from 'lucide-react'
 import {FrameButtons} from './media-tools.jsx'
@@ -34,7 +34,7 @@ import {Graph,GraphSwitch} from './graph.jsx'
 import {CurveShelf} from './curve-shelf.jsx'
 import {KeyMenu} from './keymenu.jsx'
 import {PickWhip} from './parent.jsx'
-import {modeOf,modes,refFor,keyId,formatValue,isPath,axesFor} from './keyframes.mjs'
+import {modeOf,modes,refFor,keyId,formatValue,isPath,axesFor,activeTrack,channelsFor,visibleValue} from './keyframes.mjs'
 import {validateExpression} from './expressions.mjs'
 import {keyMenu,graphFor,marquee,startKeyDrag,chooseKeys,includesKey,deleteKeys} from './key-actions.mjs'
 import {frameCache} from './frame-cache.mjs'
@@ -62,10 +62,23 @@ function MotionIcon({size=16}){
     <path d="M5.5 6.2a6.7 6.7 0 0 0 0 11.6" opacity=".48"/>
   </svg>
 }
+function ClockUnit(){
+  const s=useStudio()
+  return <div className="scrubUnit"><FrameDial s={s}/><TimeField s={s}/><span className="fps">{s.p.fps} fps</span></div>
+}
+function MarkerButton(){
+  const s=useStudio()
+  return <Button icon={Flag} tip="添加 / 移除标记 (M)" active={s.p.markers.includes(s.frame)} onClick={()=>mark()}>打点</Button>
+}
+function Playhead({px,left}){
+  const {frame}=useStudio()
+  if(left!=null)return <div className="playLine" style={{left:left+frame*px}}/>
+  return <div className="playCap" style={{left:frame*px}}><span className="draftTick" role="img" aria-label="临时预览，未计入缓存" style={{width:Math.max(8,px)}}/></div>
+}
 function TimelineHead({s,resize,fitKeys}){
   const l=selected(s),disabled=!l||l.locked
   return <div className="tlTools">
-    <div className="scrubUnit"><FrameDial s={s}/><TimeField s={s}/><span className="fps">{s.p.fps} fps</span></div><i className="sep"/>
+    <ClockUnit/><i className="sep"/>
     <Button icon={Scissors} tip="在播放头处分割 (Ctrl+Shift+D)" disabled={disabled} onClick={()=>duplicate(true)}/>
     <Button icon={Copy} tip="复制图层 (Ctrl+D)" disabled={disabled} onClick={()=>duplicate()}/>
     <Button icon={Layers} tip="预合成 (Ctrl+Shift+C)" className="nestBtn" disabled={disabled} onClick={requestPrecompose}><span>预合成</span></Button>
@@ -80,13 +93,13 @@ function TimelineHead({s,resize,fitKeys}){
       </Button>
       <Button icon={ChevronDown} size={13} tip="运动模糊设置" active={s.p.layers.some(a=>a.motionBlur===true&&a.type!=='adjust')} onClick={()=>modal('motion')}/>
     </div>
-    <Button icon={Flag} tip="添加 / 移除标记 (M)" active={s.p.markers.includes(s.frame)} onClick={()=>mark()}>打点</Button>
+    <MarkerButton/>
     <Button icon={Music2} tip="自动踩点" command="autoBeat" title="自动踩点 · 识别鼓点与重拍" className="beatTool" active={!!s.p.beatTracks?.length} onClick={()=>modal('autoBeat')}><span>自动踩点</span></Button>
     <Button icon={AudioLines} tip="节拍设置与 BPM 分析" title={'节拍设置与 BPM 分析 · '+s.p.bpm+' BPM'} className="tempoTool" active={s.beats} onClick={()=>modal('beats')}><span>{s.p.bpm} BPM</span></Button>
     <Button icon={Magnet} tip="吸附到节拍、标记和边缘 (Shift+S) · 按住 Alt 暂时关闭" active={s.snap} onClick={()=>patch({snap:!s.snap})}/>
     <div className="spacer"/>
     {(s.workStart||s.workEnd!=null)?<Button icon={RotateCcw} tip="清除工作区间" className="resetWork" onClick={()=>patch({workStart:0,workEnd:null})}><span>重置区间</span></Button>:null}
-    <Button icon={ScanSearch} size={15} tip="放大选中关键帧 (Shift+F)" onClick={fitKeys} disabled={!l||!Object.keys(l.k).length}/>
+    <Button icon={ScanSearch} size={15} tip="放大选中关键帧 (Shift+F)" onClick={fitKeys} disabled={!l||!Object.keys(l.k).some(k=>activeTrack(l,k)&&l.k[k].length)}/>
     <Button icon={ZoomOut} size={15} tip="缩小时间轴 (-)" onClick={()=>resize(s.tlZoom/1.45)}/>
     <input aria-label="时间轴缩放" type="range" min="0" max="10" step=".01" value={Math.log2(s.tlZoom)} onChange={e=>resize(2**Number(e.target.value))}/>
     <Button icon={ZoomIn} size={15} tip="放大时间轴 (+)" onClick={()=>resize(s.tlZoom*1.45)}/>
@@ -203,7 +216,7 @@ function Ruler({p,px,s,offset,visible,onSeek}){
     <div className="workRange" style={{left:a*px,width:(b-a)*px}}><div title="工作区起点 (B)" onPointerDown={e=>dragRange(e,true)}/><div title="工作区终点 (N)" onPointerDown={e=>dragRange(e,false)}/></div>
     <TimelineMarkers {...{p,px,left,right}}/>
     <ReviewBracket s={s} px={px} brush={brush}/>
-    <div className="playCap" style={{left:s.frame*px}}><span className="draftTick" role="img" aria-label="临时预览，未计入缓存" style={{width:Math.max(8,px)}}/></div>
+    <Playhead px={px}/>
   </div>
 }
 let layerDrag=null
@@ -337,10 +350,10 @@ function KeyTrack({l,prop,s,px,onSeek,pose}){
     <div className="trackLabel keyLabel" onClick={()=>select(l.id)}>
       {hasExpr&&<button type="button" className={'exprBadge'+(l.exprDisabled?.[prop]?' muted':'')} title={'编辑表达式: '+l.expr[prop]} onClick={e=>{e.stopPropagation();select(l.id,{inspect:'动效',exprProp:prop})}}>ƒ</button>}
       <button className="layerText keyProperty" title={keys.length?'选择全部 '+name+' 关键帧':name} onClick={all}>{name}</button>
-      {Array.isArray(v)&&!isPath(prop)&&!hasExpr?<div className="keyVector">{axesFor(prop).slice(0,l.three||prop==='poi'?3:2).map((axis,i)=>
+      {Array.isArray(v)&&!isPath(prop)&&!hasExpr?<div className="keyVector">{axesFor(prop).slice(0,channelsFor(l,prop).length).map((axis,i)=>
         <NumberField key={axis} className={'axis'+i} n={value(l,axis,s.frame)} label={'XYZ'[i]} tip={name+' '+'XYZ'[i]} disabled={l.locked} step={.5} onChange={n=>{if(joint){editJoint(l,+joint[1],joint[2],v.map((a,j)=>j===i?n:a),'tl'+axis);return}select(l.id);update(t=>setValue(t,axis,s.frame,n),'tl'+axis)}}/>
       )}</div>:
-        Array.isArray(v)?<button title={formatValue(v)} className="keyReadout" onClick={e=>{e.stopPropagation();select(l.id,hasExpr?{inspect:'动效',exprProp:prop}:{inspect:'蒙版',graphProp:prop})}}>{formatValue(v)}</button>:
+        Array.isArray(v)?<button title={formatValue(visibleValue(l,prop,v))} className="keyReadout" onClick={e=>{e.stopPropagation();select(l.id,hasExpr?{inspect:'动效',exprProp:prop}:{inspect:'蒙版',graphProp:prop})}}>{formatValue(visibleValue(l,prop,v))}</button>:
         hasExpr?<button title={'表达式计算值: '+round(v,2)} className="keyReadout exprReadout" onClick={e=>{e.stopPropagation();select(l.id,{inspect:'动效',exprProp:prop})}}>{round(v,2)}</button>:
         <NumberField n={rawV} tip={name} disabled={l.locked} step={.5} onChange={v=>{select(l.id);update(l=>setValue(l,prop,s.frame,v),'tl'+prop)}}/>}
       <button className={'diamond'+(hasExpr?' exprOn':'')} title={joint?'添加或移除'+name+'关键帧':'添加或移除关键帧 · Alt+单击编辑表达式'} disabled={l.locked} onClick={e=>{e.stopPropagation();if(e.altKey){select(l.id,{inspect:'动效',exprProp:prop});return}if(joint){keyBone(l,+joint[1],joint[2]);return}select(l.id);update(l=>toggleKey(l,prop,s.frame))}}><Diamond size={11} fill={keys.some(k=>k.f===s.frame)?'currentColor':'none'}/></button>
@@ -349,9 +362,9 @@ function KeyTrack({l,prop,s,px,onSeek,pose}){
       {keys.length>1&&<div className="keyLine" style={{left:keys[0].f*px,width:(keys.at(-1).f-keys[0].f)*px}}/>}
       {keys.map(k=>{
         const ref=refFor(l,prop,k.f),mode=modeOf(k)
-        const title=timecode(k.f,s.p.fps)+'　'+formatValue(k.v)+'　'+modes[mode]+'，右键修改插值'
+        const title=timecode(k.f,s.p.fps)+'　'+formatValue(visibleValue(l,prop,k.v))+'　'+modes[mode]+'，右键修改插值'
         return <button key={k.f} className={'keyPoint '+mode+(selected.has(k.f)?' chosen':'')} title={title} aria-label={name+'关键帧 '+k.f}
-          data-key-ref={JSON.stringify(ref)} data-locked={l.locked?'1':undefined} style={{left:k.f*px}}
+          aria-pressed={selected.has(k.f)} data-key-ref={JSON.stringify(ref)} data-locked={l.locked?'1':undefined} style={{left:k.f*px}}
           onPointerDown={e=>startKeyDrag(e,ref,px,{snap:(f,ev)=>snapFrame(f,px,l,ev,k.f)})} onDoubleClick={()=>graphFor(undefined,ref)}
           onKeyDown={e=>{if(e.key==='Enter')chooseKeys([ref],{frame:k.f})}}
           onContextMenu={e=>keyMenu(e,ref)}><i/></button>
@@ -374,7 +387,7 @@ function TempoTag({p,l,min}){
 }
 const Track=memo(function Track({l,s,index,px,onSeek,list}){
   const {p}=s,sel=s.layerIds.includes(l.id),open=s.expanded[l.id]
-  const keyProps=Object.keys(l.k).filter(k=>l.k[k].length)
+  const keyProps=Object.keys(l.k).filter(k=>activeTrack(l,k)&&l.k[k].length)
   const peaks=resources.get(l.asset)?.peaks
   function move(ev,mode){
     ev.stopPropagation()
@@ -405,9 +418,17 @@ const Track=memo(function Track({l,s,index,px,onSeek,list}){
   }
   const min=px*(l.end-l.start),color=labelColor(l)
   return <div data-parent-target={l.id}
-    onDragOver={e=>{if(!e.dataTransfer.types.includes('fx'))return;e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='copy';e.currentTarget.classList.add('fxOver')}}
-    onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.classList.remove('fxOver')}}
+    onDragOver={e=>{
+      const swap=swapIntent(e),fx=e.dataTransfer.types.includes('fx')
+      e.currentTarget.classList.toggle('swapOver',swap&&sel&&!l.locked)
+      if(!swap&&!fx)return
+      e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='copy'
+      if(fx)e.currentTarget.classList.add('fxOver')
+    }}
+    onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.classList.remove('fxOver','swapOver')}}
     onDrop={e=>{
+      e.currentTarget.classList.remove('swapOver')
+      if(dropReplacement(e,l.id))return
       if(!e.dataTransfer.types.includes('fx'))return
       e.preventDefault();e.stopPropagation()
       e.currentTarget.classList.remove('fxOver')
@@ -616,6 +637,7 @@ export const Timeline=memo(function Timeline({labelWidth,setLabelWidth,pose}){
   },[frame,px,visible,s.playing,s.revealFrame])
   useLayoutEffect(()=>{if(s.graph)ref.current.scrollTop=0},[s.graph])
   function resize(z){
+    const {frame}=get()
     const zoom=clamp(z,1,Math.max(1,p.frames*72/visible))
     const x=clamp(frame*px-ref.current.scrollLeft,0,visible)
     patch({tlZoom:zoom});requestAnimationFrame(()=>{if(ref.current)ref.current.scrollLeft=zoom*frame*visible/p.frames-x})
@@ -635,6 +657,7 @@ export const Timeline=memo(function Timeline({labelWidth,setLabelWidth,pose}){
     return()=>el.removeEventListener('wheel',onWheel)
   },[])
   function fitKeys(){
+    const {frame}=get()
     const l=selected(s)
     if(!l)return
     const prop=s.keySel?.prop||s.graphProp,keys=l.k[prop]||[]
@@ -643,7 +666,7 @@ export const Timeline=memo(function Timeline({labelWidth,setLabelWidth,pose}){
       const i=clamp(keys.findLastIndex(k=>k.f<=(frames[0]??frame)),0,keys.length-2)
       frames=keys.slice(i,i+2).map(k=>k.f)
     }
-    if(!frames.length)frames=Object.values(l.k).flat().map(k=>k.f)
+    if(!frames.length)frames=Object.keys(l.k).filter(k=>activeTrack(l,k)).flatMap(k=>l.k[k].map(key=>key.f))
     if(!frames.length)return
     const from=frames.reduce((a,b)=>Math.min(a,b)),to=frames.reduce((a,b)=>Math.max(a,b))
     const z=Math.max(1,Math.min(p.frames/Math.max((to-from)*1.32,1),p.frames*72/visible,1024))
@@ -680,6 +703,7 @@ export const Timeline=memo(function Timeline({labelWidth,setLabelWidth,pose}){
     {pose?<PoseHead {...{s,pose,resize,fitKeys}}/>:<><CompPath s={s}/><TimelineHead {...{s,resize,fitKeys}}/></>}<KeyMenu/>{s.curvePanel&&<CurveShelf language={s.uiLanguage} request={s.curvePanel}/>} 
     <div ref={ref} className="tlScroll scroll" onScroll={e=>setOffset(e.currentTarget.scrollLeft)}
       onDragOver={e=>e.preventDefault()} onDrop={e=>{
+        if(dropReplacement(e))return
         if(dropShelf(e,clamp(Math.round(scrollTo(e)/px),0,p.frames-1)))return
         if(e.dataTransfer.getData('fx'))return toast('请把特效拖到具体的图层行或合成画面上')
         const key=e.dataTransfer.getData('comp')
@@ -697,7 +721,7 @@ export const Timeline=memo(function Timeline({labelWidth,setLabelWidth,pose}){
           {pose?<><PoseTracks {...{s,pose,px}} onSeek={clickFrame}/><div className="tlRest" onPointerDown={e=>marquee(e,px,clickFrame)}/></>:
             <TrackList {...{s,px,bounds}} onSeek={clickFrame}/>}
         </>}
-        <div className="playLine" style={{left:bounds.label+gutter+s.frame*px}}/>
+        <Playhead px={px} left={bounds.label+gutter}/>
       </div>
     </div>
   </section>

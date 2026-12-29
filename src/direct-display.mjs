@@ -1,6 +1,7 @@
 import {holdCuts,holdAt} from './ahead-plan.mjs'
 import {startingMix} from './direct-audio.mjs'
 import {FramePresenter} from './frame-presenter.mjs'
+import {DesktopOutput} from './dx/monitor.mjs'
 import {LiveRate} from './live-rate.mjs'
 import {frameCache} from './frame-cache.mjs'
 import {AheadMedia,amplitudeFor,hasPreparingImage,importMovieDirectories,sync,followsAudio} from './media.mjs'
@@ -26,20 +27,24 @@ function finishPrograms(pending,signal){
   })
 }
 const counters=()=>({stillLayers:0,links:0,requests:0,renders:0,held:0,hits:0,completed:0,presented:0,decodes:0,overwritten:0,failed:0,
-  wait:0,decodeMs:0,submitMs:0,offloaded:0,remoteMs:0,remoteDrawMs:0,remoteFailures:0,maxPending:0,firstMs:null})
+  wait:0,decodeMs:0,submitMs:0,offloaded:0,remoteMs:0,remoteDrawMs:0,remoteFailures:0,maxPending:0,firstMs:null,
+  nativeFrames:0,nativeDelays:0,videoFrames:0,videoBytes:0,videoFallbacks:0,nativeMs:0,nativeDrawMs:0,nativeBytes:0,nativeCalls:0})
 // One incoming clock request and, for a running soundtrack, a replaceable
 // latest request. No background producer. Video references belong only to the
 // requested timestamp. There is no copy to a per-frame output texture.
 export class DirectDisplay{
-  constructor(engine,read,success,failed){
+  constructor(engine,read,success,failed,wake,presentationTime){
     this.engine=engine
     this.gl=engine.gl
     this.read=read
     this.success=success
     this.failed=failed
+    this.wake=wake
+    this.presentationTime=presentationTime
     this.media=new AheadMedia(true)
     this.presenter=new FramePresenter()
     this.source=l=>this.media.source(l)
+    this.dx=new DesktopOutput(engine,this.source)
     this.pending=[]
     this.stats=counters()
     this.times=[]
@@ -78,6 +83,7 @@ export class DirectDisplay{
   }
   release(){
     this.cancel()
+    this.dx.dispose()
     this.presenter.dispose()
     this.engine.releaseStill?.()
     this.engine.typeSources?.clear()
@@ -123,6 +129,21 @@ export class DirectDisplay{
   progress(s,now,due,refresh=true){
     this.retire(now)
     if(this.publish&&now-this.published>150)this.notify(s)
+    // A driver or worker can take far longer than its normal frame time.
+    // The encoder retains its own inputs and packet area. Keep that slot
+    // reserved until it replies, but release the clock and draw the same
+    // due frame on the canvas. The old response may no longer present.
+    const live=this.active
+    if(live?.dx&&this.dx.port&&this.pending.length<2&&now-live.at>Math.max(120,Math.min(250,3000/s.p.fps))&&
+        this.current(live.request)){
+      this.active=null
+      live.controller.abort()
+      this.dx.hide()
+      this.dx.recoveries=1
+      this.stats.nativeDelays++
+      try{this.draw(live.request)}
+      catch(e){this.stats.failed++;this.failed(e);return false}
+    }
     // A decoder may return several pictures between two refreshes. Submit
     // at most one new video picture here. A queued audio timestamp can
     // start decoding next, but cannot overwrite this refresh's picture.
@@ -147,7 +168,10 @@ export class DirectDisplay{
     // Two in-flight submissions cover asynchronous GPU work without
     // admitting a backlog. Both were already due on the playback clock.
     const available=same(this.last,s)&&this.pending.length<2
-    if(due&&!available)this.stats.wait++
+    if(due&&!available){
+      this.stats.wait++
+      if(this.active?.dx)this.active.late=true
+    }
     return !!available
   }
   snapshot(){
@@ -158,6 +182,8 @@ export class DirectDisplay{
       width:this.engine.dw,height:this.engine.dh,pending:this.pending.length,busy:!!(this.active||this.ready),
       stride:this.pace?.stride||1,paceChanges:this.pace?.windows||0,
       isolated:this.presenter.ready===true,lastRemote:!!this.last?.remote,workerError:this.presenter.reason,
+      backend:this.last?.dx?'Direct3D 11':'WebGL 2',adapter:this.dx.adapter,nativeReady:!!this.dx.engine,
+      nativeError:this.dx.reason,nativeStats:this.dx.metrics,videoDecoder:this.dx.port?.lastVideo,
       source:[...this.media.readers.values()].map(q=>q.reader?'WebCodecs':'HTML')}
   }
   sceneFor(s){
@@ -177,6 +203,8 @@ export class DirectDisplay{
   }
   show(s,scene){
     if(this.disposed)return
+    this.dx.prepare(s)
+    this.media.directVideo=!!(s.directX&&!this.dx.reason&&(this.dx.opening||this.dx.port))
     // Keep audio on the transport clock even when a late picture has not
     // notified the controls yet. The Stage layout pass is idempotent.
     const old=this.synced
@@ -201,7 +229,12 @@ export class DirectDisplay{
       this.needsMedia=s.p.layers.some(l=>!l.hidden&&(l.type==='video'||l.type==='comp'))
       if(!this.needsMedia)this.media.clear()
     }
-    this.presenter.prepare(s.p,s.frame,s.playing)
+    if(!this.dx.supported(s)){
+      if(this.last?.dx)this.last=null
+      if(this.active?.dx)this.cancel()
+      if(s.playing||s.modal||s.working)this.dx.hide()
+      this.presenter.prepare(s.p,s.frame,s.playing)
+    }
     if(!!s.playing!==!!this.started){
       this.times.length=0
       for(const t of this.pending)this.gl.deleteSync(t.fence)
@@ -244,13 +277,19 @@ export class DirectDisplay{
   }
   submit(request){
     if(!this.current(request))return
-    if(this.pace)request.dueAt=performance.now()
+    request.startAt=performance.now()
+    if(this.started&&this.presentationTime){
+      const due=this.presentationTime(request.frame)
+      request.clockAt=Math.min(request.startAt,Math.max(request.startAt-1000/request.p.fps,due))
+    }
+    if(this.pace)request.dueAt=request.startAt
     const {p,frame,checker}=request
     // A static interval has one identical picture on the preserved canvas.
     // Only use this proof for the same revision, including toggles and media.
     const prev=this.last
     if(this.cuts&&prev&&prev.p===p&&prev.checker===checker&&prev.revision===request.revision&&
       holdAt(this.cuts,prev.frame)[0]===holdAt(this.cuts,frame)[0]&&!this.pending.length){
+      request.dx=prev.dx
       this.last=request
       this.stats.requests++
       this.stats.held++
@@ -270,7 +309,7 @@ export class DirectDisplay{
       return
     }
     this.stats.requests++
-    const links=!cached&&this.engine.pendingEffects?.(p,frame)
+    const links=!cached&&!this.dx.supported(this.read())&&this.engine.pendingEffects?.(p,frame)
     if(cached||!media&&!links){
       if(cached||!this.offload(request))this.draw(request,cached)
       return
@@ -316,6 +355,49 @@ export class DirectDisplay{
   }
   offload(request){
     if(!this.started)return false
+    const at=performance.now()
+    const direct=this.dx.submit(request,this.read(),this.dx.port?null:this.options(request,{touched:false}),this.media)
+    if(direct){
+      const task=this.active={dx:true,request,at,controller:new AbortController()}
+      // The worker now owns this exact pose. Publish clock-only UI while
+      // it encodes, so a heavy inspector update cannot starve the decoder
+      // at the start of the next interval. A seek always supersedes it.
+      if(this.dx.port&&same(this.publish?.request,request))this.notify(request)
+      direct.then(result=>{
+        if(this.active!==task||task.controller.signal.aborted||!this.current(request))return
+        if(!result){this.draw(request);return}
+        const now=performance.now(),{stats}=result
+        this.stats.renders++
+        this.stats.nativeFrames++
+        if(stats.video){
+          if(stats.video.used)this.stats.videoFrames++
+          else this.stats.videoFallbacks++
+          this.stats.videoBytes+=stats.video.bytes
+        }
+        this.stats.nativeMs+=stats.elapsed
+        this.stats.nativeDrawMs+=stats.submitMs
+        this.stats.nativeBytes+=stats.bytes
+        this.stats.nativeCalls+=stats.draws
+        this.stats.submitMs+=stats.encoderMs
+        this.stats.stillLayers+=result.still||0
+        request.dx=true
+        if(result.scene)request.scene=result.scene
+        this.last=request
+        this.complete(now,request.frame)
+        if(request.dueAt!=null)this.pace?.record(stats.workMs)
+        this.success()
+        this.notify(request)
+      }).catch(e=>{
+        if(this.active===task){this.stats.failed++;this.failed(e)}
+      }).finally(()=>{
+        if(this.active!==task)return
+        this.active=null
+        // A full-size submission may finish just after its deadline. Avoid
+        // idling until the next vertical refresh when work is already due.
+        if(task.late&&this.last===request&&request.dx&&same(this.read(),request))this.wake?.()
+      })
+      return true
+    }
     const job=this.presenter.submit(request,this.media,this.engine.cache)
     if(!job)return false
     const task=this.active={request,at:performance.now(),controller:new AbortController()}
@@ -342,6 +424,11 @@ export class DirectDisplay{
     })
     return true
   }
+  options(request,allocations){
+    const {p,frame,checker}=request
+    return {...directSurface(p),transparent:checker,playing:false,fastDraft:false,allocations,onDemand:true,
+      onDemandRevision:request.revision??0,inputFor:this.source,amplitudeFor,amplitude:amplitudeFor(p,frame),displayScene:request.scene}
+  }
   draw(request,cached,bitmap){
     const {engine,gl}=this,{p,frame,checker}=request,now=performance.now()
     const allocations=this.started?{touched:false}:null
@@ -353,8 +440,7 @@ export class DirectDisplay{
       engine.drawFrame(cached)
       this.stats.hits++
     }else{
-      const scene=engine.render(p,frame,{...directSurface(p),transparent:checker,playing:false,fastDraft:false,allocations,onDemand:true,onDemandRevision:request.revision??0,
-        inputFor:this.source,amplitudeFor,amplitude:amplitudeFor(p,frame),displayScene:request.scene})
+      const scene=engine.render(p,frame,this.options(request,allocations))
       // Tracked plates can shift the camera to a source timestamp. That
       // timing belongs only to the picture, never to editing handles.
       this.stats.stillLayers+=engine.stillHit||0
@@ -362,6 +448,7 @@ export class DirectDisplay{
       this.stats.renders++
     }
     if(gl.drawingBufferWidth!==p.width||gl.drawingBufferHeight!==p.height)throw Error('显卡无法使用当前合成的完整尺寸。')
+    this.dx.hide()
     this.last=request
     if(this.started){
       const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)

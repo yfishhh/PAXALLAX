@@ -85,6 +85,7 @@ namespace Tideframe {
       using(var file=await Task.Run(()=>new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read,65536,FileOptions.SequentialScan))){
         long size=file.Length;
         if(size>MaxProjectBytes)throw new IOException("无法打开超过 192 MB 的工程，请选择较小的版本。");
+        if(documents.Contains(path))revisions[path]=Revision(path);
         if(size<=DirectReadLimit){
           using(var input=new StreamReader(file,Encoding.UTF8,true))return await Task.Run(()=>input.ReadToEnd());
         }

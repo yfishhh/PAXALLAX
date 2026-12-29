@@ -11,6 +11,13 @@ export function axesFor(prop){
   const match=boneMatch(prop)
   if(match&&!match[3])return ['x','y','z'].map(a=>prop+a)
 }
+// A position stays one vector in the project. Only the axes in use may
+// contribute to 2D speed, handles or the property list.
+const flatChannels=[0,1],spatialChannels=[0,1,2]
+const spatialOnly=new Set(['z','rx','ry','spreadZ','flowZ','shadowMix','roughness','metallic','specular','clearcoat','reflection','rim','emission'])
+export const activeTrack=(l,k)=>l?.three!==false||!spatialOnly.has(k)
+export const channelsFor=(l,k)=>l?.three===false&&(k==='position'||k==='spread')?flatChannels:spatialChannels
+export const visibleValue=(l,k,v)=>Array.isArray(v)&&channelsFor(l,k)===flatChannels?v.slice(0,2):v
 const jointAxis=prop=>prop?.[0]==='j'&&boneMatch(prop)?.[3]
 export const channelOf=prop=>lookup[prop]?.[1]??Math.max(0,'xyz'.indexOf(jointAxis(prop)||'x'))
 export const trackOf=prop=>lookup[prop]?.[0]||(jointAxis(prop)?prop.slice(0,-1):prop)
@@ -83,9 +90,9 @@ export function sample(a,b,i,t,velocity=false,fps=1){
   }
   return der(from,from+d1,to+d2,to,u)*fps/((b.f-a.f)*timeRate)
 }
-export function speedAt(a,b,channel,t,fps){
+export function speedAt(a,b,channel,t,fps,axes=spatialChannels){
   if(channel>=0)return sample(a,b,channel,t,true,fps)
-  return Math.hypot(...[0,1,2].map(i=>sample(a,b,i,t,true,fps)))
+  return Math.hypot(...axes.map(i=>sample(a,b,i,t,true,fps)))
 }
 export function indexAt(keys,f){
   let lo=0,hi=keys.length
@@ -134,17 +141,17 @@ export function setHandle(a,b,i,end,time,delta){
   else{h[0]=clamp(time,.001,.999);h[1]=delta}
   a.h??={};a.h[i]=h;a.mode='ease'
 }
-export function setSpeed(a,b,axis,end,influence,velocity,fps){
+export function setSpeed(a,b,axis,end,influence,velocity,fps,axes=spatialChannels){
   const ratio=clamp(influence,.001,.999)
   const span=(b.f-a.f)/fps
   let dirs
   if(axis<0){
-    const d=[0,1,2].map(i=>sample(a,b,i,end?1:0,true,fps))
-    const path=b.v.map((v,i)=>v-a.v[i])
+    const d=axes.map(i=>sample(a,b,i,end?1:0,true,fps))
+    const path=axes.map(i=>b.v[i]-a.v[i])
     const tangent=Math.hypot(...d)>1e-6?d:Math.hypot(...path)>1e-7?path:[1,0,0]
     dirs=tangent.map(n=>n/Math.hypot(...tangent))
   }
-  for(const i of axis<0?[0,1,2]:[axis]){
+  for(const i of axis<0?axes:[axis]){
     const dt=ratio
     const dv=(axis<0?Math.max(0,velocity)*dirs[i]:velocity)*dt*span
     setHandle(a,b,i,end,end?1-dt:dt,end?-dv:dv)

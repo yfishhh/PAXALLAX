@@ -22,7 +22,7 @@ npm run desktop
 .\PAXALLAX3.0\PAXALLAX3.0.exe
 ```
 
-The first build downloads and verifies the WebView2 SDK from NuGet. Keep the entire `PAXALLAX3.0` folder together. Press **F1** for shortcuts. Switch between English and Simplified Chinese under **Preferences → Appearance & workspace → Interface language**.
+The first build verifies the WebView2 SDK from NuGet, installs the pinned shader tools and builds the C++ Direct3D 11 renderer. On a clean build, use `npm run desktop -- -SkipDirectX` for a WebGL-only build. [Build details](docs/BUILD.md) cover required downloads and offline use. Keep the entire `PAXALLAX3.0` folder together. Press **F1** for shortcuts. Switch between English and Simplified Chinese under **Preferences → Appearance & workspace → Interface language**.
 
 | What you want to do | What you need |
 | --- | --- |
@@ -75,7 +75,7 @@ The [generator](tools/orbit.mjs) uses the editor’s own layer and keyframe func
 | Time controls | **Ctrl+Alt+T** opens time remapping. A rising segment plays forward, a flat one holds and a falling one reverses. Try Posterize time, Slow motion, per-layer motion blur or the independent Pixel motion blur effect. |
 | Space and cameras | Drag a 3D layer along an axis. Aim a one-node camera by rotation or point a two-node camera at a target. Adjust focal length, depth of field, lights and the X, Y and Z spread of particles. Check spacing in multiple views. |
 | Model and physics | Edit geometry, materials and textures on separate model layers. Import rigged FBX and GLB files with animation and key bones on the timeline. The 2D physics tools support joints, force fields and baking. |
-| Track | Choose planar tracking, 2D tracking, a camera solve or stabilization. Check the reference points before attaching a title or a null. Review occlusions and cuts in shorter sections. |
+| Track | Choose planar tracking, 2D tracking, a camera solve or stabilization. Open **Applied** to edit existing planar tracks and stabilization results. Check the reference points before attaching a title or a null. Review occlusions and cuts in shorter sections. |
 | Color and Depth | Open **Color** on the left for grading and presets. **Depth** displays relative distance with white near and black far. Sample, paint or fill the map, then use it for focus pulls, fog, parallax or a matte. |
 | Effects and workspace | Browse by category, star frequently used effects or preview them on your current frame. Right-click the top bar to choose up to eight shortcuts. Change bindings under **Preferences → Keyboard shortcuts**. In Model, press **Shift+F1**. |
 
@@ -87,7 +87,22 @@ Select an object in **Model**, press **D** and use **P** to pick a point on its 
 
 You can animate the impact point, radius, travel, rotation and gravity. Dense geometry may split into surface patches with open edges. Pieces do not collide with each other. Export a video or a static GLB of the current pose. Turn off fracture before exporting a skeletal animation as GLB.
 
+## Project and timeline shortcuts
+
+| Task | Steps |
+| --- | --- |
+| Save changes automatically | Press **Ctrl+,** and turn on **Auto-save project** under **Appearance & workspace**. The default is off. Set a whole number from 1 to 120 minutes, initially 5. Use **Ctrl+S** once to give a new project a file. Recovery drafts remain available when auto-save is off. |
+| Reuse a group of layers | Ctrl-click or Shift-click rows, press **Ctrl+C**, move the playhead, then **Ctrl+V**. The earliest layer starts at the playhead. Timing and internal parenting and matte links move together. Undo once to remove the pasted group. |
+| Copy keys instead | Drag a box over the keys. Highlighted keys take precedence. Click a layer row to switch back to layers. |
+| Replace footage | Select an unlocked layer and open **Properties → Replace source**. Search project media, presets or your library and double-click a source. You can also **Alt**-drag onto the row or viewer. Timing, dimensions, transforms, masks, effects and keys stay intact. Other layers using the original source stay unchanged. |
+| Rotate individual tiles | Put **Motion tile** first in the effect stack. **Rotate each tile** keeps the centers fixed. **Rotate the grid** turns the entire pattern. |
+| Switch to 2D | Turn off 3D to edit X, Y and planar rotation. Turn it back on to restore the depth and 3D rotation tracks. |
+
+**Choosing a source** · Use the arrow keys and Enter, or press Esc to cancel. For a remapped video choose another video. Audio layers can use **My sound effects**. The picker hides precomps that would create a cycle. Mesh and rig edits require compatible geometry or bones. To revisit an applied stabilization or planar track, open **Track → Applied** and choose the layer.
+
 ## Playback
+
+Direct playback in the single camera view prefers **Direct3D 11**. Check the adapter under **PAXALLAX → Preview cache**. **Preferences → Appearance & workspace → DirectX 11** controls this path. Editing overlays, multi-view, unsupported inputs and export keep the compatible renderer. See [Direct3D playback and validation](docs/Direct3D-preview.md).
 
 Use **Preview detail** below the viewer. The readout shows the actual render size while paused and recent fps during playback. Both options preserve the project frame rate and export size.
 
@@ -100,11 +115,11 @@ Direct follows the soundtrack and may skip late preview frames to stay in time. 
 
 ## Common questions
 
-**Why is footage missing on another machine?** The `.pvx` project stores editing decisions and references to source files. Copy footage, audio, images and voiceovers with the project and relink missing items. Your sound library and curve presets are local to your computer.
+**How do I move a project to another machine?** Choose **PAXALLAX → Collect project…** and pick a destination. The editor creates a new folder with a `.pvx` file, a `Media` directory and a `Media.sha256` list. Copy that entire folder and open the collected `.pvx`. Install the same fonts on the destination computer. If you later import more footage, collect the project again before moving it. Your original files stay in place. Other items in your sound library and curve presets remain local.
 
 **Why is audio or transparency missing from the export?** Check the audio layers and **Mix audio**. Muting the viewer only affects monitoring. For transparency, choose a format with an alpha channel and make sure an opaque background is not covering the transparent area.
 
-**Does GPU compositing mean hardware encoding is enabled?** WebGL 2 compositing and encoding are separate steps. MP4 uses x264 by default. Selecting NVIDIA NVENC runs a local compatibility check. If it fails the editor falls back to x264. The completion dialog reports the encoder used.
+**Does GPU compositing mean hardware encoding is enabled?** GPU compositing and video encoding are separate steps. MP4 uses x264 by default. Selecting NVIDIA NVENC runs a local compatibility check. If it fails the editor falls back to x264. The completion dialog reports the encoder used.
 
 **How do I reset the workspace or center an object?** Press **Ctrl+Alt+0** to restore the layout. Press **Ctrl+Alt+Home** to center the anchor on the content, then **Ctrl+Home** to center the object in the frame.
 
@@ -117,10 +132,11 @@ See the [quick start](docs/Quick-start.txt) or the [Chinese manual](docs/快速�
 | Language or format | Role | Start here |
 | --- | --- | --- |
 | JavaScript, JSX and CSS | React draws the editor. JavaScript handles project state, keyframes, curve editing and preview timing. | [App](src/app.jsx) · [Project](src/project.mjs) · [Timeline](src/timeline.jsx) · [Curves](src/graph.jsx) |
-| JavaScript and GLSL ES | WebGL 2 submits the composition to the GPU. Shaders process pixels for effects such as lighting and grading. | [Renderer](src/renderer.mjs) · [Lighting](src/lighting-shader.mjs) · [Color](src/grade-shader.mjs) |
+| C++17 and HLSL | Direct3D 11 allocates textures, applies shaders, draws geometry and presents the current preview frame. | [Device](native/gpu/renderer.cpp) · [Video input](native/gpu/avc.h) · [HLSL](native/gpu/display.hlsl) · [Frame worker](src/dx/encode-worker.mjs) |
+| JavaScript and GLSL ES | The same effect sources feed the offline HLSL build and the WebGL 2 rendering path. | [Renderer](src/renderer.mjs) · [Lighting](src/lighting-shader.mjs) · [Color](src/grade-shader.mjs) |
 | C# | The .NET Framework 4.8 host embeds WebView2, handles local files and coordinates FFmpeg export. | [Windows host](native/App.cs) · [Media shelf](native/MediaShelf.cs) · [Encoder](native/Encoder.cs) |
 | C and WebAssembly | Native helpers handle interpolation, depth estimation and foreground extraction. A separate FBX bridge and ufbx compile to WebAssembly. | [Motion](tools/motion-engine.c) · [Depth](tools/depth-engine.c) · [Matte](tools/matte-engine.c) · [FBX](tools/fbx-bridge.c) |
-| PowerShell and Python | PowerShell builds the desktop app and invokes Zig as a C compiler. Python prepares optional motion models and rig test data. | [Desktop build](tools/desktop.ps1) · [FBX build](tools/build-fbx.ps1) · [Model converter](tools/slow-model.py) · [Rig fixtures](tests/rig-fixture.py) |
+| PowerShell and Python | PowerShell builds the desktop app and invokes Zig to compile C and C++. Python prepares optional motion models and rig test data. | [Desktop build](tools/desktop.ps1) · [FBX build](tools/build-fbx.ps1) · [Model converter](tools/slow-model.py) · [Rig fixtures](tests/rig-fixture.py) |
 
 To follow a frame from the timeline to the screen, start at the [Direct clock](src/direct-clock.mjs) or the [cache scheduler](src/preview-scheduler.mjs), then follow the [preview engine](src/preview-engine.jsx) into the renderer. The [tests](tests) cover project behavior, rigs and compositing.
 

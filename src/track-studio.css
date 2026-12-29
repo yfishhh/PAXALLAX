@@ -22,7 +22,13 @@ dialog.modal.track{
 .trackStudio .trackModeTabs button:hover{color:var(--n23);background:var(--n6)}
 .trackStudio .trackModeTabs button[aria-selected=true]{background:var(--n22);color:var(--n1);box-shadow:none}
 .trackSource{display:flex;align-items:center;gap:9px;min-width:0}
-.trackSource>svg{flex:none}
+.trackSource>svg,.trackSource>.btn{flex:none}
+.trackSource .trackHistory{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;flex:none;height:32px;padding:0 9px;color:var(--text);background:var(--n5);border:1px solid var(--n11);border-radius:6px;font-size:12px;white-space:nowrap}
+.trackHistory:hover{background:var(--n8)}
+.trackHistory:focus-within{outline:1px solid var(--n19);outline-offset:2px}
+.trackHistory select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.trackHistory option{background:var(--n3);color:var(--text)}
+@media(min-width:959px) and (max-width:1140px){.trackHistory>span{display:none}}
 .trackSource>.drop{width:100%;min-width:0;height:32px;border-color:var(--n11)}
 .trackSource select:disabled{opacity:1;color:var(--n21)}
 .trackStudio [hidden]{display:none!important}

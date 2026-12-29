@@ -3,8 +3,9 @@ import {decodeLarge,ProjectChunks,slicedSize} from './large-project.mjs'
 const bridge=globalThis.window?.chrome?.webview
 export const native=!!bridge
 const waiting=new Map(),listeners=new Map(),receipts=new Map()
-export const projectBudget=192*1024*1024
-const isProject=cmd=>cmd==='save'||cmd==='backup'||cmd==='rescueWrite'
+import {projectBudget,ProjectUpload} from './project-encode.mjs'
+export {projectBudget}
+const isProject=cmd=>cmd==='packProject'||cmd==='save'||cmd==='backup'||cmd==='rescueWrite'
 function receipt(ticket){
   const cached=receipts.get(ticket)
   if(cached)return cached
@@ -47,9 +48,22 @@ if(native){
       if(m.error)task.reject(Error(m.error));else task.resolve(canLoad.has(task.cmd)?unpackProject(m.data,task.segmented):m.data)
     }
   })
-  bridge.addEventListener('sharedbufferreceived',e=>{
+  bridge.addEventListener('sharedbufferreceived',async e=>{
     // File and frame buffers can arrive concurrently while a movie renders.
     const meta=e.additionalData
+    if(meta?.purpose==='dx11'){
+      const task=waiting.get(meta.request),area=e.getBuffer()
+      if(task?.cmd==='dxOpen')waiting.delete(meta.request)
+      try{
+        if(task?.cmd!=='dxOpen'||area.byteLength!==256*1024*1024)throw Error('Invalid Direct3D mapping')
+        task.resolve({ticket:meta.ticket,adapter:meta.adapter,view:new Uint8Array(area),layout:JSON.parse(meta.layout)})
+      }catch(error){
+        bridge.releaseBuffer(area)
+        call('dxClose',{ticket:meta.ticket}).catch(()=>{})
+        if(task?.cmd==='dxOpen')task.reject(error)
+      }
+      return
+    }
     if(meta?.purpose==='previewCache'){
       const slot=waiting.get(meta.request),view=e.getBuffer()
       let ok=0
@@ -105,8 +119,12 @@ if(native){
       let ok=0
       try{
         if(slot?.bytes&&(slot.cmd==='voiceSave')===(meta.purpose==='voiceUpload')&&slot.bytes.length===view.byteLength){
-          new Uint8Array(view).set(slot.bytes);ok=1
+          if(slot.bytes instanceof ProjectUpload)await slot.bytes.copy(view)
+          else new Uint8Array(view).set(slot.bytes)
+          ok=1
         }
+      }catch{
+        // Confirm failure to the native owner. It must discard the view.
       }finally{
         if(slot)slot.bytes=null
         bridge.releaseBuffer(view)
@@ -169,14 +187,21 @@ export function call(cmd,data={},files=null,segmented=false){
       msg.sampleCount=pcm.length
       delete msg.pcm
     }
-    if(isProject(cmd)&&typeof data.json==='string'&&data.json.length>1024*1024){
+    if(isProject(cmd)&&data.json instanceof ProjectUpload){
+      bytes=data.json
+      msg.projectBytes=bytes.length
+      delete msg.json
+    }else if(isProject(cmd)&&typeof data.json==='string'&&data.json.length>1024*1024){
       if(data.json.length>projectBudget)throw Error('工程超过 192 MB，请缩短抠图和烘焙范围。原文件保持不变。')
       bytes=new TextEncoder().encode(data.json)
       if(bytes.length>projectBudget)throw Error('工程超过 192 MB，请缩短抠图和烘焙范围。原文件保持不变。')
       msg.projectBytes=bytes.length
       delete msg.json
     }
-    if(cmd==='depthOpen'){
+    if(cmd==='dxOpen'||cmd==='dxFrame'||cmd==='dxVideo'){
+      const timer=setTimeout(()=>{waiting.delete(token);reject(Error('Direct3D 11 timeout'))},9000)
+      waiting.set(token,{cmd,resolve:v=>{clearTimeout(timer);resolve(v)},reject:e=>{clearTimeout(timer);reject(e)}})
+    }else if(cmd==='depthOpen'){
       const timer=setTimeout(()=>{waiting.delete(token);reject(Error('深度图缓冲区未就绪，请重新分析。'))},9000)
       waiting.set(token,{cmd,resolve:v=>{clearTimeout(timer);resolve(v)},reject:e=>{clearTimeout(timer);reject(e)}})
     }else if(cmd==='previewStore'||cmd==='previewRestore'){
@@ -230,6 +255,11 @@ export function closeDepthArea(area){
   if(!area)return
   try{bridge.releaseBuffer(area.view.buffer)}catch{}
   call('depthClose',{ticket:area.ticket}).catch(()=>{})
+}
+export function closeDirectArea(area){
+  if(!area)return
+  try{bridge.releaseBuffer(area.view.buffer)}catch{}
+  call('dxClose',{ticket:area.ticket}).catch(()=>{})
 }
 export function closeMotionArea(area){
   if(!area)return

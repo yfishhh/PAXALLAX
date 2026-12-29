@@ -9,12 +9,22 @@ export const converting=()=>busy
 export function stillImage(el){
   return jobs.get(el)?.bitmap||el
 }
+// Hand off the imported CPU bitmap once. Reopening a worker later can
+// use the same local compressed blob. No timeline samples are involved.
+export function stillPacket(el){
+  const item=jobs.get(el)
+  if(!item?.original)return item?.compressed
+  const original=item.original
+  item.original=null
+  return original
+}
 export function releaseImage(el){
   const item=jobs.get(el)
   if(!item)return
   jobs.delete(el)
   reserved-=item.size
   item.controller.abort()
+  item.original?.close()
   item.bitmap?.close()
   item.done?.()
 }
@@ -31,8 +41,13 @@ function raster(item,blob){
     const timer=setTimeout(abort,5000)
     signal.addEventListener('abort',abort,{once:true})
     worker.onerror=e=>{e.preventDefault();abort()}
-    worker.onmessage=e=>{finish();resolve(e.data)}
-    try{worker.postMessage(blob)}catch{abort()}
+    worker.onmessage=e=>{
+      finish()
+      item.original=e.data?.original
+      resolve(e.data?.bitmap||e.data)
+    }
+    const keep=globalThis.chrome?.webview&&item.size>=4*1024*1024
+    try{worker.postMessage(keep?{blob,keep:true}:blob)}catch{abort()}
   })
 }
 async function pump(){
@@ -60,6 +75,7 @@ async function pump(){
           throw Error()
         }
         item.bitmap=output
+        if(item.size>=4*1024*1024&&blob.size<=item.size)item.compressed=blob
         item.done()
       }catch{
         if(jobs.get(el)===item)releaseImage(el)

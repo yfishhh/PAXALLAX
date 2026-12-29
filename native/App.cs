@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Security.Cryptography;
 using System.Linq;
 using System.Text;
 using System.Drawing;
@@ -200,6 +201,13 @@ namespace Tideframe {
     readonly Dictionary<string,string> files=new Dictionary<string,string>(StringComparer.Ordinal);
     readonly HashSet<string> sources=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<string> documents=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    // Only a file opened or explicitly saved in this window is eligible.
+    // Reject unattended writes if it disappeared or someone else edited it.
+    readonly Dictionary<string,string> revisions=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+    static string Revision(string path){
+      var file=new FileInfo(path);
+      return file.Exists?file.Length.ToString()+"@"+file.LastWriteTimeUtc.Ticks.ToString():null;
+    }
     readonly object gate=new object();
     internal string crashDir{get{return data;}}
 #if !TEST
@@ -325,9 +333,13 @@ namespace Tideframe {
         if(!allowClose&&(dirty||voiceSession||encoder!=null)&&!viewDead&&web!=null&&e.CloseReason==CloseReason.UserClosing){
           e.Cancel=true;Send(new { @event="close" });return;
         }
+        if(collecting!=null&&!viewDead&&e.CloseReason==CloseReason.UserClosing){
+          collecting.Cancel();e.Cancel=true;return;
+        }
+        if(collecting!=null)collecting.Cancel();
         AbortRender();StopSpeech();StopMatte();StopMotion();StopDepth();EndBeatReads();
       };
-      FormClosed+=(s,e)=>{CancelTransfers();ClosePreviewCache();StopMcp();CloseSounds();};
+      FormClosed+=(s,e)=>{CloseMonitor();CancelTransfers();ClosePreviewCache();StopMcp();CloseSounds();};
 #if TEST
       WindowState=FormWindowState.Normal;
       StartPosition=FormStartPosition.Manual;
@@ -475,8 +487,9 @@ namespace Tideframe {
             sb.Append(UiLanguage.Pick("退出码：","Exit code  ")).Append(exitCode).Append("\r\n");
             sb.Append(UiLanguage.Pick("日志文件：","Log file  ")).Append(Program.CrashLogFile);
             if(k==CoreWebView2ProcessFailedKind.RenderProcessExited||k==CoreWebView2ProcessFailedKind.BrowserProcessExited){
+              if(collecting!=null)collecting.Cancel();
               AbortRender();StopSpeech();StopMatte();StopMotion();StopDepth();EndBeatReads();
-              viewDead=true;
+              CloseMonitor();viewDead=true;
               if(k==CoreWebView2ProcessFailedKind.RenderProcessExited){
                 try{
                   if((DateTime.UtcNow-lastReload).TotalSeconds<25||web==null)throw new InvalidOperationException();
@@ -731,6 +744,7 @@ namespace Tideframe {
       long size=new FileInfo(file).Length;
       if(size>(Has(file,"*.mtl")?4194304:Has(file,"*.bin")?268435456:67108864))throw new Exception("模型引用文件过大，请缩小贴图或简化模型");
       sources.Add(file);
+      RecordCompanion(origin,file);
       return Url(file);
     }
     string recentPath{get{return Path.Combine(data,"recent-files.txt");}}
@@ -811,17 +825,65 @@ namespace Tideframe {
         }
       }
     }
-    static void Write(string path,string text,bool durable=false){
-      if(path.EndsWith(".pvx",StringComparison.OrdinalIgnoreCase)&&Encoding.UTF8.GetByteCount(text)>MaxProjectBytes)throw new IOException(ProjectSizeError);
+    static void CommitFile(string path,bool durable,string expected,Action<Stream> fill){
       string tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
       try{
         using(var stream=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
-          using(var writer=new StreamWriter(stream,new UTF8Encoding(false),32768,true))writer.Write(text);
+          fill(stream);
           if(durable)stream.Flush(true);
         }
+        if(expected!=null&&Revision(path)!=expected)throw new IOException(UiLanguage.Pick("原工程已移动或被外部修改，请另存为新工程。","The project was moved or modified externally. Use Save As."));
         Replace(tmp,path);
       }
       finally{try{if(File.Exists(tmp))File.Delete(tmp);}catch(IOException){}}
+    }
+    static string Write(string path,string text,bool durable=false,string expected=null,bool receipt=false){
+      if(path.EndsWith(".pvx",StringComparison.OrdinalIgnoreCase)&&Encoding.UTF8.GetByteCount(text)>MaxProjectBytes)throw new IOException(ProjectSizeError);
+      string digest=null;
+      CommitFile(path,durable,expected,stream=>{
+        using(var hash=receipt?SHA256.Create():null)
+        using(var pipe=receipt?new CryptoStream(stream,hash,CryptoStreamMode.Write,true):null){
+          using(var writer=new StreamWriter((Stream)pipe??stream,new UTF8Encoding(false),32768,true))writer.Write(text);
+          if(pipe!=null){pipe.FlushFinalBlock();digest=Convert.ToBase64String(hash.Hash);}
+        }
+      });
+      return digest;
+    }
+    // A collected project is written with portable media links, while the
+    // recovery document keeps the original absolute paths. Only retire a
+    // draft that still belongs to this exact document snapshot.
+    void RetireDraft(string projectText,string digest){
+      lock(draftGate){
+        var stamp=Revision(recovery);
+        if(stamp==null)return;
+        if(String.IsNullOrEmpty(digest)){
+          if(File.ReadAllText(recovery)!=projectText)return;
+        }else{
+          using(var file=new FileStream(recovery,FileMode.Open,FileAccess.Read,FileShare.Read,65536,FileOptions.SequentialScan))
+          using(var hash=SHA256.Create()){
+            if(file.Length>MaxProjectBytes||Convert.ToBase64String(hash.ComputeHash(file))!=digest)return;
+          }
+        }
+        if(Revision(recovery)==stamp)File.Delete(recovery);
+      }
+    }
+    // An unchanged recovery snapshot is already UTF-8 on disk. Avoid a
+    // second JSON walk, UTF-8 conversion and WebView transfer on the UI.
+    // Open the same file for verification and copy under a read lock.
+    string SaveCurrentDraft(string path,string expected,string digest){
+      lock(draftGate){
+        if(!File.Exists(recovery))return null;
+        string snapshot;
+        using(var file=new FileStream(recovery,FileMode.Open,FileAccess.Read,FileShare.Read,65536,FileOptions.SequentialScan)){
+          if(file.Length<2||file.Length>MaxProjectBytes)return null;
+          snapshot=Revision(recovery);
+          using(var hash=SHA256.Create())if(Convert.ToBase64String(hash.ComputeHash(file))!=digest)return null;
+          file.Position=0;
+          CommitFile(path,true,expected,stream=>file.CopyTo(stream,65536));
+        }
+        try{if(Revision(recovery)==snapshot)File.Delete(recovery);}catch{}
+        return Revision(path);
+      }
     }
     string SavePath(string name,string ext,string desc){
 #if TEST
@@ -1346,7 +1408,8 @@ namespace Tideframe {
           case "dirty":dirty=(bool)m["dirty"];break;
           case "backup":
             var draftText=S(m,"json");
-            await Task.Run(()=>{lock(draftGate){Write(recovery,draftText);}});break;
+            bool receipt=m.ContainsKey("receipt")&&true.Equals(m["receipt"]);
+            answer=await Task.Run(()=>{lock(draftGate){return Write(recovery,draftText,false,null,receipt);}});break;
           case "rescueList":answer=await Task.Run(()=>RescueList());break;
           case "rescueWrite":
             var emergency=S(m,"json");var draftTitle=S(m,"title");
@@ -1390,8 +1453,19 @@ namespace Tideframe {
           case "shelfUpdate":answer=await Task.Run(()=>ShelfUpdate(m));break;
           case "shelfRead":answer=await ReadOne(ShelfFile(m));break;
           case "modelCompanion":answer=ModelCompanion(m);break;
+          case "packProject":answer=await CollectProject(m,id);break;
+          case "packCancel":if(collecting!=null&&packageTicket==S(m,"ticket"))collecting.Cancel();break;
+          case "packResolve":answer=await ReadOne(ResolvePackage(m));break;
+          case "packShow":
+            if(latestCollection!=null&&File.Exists(latestCollection))Process.Start("explorer.exe","/select,\""+latestCollection+"\"");
+            break;
           case "previewRange":await PreviewRange(id,m);return;
           case "resolve":answer=await ReadOne(S(m,"path"));break;
+          case "dxOpen":await OpenMonitor(id);return;
+          case "dxVideo":answer=await DirectVideo(m);break;
+          case "dxFrame":answer=await DirectFrame(m);break;
+          case "dxHide":if(directDevice!=null&&S(m,"ticket")==directDevice.ticket)HideMonitor();break;
+          case "dxClose":if(directDevice!=null&&S(m,"ticket")==directDevice.ticket)CloseMonitor();break;
           case "depthOpen":OpenDepth(id,S(m,"device")=="cpu");return;
           case "depthRun":answer=await RunDepth(m);break;
           case "depthClose":if(S(m,"ticket")==depthTicket)StopDepth();answer=true;break;
@@ -1474,15 +1548,28 @@ namespace Tideframe {
           case "save":
             await Task.Yield();
             var path=S(m,"path");
-            if(!documents.Contains(path))path=SavePath(S(m,"name"),"pvx",UiLanguage.Pick("PAXALLAX3.0 工程","PAXALLAX3.0 project"));
+            string expected=null;
+            if(m.ContainsKey("automatic")&&true.Equals(m["automatic"])){
+              if(!documents.Contains(path)||!revisions.TryGetValue(path,out expected)||expected==null)
+                throw new IOException(UiLanguage.Pick("请先手动保存当前工程。","Save this project manually first."));
+              if(m.ContainsKey("fromDraft")){
+                string digest=S(m,"fromDraft");
+                string next=await Task.Run(()=>SaveCurrentDraft(path,expected,digest));
+                if(next==null){answer=false;break;}
+                revisions[path]=next;answer=path;break;
+              }
+            }else if(!documents.Contains(path))path=SavePath(S(m,"name"),"pvx",UiLanguage.Pick("PAXALLAX3.0 工程","PAXALLAX3.0 project"));
             if(path!=null){
               var projectText=S(m,"json");
               bool purgeDraft=!m.ContainsKey("preserve");
-              await Task.Run(()=>{
-                Write(path,projectText,true);
+              string draftDigest=m.ContainsKey("clearDraft")?S(m,"clearDraft"):null;
+              revisions[path]=await Task.Run(()=>{
+                Write(path,projectText,true,expected);
+                var revision=Revision(path);
                 if(purgeDraft){
-                  try{lock(draftGate){if(File.Exists(recovery)&&File.ReadAllText(recovery)==projectText)File.Delete(recovery);}}catch{}
+                  try{RetireDraft(projectText,draftDigest);}catch{}
                 }
+                return revision;
               });
               documents.Add(path);answer=path;
             }

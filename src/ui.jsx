@@ -110,7 +110,7 @@ export function KeyButton({l,prop,label}){
   return <button type="button" className={'diamond '+(on?'keyed':keys.length?'animated':'')+(hasExpr?' exprOn':'')} data-parameter={prop} title={(on?'删除':'添加')+(label||names[prop]||'')+'关键帧 · Alt+单击编辑表达式'} aria-label={(on?'删除':'添加')+(label||names[prop]||'')+'关键帧'} onClick={e=>{if(e.altKey){e.stopPropagation();pause();patch({inspect:'动效',exprProp:track});return}toggle(prop)}}><Diamond size={12} fill={on?'currentColor':'none'}/></button>
 }
 export function Field(props){
-  const clock=props.l.k[trackOf(props.prop)]?.length?get().frame:null
+  const clock=props.l.k[trackOf(props.prop)]?.length||props.l.expr?.[props.prop]?get().frame:null
   return <FieldControl {...props} clock={clock}/>
 }
 const FieldControl=React.memo(function FieldControl({l:source,prop,label,min,max,step,unit,reset,precision,animated=true}){

@@ -154,12 +154,18 @@ export function sceneAt(p,f,amplitude=()=>0,reference=null,observer=null,match=n
   const map=partial?null:new Map(layers.map(l=>[l.id,l])),cache=new Map()
   const lookup=partial?partial.lookup:id=>map.get(id)
   const camera=layers.find(l=>l.type==='camera'&&live(l,frame))
-  function parentMatrix(l){return l.parent?mul(world(l.parent),l.bind):l.bind}
-  function world(id){
-    if(cache.has(id))return cache.get(id)
+  function parentMatrix(l){
+    const m=l.parent?mul(world(l.parent),l.bind):l.bind
+    // Flatten inherited depth for a 2D child without baking over its bind.
+    // Keep expression values available to other layers in the document.
+    if(l.three||!(m[2]||m[6]||m[8]||m[9]||m[14]))return m
+    return [m[0],m[1],0,0,m[4],m[5],0,0,0,0,1,0,m[12],m[13],0,1]
+  }
+  function world(id,grid=false){
+    if(!grid&&cache.has(id))return cache.get(id)
     const l=lookup(id)
     if(!l)return ident()
-    cache.set(id,ident())
+    if(!grid)cache.set(id,ident())
     let {x,y,z,rz,scale:s}=l
     if(l.surfaceTrack){const d=pinOffset(l,timeFor(l),p.fps);if(d){x+=d[0];y+=d[1];z+=d[2]}}
     const t=Math.max(0,((l._poseFrame??f)-l.origin)/p.fps)
@@ -179,9 +185,9 @@ export function sceneAt(p,f,amplitude=()=>0,reference=null,observer=null,match=n
     const baseS=Math.max(.0001,s/100)
     const kx=Math.max(.0001,(l.scaleX??100)/100),ky=Math.max(.0001,(l.scaleY??100)/100)
     const sx=baseS*kx*(l.stretch/100),sy=baseS*ky,sz=baseS*Math.sqrt(kx*ky)
-    const m=chain(parentMatrix(l),translate(x,y,z),rotate(l.three?l.rx:0,l.three?l.ry:0,rz),
+    const m=chain(parentMatrix(l),translate(x,y,l.three?z:0),grid?ident():rotate(l.three?l.rx:0,l.three?l.ry:0,rz),
       l.type==='camera'?ident():scale(sx,sy,sz))
-    cache.set(id,m)
+    if(!grid)cache.set(id,m)
     return m
   }
   const base=translate(p.width/2,p.height/2,-focalDistance(p))
@@ -198,9 +204,9 @@ export function sceneAt(p,f,amplitude=()=>0,reference=null,observer=null,match=n
   const ortho=observer?.ortho||0
   const display=observer?.frame?{...p,...observer.frame}:p
   const aperture=!observer&&camera?.dof?Math.max(0,camera.aperture*camera.blurLevel*.01):0
-  function info(l){
-    if(reference&&l.motionBlur!==true)return reference.info(l)
-    const baseMatrix=mul(l.three?view:flat,world(l.id))
+  function info(l,grid=false){
+    if(reference&&l.motionBlur!==true)return reference.info(l,grid)
+    const baseMatrix=mul(l.three?view:flat,world(l.id,grid))
     const zoom=l.three?focal:focalDistance(p)
     const placed=mul(baseMatrix,translate(-l.ax,-l.ay,0))
     const mat=l.planePin&&!l.three?pinnedMatrix(l,p,timeFor(l),zoom,placed):placed

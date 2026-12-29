@@ -1,4 +1,5 @@
 import {restoreAssets} from './asset-queue.mjs'
+import {relativeMedia,projectForSave} from './portable-project.mjs'
 import {restoredSource} from './shelf-store.mjs'
 import {touched} from './fx3/browse.mjs'
 import {pictureClocks} from './cadence.mjs'
@@ -20,17 +21,21 @@ import {centerLayer} from './transform.mjs'
 import {useSyncExternalStore} from 'react'
 import {clamp,round,parseLyrics,easePresets,ident,translate,pos} from './math.mjs'
 import {layer,evaluate,setValue,empty,shiftLayer,setParent,live,sceneAt,value,id,key,toggleKey,visual,spatial,sourceTime,normalize,normalizeResponsive,isSplitScale,textLayerName} from './project.mjs'
-import {trackOf,indexAt} from './keyframes.mjs'
+import {trackOf,indexAt,activeTrack} from './keyframes.mjs'
 import {presets,impactLayer,transitionLayer,specs,addFx,fxKey} from './catalog.mjs'
 import {snapshotFxPreset,userFxLayers} from './userfx.mjs'
 import {estimateScreen} from './screen-key.mjs'
 import {sourceOf,amplitudeFor,mediaHooks,makeAsset,clearMedia,discardAsset,cancelModelReads,resources,stopAll,sync,playbackFrame,followsAudio,detectTempo,primeVideoIndex,prepareCurrentMotion} from './media.mjs'
 import {native,call,projectCall,on,download,pick} from './bridge.mjs'
 import {parseLarge,ProjectChunks,slicedSize} from './large-project.mjs'
+import {encodeProject} from './project-encode.mjs'
+import {replacementKinds} from './layer-source.mjs'
 import {tr,uiLanguage,setUiLanguage} from './locale/i18n.mjs'
 import {splitText,splitPath} from './split.mjs'
 import {bakeNewton} from './newton-bake.mjs'
-import {watchRecovery,readRescues,readRescue,getDraft,writeDraft,markSession,freshSession} from './recovery.mjs'
+import {watchRecovery,readRescues,readRescue,getDraft,writeDraft,draftReceipt,markSession,freshSession} from './recovery.mjs'
+import {autoSaveClock,readAutoOptions,writeAutoOptions,autoOptions} from './autosave.mjs'
+import {directGpuPreference,storeGpuPreference} from './direct-clock.mjs'
 import {rigEdits,skeletonId} from './rig-edit.mjs'
 import {remapImages,textureRoles,hasMeshEdits,sameTopology} from './model-spec.mjs'
 import {problem} from './crash.mjs'
@@ -51,8 +56,8 @@ const initialProject=empty(),events=new Set(),draftEvents=new Set()
 export function onLayerDraft(fn){draftEvents.add(fn);return ()=>draftEvents.delete(fn)}
 let state={uiLanguage:uiLanguage(),doc:initialProject,layerIds:[],layerAnchor:null,layerMenu:null,renameId:null,trail:[],p:initialProject,home:true,recent:[],selected:null,playing:false,frame:0,step:1,graph:null,graphMode:'value',graphProp:'',graphAxis:0,keySelection:[],keyMenu:null,maskId:null,
   tab:'素材',shelf:'project',libMode:'fx',inspect:'属性',exprProp:'',expanded:{},revealed:{},keySel:null,auto:false,loop:true,mute:false,snap:true,beats:true,showHandles:false,
-  adaptive:true,nativeLive:directPreference(native),nativeRealtime:realtimePreference(),review:null,reviewSelection:null,reviewPopup:false,reviewPrefs:{rangeMode:'auto',seconds:1},ramBuilding:false,priming:false,guides:guideDefaults,
-  ...viewDefaults(),guide:false,checker:false,tool:'select',gizmoSpace:'local',quality:1,tlZoom:1,trackH:32,
+  adaptive:true,directX:native&&directGpuPreference(),nativeLive:directPreference(native),nativeRealtime:realtimePreference(),review:null,reviewSelection:null,reviewPopup:false,reviewPrefs:{rangeMode:'auto',seconds:1},ramBuilding:false,priming:false,guides:guideDefaults,
+  ...viewDefaults(),autoSave:readAutoOptions(),autoSavedAt:0,autoSaveError:'',guide:false,checker:false,tool:'select',gizmoSpace:'local',quality:1,tlZoom:1,trackH:32,
   dirty:false,modal:null,menu:null,notice:'',revision:0,loading:true,saving:false,path:'',fonts:[],working:null,poster:null,userPresets:[],userFxPresets:[],workStart:0,workEnd:null}
 export const get=()=>state
 export const previewBusy=()=>state.playing||state.ramBuilding||!!state.working||state.loading
@@ -60,11 +65,27 @@ const subscribe=cb=>{events.add(cb);return()=>events.delete(cb)}
 // Numeric parameter scrubbing only needs the stage and the inspector.
 // Keep the rest of the workbench on the committed revision until release.
 let panelState=state,inspectorState=state,shellState=state,scalarDraft=null
+let stageState=state,tracksState=state
+const cameraAt=s=>s.p.layers.find(l=>l.type==='camera'&&live(l,s.frame))
+// The program monitor has its own transport. Every frame still updates the
+// clock, the marker, both playhead parts and animated property controls.
+// Rebuild the surrounding tools only on actual camera or UI changes.
+function publishPanes(picture){
+  if(!picture||!state.playing||state.reviewPopup||state.pathView||
+     stageState.p!==state.p||cameraAt(state)!==cameraAt(stageState)){
+    stageState=state
+  }
+  if(!picture||!state.playing||tracksState.p!==state.p||state.graph||state.tlZoom!==1||
+    tracksState.keySelection!==state.keySelection||Object.values(state.expanded).some(Boolean)||
+    state.revealed&&Object.values(state.revealed).some(Boolean)){
+    tracksState=panelState
+  }
+}
 const readPanel=()=>panelState,readInspector=()=>inspectorState,readShell=()=>shellState
 // These panes use the entire committed snapshot whenever anything they
 // display changes. Skip only fields owned by the library or status area.
 // A new document, locale, media revision, edit, selection or seek is live.
-const passiveFields=new Set(['recent','rescues','saving','backupAt','backupError','hasBackup','lastSaved',
+const passiveFields=new Set(['recent','rescues','saving','backupAt','backupError','hasBackup','lastSaved','autoSave','autoSavedAt','autoSaveError',
   'notice','busy','cancelRead','tab','libMode','shelf','userPresets','userFxPresets'])
 function contentReader(source){
   let prev
@@ -82,7 +103,7 @@ function readLayout(){
   if(!lastLayout||next.home||next.layerMenu||layoutFields.some(k=>lastLayout[k]!==next[k]))lastLayout=next
   return lastLayout
 }
-const paneReaders={inspector:contentReader(readInspector),stage:contentReader(get),timeline:contentReader(readPanel),shell:readShell,layout:readLayout}
+const paneReaders={inspector:contentReader(readInspector),stage:contentReader(()=>stageState),timeline:contentReader(()=>tracksState),shell:readShell,layout:readLayout}
 export function useStudio(live=false){
   return useSyncExternalStore(subscribe,paneReaders[live]||(live?get:readPanel))
 }
@@ -91,11 +112,12 @@ export function useStudio(live=false){
 export function useFieldLayer(layer,prop){
   return useSyncExternalStore(subscribe,()=>scalarDraft?.prop===prop&&scalarDraft?.layer.id===layer.id?scalarDraft.layer:layer)
 }
-function updateStudio(draft=false,field=null,directTick=false){
+function updateStudio(draft=false,field=null,directTick=false,picture=false){
   // Frame-independent panels do not need to reconcile the entire effects
   // library for each playback timestamp. User edits still publish immediately.
   if(!draft&&!directTick)shellState=state
   if(!draft)panelState=state
+  publishPanes(picture)
   scalarDraft=field
   if(!field)inspectorState=state
   events.forEach(cb=>cb())
@@ -166,7 +188,7 @@ export function patch(data,layerDraft=false,directTick=false,clockOnly=false){
       const layers=new Map(data.p.layers.map(l=>[l.id,l]))
       data.keySelection=refs.filter(a=>{
         const l=layers.get(a.id),track=l?.k[a.prop]
-        return !l?.locked&&track?.length&&track[indexAt(track,a.f)]?.f===a.f
+        return !l?.locked&&track?.length&&activeTrack(l,a.prop)&&track[indexAt(track,a.f)]?.f===a.f
       })
       data.keySel=data.keySelection.at(-1)||null
     }
@@ -176,10 +198,10 @@ export function patch(data,layerDraft=false,directTick=false,clockOnly=false){
   state={...state,...data}
   if(directTick){
     // Start only a frame already due. Publish that time to the controls
-    // after the picture has been sent to the GPU. Changes outside the
+    // when the renderer owns the current inputs. Changes outside the
     // clock (edits, pause or seek) supersede this callback immediately.
     const stamp=state
-    if(presentDue(stamp,()=>{if(state===stamp)updateStudio(false,null,true)}))return
+    if(presentDue(stamp,()=>{if(state===stamp)updateStudio(false,null,true,true)}))return
   }
   if(layerDraft&&draftEvents.size&&document.body.classList.contains('dragging')){
     for(const draw of draftEvents)if(draw(state)){
@@ -196,6 +218,11 @@ import {prepareMappedAudio} from './retime-audio.mjs'
 import {LivePulse,nextDeadline,rateFrame,realtimePreference,saveRealtime} from './live-rate.mjs'
 import {directPreference,saveDirectPreference,directMonitor,directAttached,directProgress,directStep,presentDue,directStop,directStride} from './direct-clock.mjs'
 export {directMetrics} from './direct-clock.mjs'
+export function setDirectX(enabled){
+  if(state.playing)pause()
+  storeGpuPreference(enabled)
+  patch({directX:enabled})
+}
 export function setNativeLive(enabled,quality=state.quality,realtime=state.nativeRealtime){
   if(state.review)return
   if(state.playing||state.ramBuilding)pause()
@@ -285,7 +312,9 @@ export async function flushDraft(){
   writingDoc=doc
   writing=(async()=>{
     try{
-      const time=await writeDraft(doc)
+      // Portable projects keep absolute paths only in their recovery draft.
+      // Its digest identifies that exact copy after a relative-path save.
+      const time=await writeDraft(doc,canAutoSave()||!!state.path&&projectForSave(doc,state.path)!==doc)
       if(epoch!==projectEpoch||state.doc===saved)return
       if(state.doc===doc)patch({hasBackup:true,backupAt:time,backupError:''})
       backupAlerted=false
@@ -300,7 +329,30 @@ export async function flushDraft(){
   })()
   return writing
 }
+const autoClock=autoSaveClock(epoch=>{
+  if(epoch!==projectEpoch||!canAutoSave())return
+  // A project save never changes the playback or keyboard focus. Do not
+  // serialize a partially dragged value or compete with a live preview.
+  if(batch||previewBusy()||state.priming||state.modal||state.saving||writing||
+    document.body.classList.contains('dragging'))return autoClock.start(epoch,1000)
+  save(false,true)
+})
+function canAutoSave(){
+  return native&&state.autoSave.enabled&&!!state.path&&!state.home&&state.doc!==saved
+}
+function scheduleAutoSave(){
+  if(!canAutoSave()||state.saving)autoClock.cancel()
+  else autoClock.start(projectEpoch,state.autoSave.minutes*60000)
+}
+export function setAutoSave(update){
+  const autoSave=autoOptions({...state.autoSave,...update})
+  autoClock.cancel()
+  patch({autoSave,autoSaveError:''})
+  if(!writeAutoOptions(autoSave))toast('此设置仅在本次运行期间有效')
+  scheduleAutoSave()
+}
 function backup(){
+  scheduleAutoSave()
   clearTimeout(backupTime)
   const dirty=state.doc!==saved
   markSession(dirty)
@@ -527,10 +579,14 @@ function stopAtGap(ready,start,end){
   frameCache.stats.wait('第 '+blocked+(timeout?' 帧等待过久':' 帧读取失败'))
   patch({reviewPopup:true,previewIssue:issue})
 }
-const paced=()=>directMonitor(state)&&(state.nativeRealtime||!state.mute&&followsAudio(state.p))
-const pulse=new LivePulse(()=>{
+const paced=()=>directMonitor(state)&&(state.directX||state.nativeRealtime||!state.mute&&followsAudio(state.p))
+export function wakeMonitor(){
   if(!document.hidden&&state.playing&&paced())tick(true)
-})
+}
+export function presentationTime(frame){
+  return playStart+(frame-playFrame)*1000/state.p.fps
+}
+const pulse=new LivePulse(wakeMonitor)
 function refreshPlayback(){
   request=null
   tick(false)
@@ -873,6 +929,58 @@ export function mediaAction(mode,id=state.selected,asset){
     return edit(next=>frameMedia(next,next.layers.find(l=>l.id===id),mode,f,state.auto,amplitudeFor(p,f)),'',
       {selected:id,keySel:null,inspect:'属性',frame:f})
   }catch(error){toast(error.message)}
+}
+// Replace one layer, never the shared project asset. Its source rectangle,
+// name, edit points, draw stack and parent-relative keys belong to the layer.
+export function replaceLayerSource(target,a,compId=''){
+  if(!target||state.home||state.modal||state.loading||state.working)return false
+  const l=state.p.layers.find(x=>x.id===target.id)
+  if(!l||l.locked||l.type!==target.type||l.asset!==target.asset||l.compId!==target.compId){
+    toast('目标图层已更改或锁定，素材未替换')
+    return false
+  }
+  if(compId){
+    if(l.type!=='comp'||!canInsert(state.doc,state.trail.at(-1)?.id,compId)){
+      toast('请选择可替换的预合成，不能循环嵌套')
+      return false
+    }
+    if(l.compId===compId)return false
+  }else{
+    if(!a||!resources.has(a.id))return false
+    if(l.asset===a.id)return false
+    if(!replacementKinds(l).includes(a.type)){
+      toast(a.type==='image'&&l.type==='video'?'此图层有时间重映射，请用视频替换':'素材类型不兼容，原图层已保留')
+      return false
+    }
+    if(l.type==='model'){
+      const current=resources.get(l.asset)?.model,next=resources.get(a.id)?.model
+      const before=state.p.assets.find(t=>t.id===l.asset)?.jointMap||skeletonId(current?.rig)
+      if(hasMeshEdits(l)&&(!current||!next||!sameTopology(current,next))||
+         rigEdits(l)&&(!before||JSON.stringify(before)!==JSON.stringify(a.jointMap||skeletonId(next?.rig)))){
+        toast('模型网格或骨骼与现有编辑不匹配，原模型已保留')
+        return false
+      }
+    }
+  }
+  pause()
+  const swapped=edit(p=>{
+    const item=p.layers.find(t=>t.id===l.id)
+    if(compId){
+      const source=p.comps[compId]
+      item.compId=compId
+      // Preserve the instance rectangle across a replacement and a reload.
+      // Ordinary instances still follow edits to the composition dimensions.
+      if(item.w!==source.width||item.h!==source.height)item.keepSourceBox=true
+      else delete item.keepSourceBox
+    }
+    else{
+      if(!p.assets.some(v=>v.id===a.id))p.assets.push(a)
+      item.asset=a.id
+      item.type=a.type
+    }
+  },'',{menu:null,layerMenu:null,revision:state.revision+1})
+  if(swapped)toast('已替换所选图层的素材，属性与关键帧已保留')
+  return swapped
 }
 export function addMedia(a,at=state.frame,register=false,placement='',request=null){
   const p=state.p
@@ -1592,33 +1700,56 @@ export function modal(type,extra={}){
   if(type==='speech'&&extra.tab==='mic')type='voice'
   patch({modal:{type,...extra},menu:null,notice:'',...(type==='voice'?{modeling:false,modelScene:false,modelReturn:null,focus:false}:null)})
 }
-export async function save(as=false){
+export async function save(as=false,automatic=false){
   if(state.home||state.saving||state.loading)return false
-  pause();patch({menu:null,saving:true})
+  if(automatic&&(!canAutoSave()||as))return false
+  autoClock.cancel()
+  if(automatic)patch({saving:true})
+  else{pause();patch({menu:null,saving:true})}
   const epoch=projectEpoch
   try{
     if(writing)await writing
     if(epoch!==projectEpoch)return false
-    const p=state.doc,json=JSON.stringify(p),name=p.title+'.pvx'
+    const p=state.doc,output=projectForSave(p,as?'':state.path),name=p.title+'.pvx'
     let path
     if(native){
-      path=await call('save',{name,json,path:as?'':state.path})
+      const request={name,path:as?'':state.path,...(automatic?{automatic:true}:{})}
+      const receipt=draftReceipt(p)
+      const fromDraft=automatic&&output===p&&receipt
+      if(fromDraft){
+        path=await call('save',{...request,fromDraft})
+        if(path===false&&(epoch!==projectEpoch||!canAutoSave()||state.doc!==p))return false
+      }
+      if(!fromDraft||path===false){
+        const json=await encodeProject(output)
+        if(epoch!==projectEpoch||automatic&&(!canAutoSave()||state.doc!==p))return false
+        path=await call('save',{...request,json,...(receipt&&output!==p?{clearDraft:receipt}:{})})
+      }
       if(!path)return false
-    }else {download(name,new Blob([json],{type:'application/json'}));path=name}
+    }else {download(name,new Blob([JSON.stringify(output)],{type:'application/json'}));path=name}
     if(epoch!==projectEpoch)return false
     let hasBackup=state.hasBackup
     if(native)hasBackup=await call('hasDraft').catch(()=>hasBackup)
     if(epoch!==projectEpoch)return false
     saved=p;backupAlerted=false
     const relocated=path!==state.path
-    patch({path,dirty:p!==state.doc,hasBackup,backupAt:0,backupError:'',lastSaved:Date.now()})
+    patch({path,dirty:p!==state.doc,hasBackup,backupAt:0,backupError:'',lastSaved:Date.now(),autoSavedAt:automatic?Date.now():0,autoSaveError:''})
     if(relocated)frameCache.store.relocate()
     markSession(p!==state.doc)
+    if(automatic)return true
     await remember(path)
     if(epoch!==projectEpoch)return false
     toast(p===state.doc?'工程已保存':'保存期间有新修改，请再次保存')
     return p===state.doc
-  }catch(e){problem('工程保存失败',e,'修改还在编辑器中。请检查文件夹和磁盘空间，也可以另存到其他位置。',[['另存工程',()=>save(true)],['重试',()=>save(as)]]);return false}finally{patch({saving:false});if(epoch===projectEpoch)backup()}
+  }catch(e){
+    if(automatic){
+      if(epoch===projectEpoch){
+        if(!state.autoSaveError)toast('自动保存失败，请检查原文件或另存为新工程')
+        patch({autoSaveError:e.message||String(e)})
+      }
+    }else problem('工程保存失败',e,'修改还在编辑器中。请检查文件夹和磁盘空间，也可以另存到其他位置。',[['另存工程',()=>save(true)],['重试',()=>save(as)]])
+    return false
+  }finally{patch({saving:false});if(epoch===projectEpoch)backup()}
 }
 let requestedProject=0,readIntent=0
 // Recent items can be clicked again while the first file is still being
@@ -1660,20 +1791,22 @@ export async function openProject(json,path='',recover=false){
   }
   catch(e){ready();if(!active())return false;problem('无法打开工程',e,'请确认这是完整的 .pvx 工程文件。您也可以尝试自动草稿或其他版本。',[['打开其他工程',openFile]]);return false}
   projectEpoch++;pause();clearMedia();clearMotionCache();frameCache.clear(true);firstChange=0;backupAlerted=false;clearTimeout(backupTime)
+  autoClock.cancel()
   past.length=0;future.length=0;batch=false;batchDirty=false;breakGroup();saved=recover?null:p
-  patch({p,doc:p,review:null,reviewPopup:false,reviewPrefs:{...state.reviewPrefs,manual:null,track:'',rangeMode:state.reviewPrefs.rangeMode==='manual'?'auto':state.reviewPrefs.rangeMode},backupAt:0,backupError:'',lastSaved:0,trail:[],selected:p.layers[0]?.id,loading:true,readingProject:false,loadingIndex:0,dirty:recover,path:legacy?'':path,frame:0,keySel:null,expanded:{},revealed:{},modal:null,menu:null,
+  patch({p,doc:p,review:null,reviewPopup:false,reviewPrefs:{...state.reviewPrefs,manual:null,track:'',rangeMode:state.reviewPrefs.rangeMode==='manual'?'auto':state.reviewPrefs.rangeMode},backupAt:0,backupError:'',lastSaved:0,autoSaveError:'',autoSavedAt:0,trail:[],selected:p.layers[0]?.id,loading:true,readingProject:false,loadingIndex:0,dirty:recover,path:legacy?'':path,frame:0,keySel:null,expanded:{},revealed:{},modal:null,menu:null,
     ...viewDefaults(),bonePick:null,rigFocus:null,tlZoom:1,inspect:'属性',tab:'素材',shelf:'project',libMode:'fx',workStart:0,workEnd:null,showHandles:!!p.layers[0]?.three&&spatial(p.layers[0]),handlesHidden:false,graph:null,graphProp:'',graphAxis:0,
     home:false,modeling:false,focus:false,pathView:false,maskVertex:null,maskId:null,tool:'select',auto:false,poster:null,guide:false,checker:false})
   if(path)remember(path)
   const opening=projectEpoch
   if(state.nativeLive&&p.assets.length)prepareCurrentMotion(p,0)
   const missing=p.assets.length?await restoreAssets(p.assets,async a=>{
-    const data=await restoredSource(a)
+    const packed=native&&relativeMedia(a.path)
+    const data=packed?await call('packResolve',{project:path,file:a.path}):await restoredSource(a)
     if(opening!==projectEpoch){
       if(data?.url?.startsWith('blob:'))URL.revokeObjectURL(data.url)
       return
     }
-    if(a.shelfKey&&native&&data.path)a.path=data.path
+    if((packed||a.shelfKey)&&native&&data.path)a.path=data.path
     if(native&&a.builtin&&data.path){delete a.builtin;a.path=data.path}
     await makeAsset({...a,...data,id:a.id})
   },()=>opening===projectEpoch,loadingIndex=>patch({loadingIndex})):[]
@@ -1704,7 +1837,7 @@ export function goHome(){
   askReplace(()=>{
     projectEpoch++;pause();clearMedia();clearMotionCache();frameCache.clear(true);past.length=0;future.length=0;batch=false;batchDirty=false;breakGroup()
     saved=empty()
-    patch({p:saved,doc:saved,trail:[],home:true,loading:false,readingProject:false,loadingIndex:0,modeling:false,dirty:false,selected:null,path:'',keySel:null,expanded:{},revealed:{},focus:false,menu:null,modal:null,tool:'select',graph:null,frame:0,libMode:'fx',notice:''})
+    patch({p:saved,doc:saved,trail:[],home:true,autoSaveError:'',autoSavedAt:0,loading:false,readingProject:false,loadingIndex:0,modeling:false,dirty:false,selected:null,path:'',keySel:null,expanded:{},revealed:{},focus:false,menu:null,modal:null,tool:'select',graph:null,frame:0,libMode:'fx',notice:''})
     backup()
   })
 }
@@ -1893,8 +2026,21 @@ export function toggleThree(id){
   const layer=state.p.layers.find(l=>l.id===id)
   if(!layer||layer.locked||!spatial(layer)||layer.type==='camera'||layer.type==='light')return
   pause()
-  edit(p=>{p.layers.find(l=>l.id===id).three=!layer.three},'',layer.three?{}:{
-    selected:id,tool:'select',showHandles:true,handlesHidden:false,pathView:false,keySel:null
+  const flat={...layer,three:false}
+  const revealed={...state.revealed},entry={...revealed[id]}
+  if(layer.three){
+    for(const k of Object.keys(entry))if(!activeTrack(flat,k))delete entry[k]
+  }else if(entry.rz)entry.rx=entry.ry=true
+  if(Object.keys(entry).length)revealed[id]=entry
+  else delete revealed[id]
+  const changes={revealed,keyMenu:null}
+  if(layer.three&&state.selected===id){
+    if(!activeTrack(flat,state.graphProp))changes.graphProp='rz'
+    if(!activeTrack(flat,state.exprProp))changes.exprProp='rz'
+    if(state.graphAxis===2)changes.graphAxis=0
+  }
+  edit(p=>{p.layers.find(l=>l.id===id).three=!layer.three},'',layer.three?changes:{
+    ...changes,selected:id,tool:'select',showHandles:true,handlesHidden:false,pathView:false,keySel:null
   })
 }
 export function anchorBox(l){

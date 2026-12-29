@@ -136,3 +136,5 @@ export class ParticleDraw{
     this.shader.free()
   }
 }
+
+export {vertex,fragment}

@@ -1,0 +1,7 @@
+{
+  "name": "paxallax-shader-tools",
+  "private": true,
+  "dependencies": {
+    "@webgpu/glslang": "0.0.15"
+  }
+}

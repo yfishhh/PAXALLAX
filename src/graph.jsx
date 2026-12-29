@@ -5,7 +5,7 @@ import {labelColor} from './project.mjs'
 import React,{useMemo,useState,useLayoutEffect,useRef} from 'react'
 import {ChartSpline,Gauge,ChevronLeft,ChevronRight,MoveHorizontal,Maximize2,Diamond,SlidersHorizontal,MousePointer2} from 'lucide-react'
 import {patch,get,selected,editTracks,update,seek,pause,toast} from './state.mjs'
-import {isPath,axesFor,part,setPart,handles,setHandle,sample,speedAt,setSpeed,indexAt,refFor,sameKey,modeOf,modes,keyId,formatValue} from './keyframes.mjs'
+import {isPath,axesFor,activeTrack,channelsFor,part,setPart,handles,setHandle,sample,speedAt,setSpeed,indexAt,refFor,sameKey,modeOf,modes,keyId,formatValue} from './keyframes.mjs'
 import {clamp,round,timecode} from './math.mjs'
 import {propName} from './inspector.jsx'
 import {Button,Drop,NumberField,drag} from './ui.jsx'
@@ -23,17 +23,17 @@ const yRange=(a,b,speed,axis)=>{
   const gap=(b-a)*.12
   return [axis===-1&&speed?0:a-gap,b+gap]
 }
-function pointValue(keys,i,axis,speed,fps,end=false){
+function pointValue(keys,i,axis,speed,fps,axes,end=false){
   const k=keys[i]
   if(!speed)return part(k.v,axis)
-  if(end&&i>0||i===keys.length-1&&i>0)return speedAt(keys[i-1],k,axis,1,fps)
-  return keys[i+1]?speedAt(k,keys[i+1],axis,0,fps):0
+  if(end&&i>0||i===keys.length-1&&i>0)return speedAt(keys[i-1],k,axis,1,fps,axes)
+  return keys[i+1]?speedAt(k,keys[i+1],axis,0,fps,axes):0
 }
-function tangent(a,b,axis,end,speed,fps){
+function tangent(a,b,axis,end,speed,fps,axes){
   const channel=Math.max(0,axis),h=handles(a,b,channel)
-  if(h==='hold'&&!(axis===-1&&[1,2].some(i=>handles(a,b,i)!=='hold')))return null
+  if(h==='hold'&&!(axis===-1&&axes.some(i=>handles(a,b,i)!=='hold')))return null
   const t=h==='hold'?(end?2/3:1/3):h[end?2:0]
-  const v=speed?speedAt(a,b,axis,end?1:0,fps):part((end?b:a).v,axis)+h[end?3:1]
+  const v=speed?speedAt(a,b,axis,end?1:0,fps,axes):part((end?b:a).v,axis)+h[end?3:1]
   return {t,f:a.f+(b.f-a.f)*t,v,end}
 }
 export function GraphSwitch({s}){
@@ -52,7 +52,7 @@ export const Graph=React.memo(function Graph({s,px,offset,visible,height,onSeek}
   if(!s.boxing||!prior.current)prior.current=group
   const tracks=prior.current
   if(tracks.length>1)return <GroupGraph {...{s,tracks,px,offset,visible,height,onSeek}}/>
-  const l=selected(s),props=Object.keys(l?.k||{}).filter(p=>!isPath(p)&&l.k[p]?.length)
+  const l=selected(s),props=Object.keys(l?.k||{}).filter(p=>activeTrack(l,p)&&!isPath(p)&&l.k[p]?.length)
   const prop=props.includes(s.graphProp)?s.graphProp:props[0]
   if(!prop)return <div className="graphEmpty" style={{height}}>
     <ChartSpline size={24}/><span>选择一个有关键帧的数值属性。</span>
@@ -90,9 +90,10 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
   const linked=tracks&&s.graphLinked!==false
   const [side,setSide]=useState('out'),[lock,setLock]=useState(null),[single,setSingle]=useState(false),hover=useRef(null)
   const {fps,frames}=s.p,keys=l.k[prop],vec=!!axesFor(prop),speed=s.graph==='speed'
-  const axis=!vec?0:clamp(s.graphAxis,speed?-1:0,2)
+  const axes=channelsFor(l,prop)
+  const axis=!vec?0:clamp(s.graphAxis,speed?-1:0,axes.length-1)
   const color=i=>!vec||i<0?'var(--accent)':colors[i]
-  const channels=!vec||axis===-1||single?[axis]:[0,1,2].filter(i=>i!==axis).concat([axis])
+  const channels=!vec||axis===-1||single?[axis]:axes.filter(i=>i!==axis).concat([axis])
   const width=visible+18,H=height-1,T=tracks&&H<130?11:17,B=H-T
   const sx=f=>9+f*px-offset,units=unitFor(prop)+(speed?'/s':'')
   const pick=s.keySel?.id===l.id&&s.keySel?.prop===prop?s.keySel:null
@@ -102,15 +103,15 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
   const arms=[],dots=[],grid=[],lines=[]
   let low=Infinity,high=-Infinity
   const fit=n=>{if(Number.isFinite(n)){low=Math.min(low,n);high=Math.max(high,n)}}
-  const at=(a,b,i,t)=>speed?speedAt(a,b,i,t,fps):sample(a,b,i,t)
-  const isHeld=(a,b,i)=>i<0?[0,1,2].every(j=>handles(a,b,j)==='hold'):handles(a,b,i)==='hold'
+  const at=(a,b,i,t)=>speed?speedAt(a,b,i,t,fps,axes):sample(a,b,i,t)
+  const isHeld=(a,b,i)=>i<0?axes.every(j=>handles(a,b,j)==='hold'):handles(a,b,i)==='hold'
   for(const channel of channels){
     const dim=channel!==axis
     const pts=[]
     for(let i=visibleLeft;i<=visibleRight;i++){
       const k=keys[i],b=keys[i+1],x=sx(k.f)
-      const v=pointValue(keys,i,channel,speed,fps)
-      const incoming=pointValue(keys,i,channel,speed,fps,true)
+      const v=pointValue(keys,i,channel,speed,fps,axes)
+      const incoming=pointValue(keys,i,channel,speed,fps,axes,true)
       if(inRange(x,-10,width+10)){
         fit(v);fit(incoming)
         dots.push({k,x,v,channel,i,dim,end:i===keys.length-1&&i>0})
@@ -120,7 +121,7 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
       const span=(b.f-k.f)*px,left=Math.max(0,(-x-8)/span),right=Math.min(1,(width+8-x)/span)
       if(!dim&&(activeSet.size?activeSet.has(k.f)||activeSet.has(b.f):i===Math.min(keys.length-2,activeIndex))){
         for(const end of [false,true]){
-          const arm=tangent(k,b,channel,end,speed,fps)
+          const arm=tangent(k,b,channel,end,speed,fps,axes)
           if(!arm)continue
           const knob=sx(arm.f),base=end?b:k
           if(!inRange(knob,-10,width+10))continue
@@ -177,7 +178,7 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
     else if(includesKey(s.keySelection,ref))chooseKeys([...selection,ref],{graphAxis:vec?axis:s.graphAxis})
     const channel=Math.max(0,axis),span=Math.max(1,right.f-left.f)
     const delta=part(right.v,channel)-part(left.v,channel)
-    const speedBase=(axis<0?Math.hypot(...[0,1,2].map(i=>part(right.v,i)-part(left.v,i))):delta)*fps/span
+    const speedBase=(axis<0?Math.hypot(...axes.map(i=>part(right.v,i)-part(left.v,i))):delta)*fps/span
     let snapped=false
     const snap=(value,target)=>{
       const d=Math.abs(value-target)/Math.max(1e-9,ratio)
@@ -192,7 +193,7 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
         if(batch.length)return editTracks(batch,p=>applyArms(p,batch,a.end,tc,v,true),'graphHandle')
         update(target=>{
           const track=target.k[prop],u=track[a.i],w=track[a.i+1]
-          setSpeed(u,w,axis,a.end,a.end?1-t:t,v,fps)
+          setSpeed(u,w,axis,a.end,a.end?1-t:t,v,fps,axes)
         },'graphHandle')
       }else{
         const lineV=a.baseY+delta*(a.end?tc-1:tc)
@@ -231,16 +232,16 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
           const dir=j===keys.length-1||end&&j>0
           const a=dest[dir?index-1:index],b=dest[dir?index:index+1]
           if(!a||!b)continue
-          const original=pointValue(keys,j,channel,true,fps,dir),h=handles(a,b,Math.max(0,channel))
+          const original=pointValue(keys,j,channel,true,fps,axes,dir),h=handles(a,b,Math.max(0,channel))
           if(h!=='hold'&&Math.abs(y)>.2){
-            const base=(channel<0?Math.hypot(...[0,1,2].map(m=>part(b.v,m)-part(a.v,m))):part(b.v,channel)-part(a.v,channel))*fps/Math.max(1,b.f-a.f)
+            const base=(channel<0?Math.hypot(...axes.map(m=>part(b.v,m)-part(a.v,m))):part(b.v,channel)-part(a.v,channel))*fps/Math.max(1,b.f-a.f)
             const candidate=original+change,d=Math.abs(candidate-base)/Math.max(1e-9,ratio)
             const id=l.id+'/'+j+'/'+channel+'/'+(dir?1:0)
             let snapped=snapStates.get(id)||false
             if(snapped){if(d>releasePx)snapped=false}
             else if(d<snapPx)snapped=true
             snapStates.set(id,snapped)
-            setSpeed(a,b,channel,dir,dir?1-h[2]:h[0],snapped?base:candidate,fps)
+            setSpeed(a,b,channel,dir,dir?1-h[2]:h[0],snapped?base:candidate,fps,axes)
           }
         }else setPart(out,channel,boundValue(round(part(keys[j].v,channel)+change,5)))
       }
@@ -254,7 +255,7 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
   }
   const isLast=activeIndex===keys.length-1
   const entering=isLast||side==='in'&&activeIndex>0
-  const activeVal=pointValue(keys,activeIndex,axis,speed,fps,entering)
+  const activeVal=pointValue(keys,activeIndex,axis,speed,fps,axes,entering)
   const left=entering?activeIndex-1:activeIndex,right=left+1
   const h=keys[left]&&keys[right]?handles(keys[left],keys[right],Math.max(0,axis)):null
   const influence=h&&h!=='hold'?(entering?1-h[2]:h[0])*100:33.33
@@ -276,7 +277,7 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
       const track=target.k[prop],k=track[activeIndex]
       if(!speed)setPart(k,axis,boundValue(n))
       else if(track[left]&&track[right]){
-        setSpeed(track[left],track[right],axis,entering,(percentage?n:influence)*.01,percentage?activeVal:n,fps)
+        setSpeed(track[left],track[right],axis,entering,(percentage?n:influence)*.01,percentage?activeVal:n,fps,axes)
       }
     },percentage?'graphInfluence':'graphNumeric')
   }
@@ -294,10 +295,10 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
           <Drop tip="曲线属性" options={props.map(k=>[k,propName(l,k)])} value={prop} onChange={pickProp}/>}
 
         {vec&&tracks&&height<145?<div className="compactAxes">
-          <Drop tip="曲线分量" value={axis} options={(speed?[-1,0,1,2]:[0,1,2]).map(i=>[i,i<0?'合速度':'XYZ'[i]])} onChange={v=>patch({graphAxis:+v})}/>
+          <Drop tip="曲线分量" value={axis} options={(speed?[-1,...axes]:axes).map(i=>[i,i<0?'合速度':'XYZ'[i]])} onChange={v=>patch({graphAxis:+v})}/>
           {axis>=0&&<button className="axisSolo" aria-label="仅显示当前轴" title="仅显示当前轴" aria-pressed={single} onClick={()=>setSingle(!single)}>独显</button>}
         </div>:vec&&<div className="axisTabs">
-          {(speed?[-1,0,1,2]:[0,1,2]).map(i=><button key={i} aria-label={i<0?'合速度':'曲线 '+'XYZ'[i]} aria-pressed={i===axis} style={{'--axis':color(i)}} onClick={()=>patch({graphAxis:i})}>{i<0?'合速度':'XYZ'[i]}</button>)}
+          {(speed?[-1,...axes]:axes).map(i=><button key={i} aria-label={i<0?'合速度':'曲线 '+'XYZ'[i]} aria-pressed={i===axis} style={{'--axis':color(i)}} onClick={()=>patch({graphAxis:i})}>{i<0?'合速度':'XYZ'[i]}</button>)}
           {axis>=0&&<button className="axisSolo" aria-label="仅显示当前轴" title="仅显示当前轴" aria-pressed={single} onClick={()=>setSingle(!single)}>独显</button>}
         </div>}
         {!tracks&&<div className="graphNav">
@@ -332,7 +333,7 @@ function Plot({s,l,prop,props,px,offset,visible,height,onSeek,tracks,picked,base
         {dots.map(d=>{
           const r=refFor(l,prop,d.k.f),chosen=activeSet.has(r.f),y=sy(d.v)
           const title=timecode(r.f,fps)+'　'+formatValue(d.v)+units+'　'+modes[modeOf(d.k)]
-          return <g key={[d.channel,d.i,d.end].join('/')} className={'graphKey '+(chosen?'chosen ':'')+(d.dim?'mutedDot':'')} transform={'translate('+d.x+' '+y+')'}
+          return <g key={[d.channel,d.i,d.end].join('/')} className={'graphKey '+(chosen?'chosen ':'')+(d.dim?'mutedDot':'')} transform={'translate('+d.x+' '+y+')'} data-selected={chosen}
             style={{'--dot':color(d.channel)}} data-key-ref={JSON.stringify(r)} data-curve-point={d.channel+':'+(d.end?'in':'out')} data-locked={l.locked?'1':undefined}
             onPointerDown={e=>dragPoint(e,d)} onContextMenu={e=>keyMenu(e,r)}>
             <title>{title}</title>

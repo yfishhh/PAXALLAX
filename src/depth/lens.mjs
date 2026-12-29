@@ -77,3 +77,5 @@ export class LensSamples{
     this.field=null
   }
 }
+
+export {prefilter}

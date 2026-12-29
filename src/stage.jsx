@@ -12,7 +12,7 @@ import {labelColor} from './project.mjs'
 import {sceneItem} from './presentation-layers.mjs'
 import React,{useState,useRef,useEffect,useLayoutEffect} from 'react'
 import {Import,Type,Play,Pause,SkipBack,SkipForward,StepForward,StepBack,Repeat2,Volume2,VolumeX,Frame,Maximize,Move,Hand,MousePointer2,Grid2X2,Scan,Box,Axis3d,ZoomIn,ZoomOut,Video,Focus,Expand,ChevronDown,RectangleHorizontal,Camera,Orbit,Scaling,PanelRightClose,PanelRightOpen,Zap} from 'lucide-react'
-import {openLayerMenu,get,useStudio,onLayerDraft,patch,edit,update,assign,pause,play,startBufferedPreview,seek,select,selected,addLayer,addComp,enterComp,addMedia,importFiles,modal,toast,range,ramPreview,applyEffectTo,breakGroup,toggleGizmoSpace,setNativeLive,setViewLayout,setSlotView,focusObserver,changeObserver,defaultObserver} from './state.mjs'
+import {presentationTime,wakeMonitor,openLayerMenu,get,useStudio,onLayerDraft,patch,edit,update,assign,pause,play,startBufferedPreview,seek,select,selected,addLayer,addComp,enterComp,addMedia,importFiles,modal,toast,range,ramPreview,applyEffectTo,breakGroup,toggleGizmoSpace,setNativeLive,setViewLayout,setSlotView,focusObserver,changeObserver,defaultObserver} from './state.mjs'
 import {Button,Drop,drag,Icon} from './ui.jsx'
 import {pos,clamp,round,mul,ident,timecode,inverse,chain,translate,rotate,lookAt} from './math.mjs'
 import {value,sceneAt,live,visual,setValue,spatial,isSplitScale,ensureSplitScale,textLayerName} from './project.mjs'
@@ -26,7 +26,7 @@ import {DirectDisplay} from './direct-display.mjs'
 import {motionStatus,observeMotion} from './motion-fields.mjs'
 import {frameCache} from './frame-cache.mjs'
 import {volume,particleHit} from './particles.mjs'
-import {dropShelf} from './shelf-actions.mjs'
+import {dropShelf,dropReplacement} from './shelf-actions.mjs'
 import {ParticleGuide} from './particle-guide.jsx'
 import {ViewControls} from './view-controls.jsx'
 import {Gizmo} from './gizmo.jsx'
@@ -760,9 +760,15 @@ export const Stage=React.memo(function Stage(){
   const cachedWidth=!s.nativeLive&&hasBounds&&placement==='single'?Math.max(2,Math.round(p.width*fitQuality)):0
   useLayoutEffect(()=>{
     if(!nativeDisplay||!engine.current||preview.lost)return
-    const display=instant.current=new DirectDisplay(engine.current,get,preview.success,preview.failed)
+    const display=instant.current=new DirectDisplay(engine.current,get,preview.success,preview.failed,wakeMonitor,presentationTime)
     return ()=>{instant.current=null;display.dispose()}
-  },[nativeDisplay,preview.version,preview.lost])
+  },[nativeDisplay,preview.version,preview.lost,s.directX])
+  useLayoutEffect(()=>{
+    if(!nativeDisplay||!instant.current)return
+    const display=instant.current
+    if(s.modal||s.working||s.loading||s.menu||s.layerMenu||s.keyMenu||s.reviewPopup)display.dx.hide()
+    else if(!s.playing&&!display.started)display.dx.prepare(s)
+  },[nativeDisplay,s.directX,s.modal,s.working,s.loading,s.playing,s.menu,s.layerMenu,s.keyMenu,s.reviewPopup,preview.version])
   useLayoutEffect(()=>{
     if(!s.loading||s.readingProject||s.playing||(!nativeDisplay&&!cachedWidth)||preview.lost)return
     // Let the first interface paint and decoder startup own the bus.
@@ -783,7 +789,8 @@ export const Stage=React.memo(function Stage(){
         draftRef.current=false;gestureRef.current=0
         document.body.classList.remove('previewDraft')
         frameCache.ensure(p,p.width,p.height,s.checker,engine.current.gl,s.trail.at(-1)?.id||'')
-        instant.current.show(s,scene)
+        const stamp=playing&&get().p===p?get():s
+        instant.current.show(stamp,stamp.frame===s.frame?scene:undefined)
         return
       }
       const fullK=s.nativeLive&&placement==='single'&&s.view==='camera'?(s.review?.previewScale??1):fitQuality
@@ -843,7 +850,7 @@ export const Stage=React.memo(function Stage(){
       if(!gesture&&(!compare||frameCache.beforeAt(frame)&&frameCache.has(p,frame)))frameCache.stats.shown(frameCache.live.get(frame))
       preview.success()
     }catch(e){frameCache.plates.discard(drawing?.plate);preview.failed(e)}
-  },[p,frame,compareTick,s.review?.previewScale,s.review?.split,s.review?.pass,s.review?.mode,s.loading,s.working,s.modal?.type==='grade',s.modal?.type==='depth',playing,s.priming,s.directBoot,s.mute,s.voiceMix,s.revision,s.quality,s.checker,s.adaptive,s.ramBuilding,w,settleTick,preview.version,placement,preview.lost,s.nativeLive,nativeDisplay,hasBounds])
+  },[p,frame,compareTick,s.review?.previewScale,s.review?.split,s.review?.pass,s.review?.mode,s.loading,s.working,s.modal?.type==='grade',s.modal?.type==='depth',playing,s.priming,s.directBoot,s.mute,s.voiceMix,s.revision,s.quality,s.checker,s.adaptive,s.ramBuilding,w,settleTick,preview.version,placement,preview.lost,s.nativeLive,s.directX,nativeDisplay,hasBounds,s.menu,s.layerMenu,s.keyMenu,s.reviewPopup,s.guide])
   useLayoutEffect(()=>{
     if(!hasBounds||!engine.current||preview.lost||s.nativeLive&&!s.ramBuilding&&!s.review)return
     const worker=ahead.current=new LookAhead(engine.current,get)
@@ -940,7 +947,7 @@ export const Stage=React.memo(function Stage(){
       })
       return
     }
-    const unscaledWorld=chain(scene.parentMatrix(current),translate(current.x,current.y,current.z),rotate(current.three?current.rx:0,current.three?current.ry:0,current.rz))
+    const unscaledWorld=chain(scene.parentMatrix(current),translate(current.x,current.y,current.three?current.z:0),rotate(current.three?current.rx:0,current.three?current.ry:0,current.rz))
     const unscaledView=mul(current.three?scene.view:scene.flat,unscaledWorld)
     const {zoom}=scene.info(current)
     const x0=(e.clientX-r.left)/scale,y0=(e.clientY-r.top)/scale
@@ -975,10 +982,19 @@ export const Stage=React.memo(function Stage(){
       },'resize')
     },null,cursor)
   }
+  // Overlay geometry is dormant during direct playback. Picking or camera
+  // manipulation must still use the pose at the actual transport time.
+  function interaction(){
+    const snap=get()
+    if(snap.p!==p||snap.frame===frame)return {scene,current,frame}
+    const pose=instant.current?.sceneFor(snap)||sceneAt(p,snap.frame,amplitudeFor(p,snap.frame),null,null,null,directMonitor(snap))
+    return {scene:pose,current:sceneItem(pose,snap.selected),frame:snap.frame}
+  }
   function start(ev){
     const scale=camScale
     if(ev.button>1||s.view!=='camera'&&viewLayout==='1'||s.working||s.loading)return
     pause()
+    const {scene,current,frame}=interaction()
     if(s.tool==='hand'||ev.button===1){
       drag(ev,(dx,dy)=>patch({pan:[s.pan[0]+dx,s.pan[1]+dy]}),null,'grabbing');return
     }
@@ -1029,11 +1045,11 @@ export const Stage=React.memo(function Stage(){
     select(hit.id,{showHandles:true})
     const {zoom}=scene.info(hit)
     const space=mul(hit.three?scene.view:sceneAt({...p,layers:[]},0).view,scene.parentMatrix(hit))
-    const [u,v]=localFromScreen(space,p,zoom,x,y,hit.z)
+    const [u,v]=localFromScreen(space,p,zoom,x,y,hit.three?hit.z:0)
     const rawHit=p.layers.find(a=>a.id===hit.id)||hit
     const baseX=value(rawHit,'x',frame),baseY=value(rawHit,'y',frame)
     drag(ev,(dx,dy,ev)=>{
-      const [xx,yy]=localFromScreen(space,p,zoom,x+dx/scale,y+dy/scale,hit.z)
+      const [xx,yy]=localFromScreen(space,p,zoom,x+dx/scale,y+dy/scale,hit.three?hit.z:0)
       let nx=baseX+xx-u,ny=baseY+yy-v
       if(ev.shiftKey){if(Math.abs(dx)>Math.abs(dy))ny=baseY;else nx=baseX}
       if(!ev.altKey&&s.snap){
@@ -1113,7 +1129,7 @@ export const Stage=React.memo(function Stage(){
         if(placing){e.preventDefault();cancelShape();return}
         if(!e.target.closest('.surface')||s.tool!=='select'||maskActive(s)||textEdit||s.working||s.loading)return
         const r=canvas.current.getBoundingClientRect()
-        const hit=pickScene(scene,(e.clientX-r.left)/camScale,(e.clientY-r.top)/camScale,camScale,geometry)?.obj
+        const hit=pickScene(interaction().scene,(e.clientX-r.left)/camScale,(e.clientY-r.top)/camScale,camScale,geometry)?.obj
         if(hit&&['image','video','comp'].includes(hit.type))openLayerMenu(e,hit)
       }}
       onWheel={e=>{if((viewLayout==='1'&&s.view==='camera')||e.target.closest('.cameraPane'))zoom(e.deltaY<0?1.15:1/1.15)}}
@@ -1121,6 +1137,7 @@ export const Stage=React.memo(function Stage(){
       onDrop={e=>{
         const fx=e.dataTransfer.getData('fx')
         if(fx){
+          const {scene,frame}=interaction()
           e.preventDefault();e.stopPropagation()
           const rect=canvas.current.getBoundingClientRect(),x=(e.clientX-rect.left)/camScale,y=(e.clientY-rect.top)/camScale
           const hit=pickScene(scene,x,y,camScale,geometry)?.obj
@@ -1132,7 +1149,7 @@ export const Stage=React.memo(function Stage(){
           }
           return
         }
-        if(dropShelf(e))return
+        if(dropReplacement(e)||dropShelf(e))return
         const key=e.dataTransfer.getData('comp');if(key)return addComp(key)
         const a=p.assets.find(a=>a.id===e.dataTransfer.getData('asset'));if(a)addMedia(a)
       }}>
@@ -1180,7 +1197,7 @@ export const Stage=React.memo(function Stage(){
 // Keep the playback and cache readouts on the committed revision during
 // numeric drags. The provisional picture has its own marker on the ruler.
 const PreviewTransport=React.memo(function PreviewTransport({camScale}){
-  const s=useStudio(),{frame,playing}=s
+  const s=useStudio('stage'),{playing}=s
   const fit=()=>patch({zoom:1,pan:[0,0]})
   const live=directMonitor(s),canLive=supportsDirect(s)
   const size=s.nativeLive&&(s.review||s.ramBuilding)?s.review?.previewScale??1:s.quality
@@ -1201,9 +1218,9 @@ const PreviewTransport=React.memo(function PreviewTransport({camScale}){
       </label><Button icon={Zap} size={13} disabled={live} active={s.adaptive&&!live} tip="自适应拖动预览 · 拖动时自动快速响应，停手即恢复全清" onClick={()=>patch({adaptive:!s.adaptive})}/></div>
       <div className="flex tight playback">
         <Button icon={SkipBack} size={15} tip="工作区起点 (Home)" onClick={()=>seek(transportBounds(s)[0])}/>
-        <Button icon={StepBack} tip="上一帧 (←)" onClick={()=>seek(frame-1)}/>
+        <Button icon={StepBack} tip="上一帧 (←)" onClick={()=>seek(get().frame-1)}/>
         <Button icon={playing?Pause:Play} size={17} tip={playing?'暂停 (空格)':'播放 (空格)'} className={'play'+(s.priming?' isPriming':'')} onClick={play}/>
-        <Button icon={StepForward} tip="下一帧 (→)" onClick={()=>seek(frame+1)}/>
+        <Button icon={StepForward} tip="下一帧 (→)" onClick={()=>seek(get().frame+1)}/>
         <Button icon={SkipForward} size={15} tip="工作区终点 (End)" onClick={()=>seek(transportBounds(s)[1]-1)}/>
       </div>
       <ReviewControls s={s}/>

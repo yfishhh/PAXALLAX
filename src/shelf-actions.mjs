@@ -1,5 +1,6 @@
 import {useSyncExternalStore} from 'react'
-import {get,edit,patch,toast,addMedia,pause,projectToken} from './state.mjs'
+import {sourceTarget} from './layer-source.mjs'
+import {get,edit,patch,toast,addMedia,pause,projectToken,replaceLayerSource} from './state.mjs'
 import {makeAsset,registerArt,discardAsset,resources} from './media.mjs'
 import {id} from './project.mjs'
 import {artSize,basisIndex,basisFile} from './shelf-art.mjs'
@@ -117,7 +118,7 @@ function foreground(request,then,now){
     then.frame===now.frame&&then.selected===now.selected&&then.inspect===now.inspect&&
     then.tool===now.tool&&then.modal===now.modal&&then.keySel===now.keySel
 }
-export async function insertShelf(item,at=get().frame,binOnly=false){
+export async function insertShelf(item,at=get().frame,binOnly=false,target=null){
   const epoch=projectToken(),where=get().trail.at(-1)?.id
   if(get().home||get().loading||get().working||!item)return
   const token=epoch+'|'+(where||'')+'|'+item.key
@@ -126,10 +127,11 @@ export async function insertShelf(item,at=get().frame,binOnly=false){
   const label=item.name
   pause()
   const s=get(),current=inProject(s.p,item)
-  const request=binOnly||item.basis||current&&resources.has(current.id)?null:reserve(s,epoch,where)
+  const request=binOnly||target||item.basis||current&&resources.has(current.id)?null:reserve(s,epoch,where)
   if(!binOnly)lastRequest=request
   if(current&&resources.has(current.id)){
-    if(binOnly)toast('项目中已有「'+current.name+'」')
+    if(target)replaceLayerSource(target,current)
+    else if(binOnly)toast('项目中已有「'+current.name+'」')
     else addMedia(current,at)
     return
   }
@@ -153,7 +155,9 @@ export async function insertShelf(item,at=get().frame,binOnly=false){
       retained=true
       patch({missing:now.missing?.filter(t=>t.id!==current.id)})
     }
-    if(binOnly){
+    if(target){
+      retained=replaceLayerSource(target,asset)||retained
+    }else if(binOnly){
       if(!current)retained=edit(p=>{p.assets.push(asset)})
       if(retained)toast('已添加到项目素材 · '+label)
     }else{
@@ -170,11 +174,35 @@ export async function insertShelf(item,at=get().frame,binOnly=false){
   }
 }
 export const shelfDrag='application/x-pax-shelf'
-export function dropShelf(e,at){
+const swapDrag='application/x-pax-replace'
+export function startMediaDrag(e,kind,key){
+  e.dataTransfer.effectAllowed='copy'
+  e.dataTransfer.setData(kind,key)
+  if(e.altKey)e.dataTransfer.setData(swapDrag,'1')
+}
+export function swapIntent(e){
+  const t=e.dataTransfer.types
+  return (e.altKey||t.includes(swapDrag))&&(t.includes('asset')||t.includes('comp')||t.includes(shelfDrag))
+}
+export function dropReplacement(e,id=get().selected){
+  if(!swapIntent(e))return false
+  e.preventDefault();e.stopPropagation()
+  const s=get(),layer=s.p.layers.find(l=>l.id===id)
+  if(!layer||!s.layerIds.includes(id)||layer.locked){
+    toast('请按住 Alt 拖到已选中且未锁定的素材图层')
+    return true
+  }
+  const target=sourceTarget(layer)
+  if(dropShelf(e,s.frame,target))return true
+  const a=s.p.assets.find(a=>a.id===e.dataTransfer.getData('asset'))
+  replaceLayerSource(target,a,e.dataTransfer.getData('comp'))
+  return true
+}
+export function dropShelf(e,at,target=null){
   const key=e.dataTransfer.getData(shelfDrag)
   if(!key)return false
   e.preventDefault();e.stopPropagation()
   const item=key.startsWith('art:')?basisIndex.get(key.slice(4)):db.items.find(it=>it.key===key)
-  if(item)insertShelf(item,at)
+  if(item)insertShelf(item,at,false,target)
   return true
 }

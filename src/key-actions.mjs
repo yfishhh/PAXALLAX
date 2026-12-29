@@ -1,7 +1,7 @@
 import {curveTracks} from './curve-links.mjs'
 import {trackLayoutFor,visitTrackKeys} from './track-window.mjs'
 import {get,patch,pause,edit,editTracks,toast,selected,seek,rememberGraphMode} from './state.mjs'
-import {keyId,sameKey,refFor,setBase,sorted,setMode,axesFor,isPath,part,setPart,baseValue,indexAt} from './keyframes.mjs'
+import {keyId,sameKey,refFor,setBase,sorted,setMode,axesFor,isPath,part,setPart,baseValue,indexAt,activeTrack} from './keyframes.mjs'
 import {clamp} from './math.mjs'
 import {boneMatch} from './rig.mjs'
 import {resources} from './media.mjs'
@@ -59,7 +59,7 @@ export function graphFor(kind,ref=get().keySel){
   const l=ref?s.p.layers.find(a=>a.id===ref.id):selected()
   if(!l){toast('请先选择有关键帧的图层');return}
   const mode=kind==='value'||kind==='speed'?kind:s.graphMode==='speed'?'speed':'value'
-  const prop=ref?.prop||(l.k[s.graphProp]?.length?s.graphProp:Object.keys(l.k).find(k=>!isPath(k)&&l.k[k].length))
+  const prop=ref?.prop||(l.k[s.graphProp]?.length&&activeTrack(l,s.graphProp)?s.graphProp:Object.keys(l.k).find(k=>activeTrack(l,k)&&!isPath(k)&&l.k[k].length))
   if(prop&&isPath(prop)){patch({inspect:'曲线',keyMenu:null,graph:null});toast('蒙版路径请在属性面板的「曲线」中调整整体缓动');return}
   rememberGraphMode(mode)
   const refs=s.keySelection.filter(r=>!isPath(r.prop))
@@ -194,7 +194,7 @@ export function marquee(e,px,blankClick){
     mouse=null;cancelAnimationFrame(raf);band.remove()
     if(!moved){if(!prior.length)chooseKeys([]);blankClick?.(ev);return}
     chooseKeys(get().keySelection,{boxing:false})
-  },'crosshair')
+  },'crosshair',true)
 }
 
 

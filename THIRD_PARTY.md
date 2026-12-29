@@ -25,6 +25,13 @@ The lockfile pins the dependency tree. The desktop build copies runtime notices 
 | resvg-js | 2.6.2 | MPL-2.0 |
 | Playwright Core | 1.66.1 | Apache-2.0 |
 | Microsoft Edge WebView2 SDK | 1.0.4402.50 | Microsoft license and notices in the NuGet package |
+| Zig toolchain (build only) | 0.13.0 | Toolchain and runtime library notices in the Zig distribution |
+| @webgpu/glslang (build only) | 0.0.15 | [glslang licenses](https://github.com/KhronosGroup/glslang/blob/main/LICENSE.txt) |
+| SPIRV-Cross (build only) | vulkan-sdk-1.4.304.0 | [Apache-2.0 and project notices](https://github.com/KhronosGroup/SPIRV-Cross/blob/vulkan-sdk-1.4.304.0/LICENSE) |
+
+The renderer build uses the system HLSL compiler. The shader tools stay under `build`. The Windows application loads its own `PaxRender.dll` and the Direct3D, DXGI and Media Foundation components available on Windows.
+
+渲染器构建使用系统的 HLSL 编译器，着色器构建工具留在 `build` 下。软件运行时加载自身的 `PaxRender.dll` 及 Windows 提供的 Direct3D、DXGI 和 Media Foundation 组件。
 
 ## Optional components · 可选组件
 

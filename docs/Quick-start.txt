@@ -11,6 +11,47 @@ Choose a language
   rendered frames stay intact. Windows file pickers and some system error
   messages use the Windows display language.
 
+Save a project automatically
+  Press Ctrl+, and go to Appearance & workspace. Turn on Auto-save project.
+  It starts off. Set Save every to a whole number from 1 to 120 minutes.
+  The initial value is 5. This setting stays on this computer.
+
+  Save a new project once with Ctrl+S. The timer starts at the first
+  unsaved edit. Playback, dragging, export and open dialogs postpone
+  the write. If the original file changes outside the app or disappears,
+  use Save As to keep your edits. Recovery drafts still work with the
+  switch off or before you choose a file.
+
+Take a project to another computer
+  Choose PAXALLAX > Collect project… and pick the destination folder.
+  Copy the entire new folder, including the .pvx, Media and the checksum
+  list. Open the .pvx in that folder. Your original files stay in place.
+  The folder includes linked footage, audio, models and recognized
+  texture files. Install the same system fonts on the other computer.
+
+Work with layers
+  Ctrl-click or Shift-click layer rows. Press Ctrl+C, move the playhead
+  and press Ctrl+V. The earliest layer starts at the playhead. Internal
+  parenting, mattes, keyframes and timing move together. Ctrl+Z undoes
+  the paste as one step. Highlighted keys take precedence when copying.
+  Click a layer row to switch back to layer selection.
+
+  Select an unlocked media layer and choose Properties → Replace source.
+  Search project media, presets or your library. Double-click an item,
+  or select it with the arrow keys and press Enter. Esc cancels. Ctrl+Z
+  undoes the replacement. You can also Alt-drag compatible footage onto
+  the selected row or preview. Both methods keep timing, dimensions,
+  transforms, masks, effects and keyframes. Other layers stay unchanged.
+
+  Images and ordinary videos can replace each other. Remapped videos
+  require another video. Audio layers can also use My sound effects.
+  The picker excludes precomps that would create a cycle. Models with
+  mesh or rig edits require matching geometry or bones.
+
+  Turn off 3D to work in X and Y. Turn it on to restore depth and 3D
+  rotation keys. Place Motion tile first in the effect stack. Rotate each
+  tile keeps each center fixed. Rotate the grid turns all tiles together.
+
 Edit curves across layers
   Ctrl-click or Shift-click layers and press U to expand them together.
   Drag a marquee across adjacent keys and press F3.
@@ -142,8 +183,11 @@ Build a continuous preview
   output settings.
 
 GPU acceleration
-  Preview uses WebGL 2 automatically. Open PAXALLAX, Preview cache, then
-  Resource details to see the current renderer and motion analysis status.
+  Direct playback in a single camera view prefers the C++ Direct3D 11
+  renderer with HLSL. Find DirectX 11 under Preferences > Appearance &
+  workspace. See PAXALLAX > Preview cache for the adapter. Editing,
+  guides, multiple views and incompatible scenes use WebGL 2. Resource
+  details shows the compatible renderer and motion analysis status.
 
 Check an edit
   After changing a title or effect, click Review edits beside Play. You can
@@ -157,6 +201,8 @@ Check an edit
 Find more tools
   Color grading       Choose Color on the left or right-click a layer.
   Tracking            Choose Track for planar, 2D, 3D and stabilization tools.
+                      Use Applied at the top right to edit an existing
+                      planar track or stabilization result.
   Filmed backgrounds  Right-click a clip or image and select Screen key.
   Voiceover           Use Record voiceover for microphone audio.
   Captions            Use Song captions to create text from audio.

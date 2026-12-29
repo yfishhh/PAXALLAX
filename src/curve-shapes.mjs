@@ -1,4 +1,4 @@
-import {handles,part,dimensionsOf,isLinear,setEase,LINEAR} from './keyframes.mjs'
+import {handles,part,dimensionsOf,channelsFor,isLinear,setEase,LINEAR} from './keyframes.mjs'
 import {curveTracks,selectedSpans} from './curve-links.mjs'
 
 // Transfer the timing and shape only. No layer IDs, names, media, frame
@@ -9,7 +9,7 @@ export function validShape(data){
     c.every(Number.isFinite)&&c[0]>=0&&c[0]<=1&&c[2]>=0&&c[2]<=1
   return data?.version===1&&Array.isArray(data.tracks)&&!!data.tracks.length&&
     data.tracks.every(tr=>Number.isInteger(tr?.axis)&&tr.axis>=0&&tr.axis<3&&Array.isArray(tr.segments)&&tr.segments.length>0&&
-      tr.segments.every(s=>Array.isArray(s)&&(s.length===1||s.length===3)&&s.length===tr.segments[0].length&&s.length>tr.axis&&s.every(valid)))
+      tr.segments.every(s=>Array.isArray(s)&&(s.length>=1&&s.length<=3)&&s.length===tr.segments[0].length&&s.length>tr.axis&&s.every(valid)))
 }
 function shapeOf(a,b,j){
   // An unmodified preset already stores normalized coordinates. Converting
@@ -34,8 +34,8 @@ export function shapeTargets(p,refs){
   return out
 }
 export function copyShape(p,refs,axis){
-  const tracks=shapeTargets(p,refs).map(({keys,spans})=>{
-    const size=dimensionsOf(keys[0])
+  const tracks=shapeTargets(p,refs).map(({l,prop,keys,spans})=>{
+    const size=Math.min(dimensionsOf(keys[0]),channelsFor(l,prop).length)
     const segments=spans.map(i=>Array.from({length:size},(_,j)=>shapeOf(keys[i],keys[i+1],j)))
     let c=axis
     if(c==null||c<0||c>=size){
@@ -47,8 +47,11 @@ export function copyShape(p,refs,axis){
   const result={version:1,tracks}
   return validShape(result)?result:null
 }
-function putShape(a,b,channels,axis){
-  const size=dimensionsOf(a),src=Array.from({length:size},(_,i)=>channels[size===channels.length?i:axis]??channels[0])
+function putShape(a,b,channels,axis,axes){
+  const size=dimensionsOf(a),src=Array.from({length:size},(_,i)=>{
+    if(i>=axes.length)return shapeOf(a,b,i)
+    return size>1&&channels.length>1&&i<channels.length?channels[i]:channels[axis]??channels[0]
+  })
   const first=src.find(Array.isArray)
   if(!first){
     setEase(a,'hold');a.mode='hold'
@@ -85,7 +88,7 @@ export function pasteShape(p,targets,data){
     const tr=data.tracks[j%data.tracks.length]
     for(const [n,i] of row.spans.entries()){
       if(!keys[i+1])continue
-      if(putShape(keys[i],keys[i+1],tr.segments[n%tr.segments.length],tr.axis)===false)return 0
+      if(putShape(keys[i],keys[i+1],tr.segments[n%tr.segments.length],tr.axis,channelsFor(l,row.prop))===false)return 0
       count++
     }
   }

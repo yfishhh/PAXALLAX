@@ -1,6 +1,7 @@
 param(
     [switch]$Test,
     [switch]$SkipWeb,
+    [switch]$SkipDirectX,
     [string]$EncoderDir,
     [switch]$Full,
     [switch]$Speech,
@@ -59,6 +60,7 @@ if($EncoderDir){
     }
     Copy-Item -LiteralPath "$EncoderDir\LICENSE.txt" -Destination "$target\licenses\FFmpeg.txt" -Force
 }
+if(!$SkipDirectX){& "$PSScriptRoot\gpu.ps1" -Target $target}
 if($Speech -or $Full){& "$PSScriptRoot\voice.ps1" -Target $target}
 if($Matte -or $Full){& "$PSScriptRoot\matte.ps1" -Target $target}
 if($Motion -or $Depth -or $Full){& "$PSScriptRoot\motion.ps1" -Target $target}
@@ -73,7 +75,7 @@ foreach($file in @('Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.Win
 Copy-Item -LiteralPath 'build\sdk\runtimes\win-x64\native\WebView2Loader.dll' -Destination $target -Force
 foreach ($notice in @('LICENSE','NOTICE')){Copy-Item -LiteralPath "build\sdk\$notice.txt" -Destination "$target\licenses\WebView2-$notice.txt" -Force}
 if ($Test) {$flags+='/define:TEST','tests\Native.cs'}
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" @flags native\App.cs native\MediaShelf.cs native\Encoder.cs native\Speech.cs native\Retiming.cs native\Matte.cs native\Motion.cs native\Depth.cs native\ProjectTransfer.cs native\PreviewCache.cs
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" @flags native\App.cs native\MediaShelf.cs native\Encoder.cs native\Speech.cs native\Retiming.cs native\Matte.cs native\Motion.cs native\Depth.cs native\ProjectTransfer.cs native\ProjectPackage.cs native\NativePreview.cs native\PreviewCache.cs
 if ($LASTEXITCODE -ne 0) {throw 'Desktop build failed'}
 foreach($name in @('LICENSE','LICENSE.zh-CN.md','THIRD_PARTY.md')){
     Copy-Item -LiteralPath $name -Destination "$target\licenses" -Force

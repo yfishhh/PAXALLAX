@@ -32,7 +32,8 @@ for(const name of ['react','react-dom','scheduler','lucide-react','planck','mp4b
 const dest=out
 if(!test)for(const file of ['快速上手.txt','Quick-start.txt'])fs.copyFileSync('docs/'+file,app+'/'+file)
 await build({entryPoints:['src/frame-worker.mjs'],outfile:dest+'/frame-worker.js',bundle:true,minify:!test,legalComments:'eof',target:['chrome120'],define:{'import.meta.url':'self.location.href',TESTING:String(test),'process.env.NODE_ENV':'"production"'}})
-const frameVersion=createHash('sha256').update(fs.readFileSync(dest+'/frame-worker.js')).digest('hex').slice(0,16)
+await build({entryPoints:['src/dx/encode-worker.mjs'],outfile:dest+'/dx-worker.js',bundle:true,minify:!test,legalComments:'eof',target:['chrome120'],define:{'import.meta.url':'self.location.href',TESTING:String(test),'process.env.NODE_ENV':'"production"'}})
+const frameVersion=createHash('sha256').update(fs.readFileSync(dest+'/frame-worker.js')).update(fs.readFileSync(dest+'/dx-worker.js')).digest('hex').slice(0,16)
 await build({entryPoints:['src/app.jsx'],jsxFactory:'uiElement',inject:['src/locale/element.mjs'],outfile:dest+'/studio.js',bundle:true,minify:!test,legalComments:'eof',target:['chrome120'],define:{'import.meta.url':'document.baseURI',FRAME_VERSION:JSON.stringify(frameVersion),PROOF_VERSION:JSON.stringify(libraryVersion),TESTING:String(test),'process.env.NODE_ENV':'"production"'}})
 await build({entryPoints:['src/tracking-worker.mjs'],outfile:dest+'/tracking-worker.js',bundle:true,minify:!test,legalComments:'eof',target:['chrome120'],define:{'import.meta.url':'document.baseURI',TESTING:String(test)}})
 await build({entryPoints:['src/model-worker.mjs'],outfile:dest+'/model-worker.js',bundle:true,minify:!test,legalComments:'eof',target:['chrome120'],define:{'import.meta.url':'document.baseURI',TESTING:String(test)}})

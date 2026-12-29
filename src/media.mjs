@@ -298,25 +298,38 @@ export function amplitudeFor(p,f){
     return a*volumeAt(p,l,f)
   }
 }
+// A layer may borrow the library's decoder or own a temporary duplicate.
+// Replacing the layer must not clear a library source needed by undo, another
+// layer, a later reinsert or a tracking pass.
+const clipOwners=new WeakMap()
+function onClipSeeked({currentTarget:v}){
+  if(v._nextTime!=null&&Math.abs(v.currentTime-v._nextTime)>.0005){
+    const next=v._nextTime;v._nextTime=null;v.currentTime=next
+  }else{
+    v._nextTime=null;redraw()
+  }
+}
+function onClipReady(){redraw()}
+function releaseClip(el){
+  const library=resources.get(clipOwners.get(el))?.el===el
+  clipOwners.delete(el)
+  el.removeEventListener('seeked',onClipSeeked)
+  el.removeEventListener('loadeddata',onClipReady)
+  el._nextTime=null;el._priorTarget=null;el._syncAt=0
+  monitor.detach(el);releasePair(el);el.pause()
+  if(!library){el.removeAttribute('src');el.load()}
+}
 function playElement(l){
   const r=resources.get(l.asset)
   if(!r)return
   if(l.type==='image')return r.el
   const old=clips.get(l.id)
   if(old?.src===r.url&&!monitor.failed(old))return old
-  if(old){
-    monitor.detach(old);releasePair(old);old.pause()
-    if(old!==r.el){old.removeAttribute('src');old.load()}
-  }
+  if(old)releaseClip(old)
   const v=l._soundOnly||monitor.failed(r.el)||Array.from(clips.values()).includes(r.el)?mediaEl(l.type,r.url):r.el
-  v.addEventListener('seeked',()=>{
-    if(v._nextTime!=null&&Math.abs(v.currentTime-v._nextTime)>.0005){
-      const next=v._nextTime;v._nextTime=null;v.currentTime=next
-    }else{
-      v._nextTime=null;redraw()
-    }
-  })
-  v.addEventListener('loadeddata',redraw)
+  clipOwners.set(v,l.asset)
+  v.addEventListener('seeked',onClipSeeked)
+  v.addEventListener('loadeddata',onClipReady)
   clips.set(l.id,v)
   return v
 }
@@ -458,10 +471,12 @@ export function sync(p,f,playing,mute,cachedPicture=false,priming=false,onDemand
   if(!packet)stopPacketAudio()
   if(!hasClock)audioClock=preferred
   for(const [key,el] of clips){
-    if(!ids.has(key)){if(!el.paused)el.pause();monitor.detach(el)}
-    if(!ids.has(key)&&!tracks.some(l=>l.id===key)){
-      if(!Array.from(resources.values()).some(v=>v.el===el)){el.removeAttribute('src');el.load()}
-      releasePair(el);clips.delete(key)
+    if(ids.has(key))continue
+    if(!tracks.some(l=>l.id===key)){
+      releaseClip(el);clips.delete(key)
+    }else{
+      if(!el.paused)el.pause()
+      monitor.detach(el)
     }
   }
 }
@@ -508,7 +523,8 @@ export function clearMedia(){
   if(refreshWave){cancelAnimationFrame(refreshWave);refreshWave=0}
   clearMotionFields()
   cancelModelReads()
-  stopAll();monitor.clear();closePacketAudio();discardMapped();for(const v of clips.values())releasePair(v);clips.clear()
+  stopAll();for(const v of clips.values())releaseClip(v);clips.clear()
+  monitor.clear();closePacketAudio();discardMapped()
   for(const r of resources.values())releaseResource(r)
   resources.clear()
 }
@@ -648,6 +664,8 @@ export class AheadMedia{
           releasePair(q.el);q.el.pause();q.el.removeAttribute('src');q.el.load();q.el=null
         }
         let reader=q.reader??=new SequenceReader(resource,this.onDemand,q.original)
+        reader.directVideo=this.directVideo&&tracks.length-(aliases?.size||0)===1
+        if(!reader.directVideo)reader.avc=null
         try{
           let result
           try{result=await reader.prepare(l,seconds,signal,p,f)}

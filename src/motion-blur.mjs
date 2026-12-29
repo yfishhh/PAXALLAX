@@ -178,3 +178,5 @@ export class Exposure{
     this.add.free();this.four?.free();this.resolve.free()
   }
 }
+
+export {addFragment,fourFragment,resolveFragment}

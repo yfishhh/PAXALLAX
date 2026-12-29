@@ -1,5 +1,5 @@
 import {isSplitScale} from './project.mjs'
-import {refFor} from './keyframes.mjs'
+import {refFor,activeTrack} from './keyframes.mjs'
 
 // The timeline stores one set of document coordinates. Scrolling only
 // changes the mounted controls, never the layer slots or selectable keys.
@@ -21,7 +21,7 @@ export function shownProps(l,expanded,revealed){
       for(const t of isSplitScale(l)?['scaleX','scaleY']:['scale'])list.add(t)
     }else list.add(k)
   }
-  return [...list]
+  return [...list].filter(k=>activeTrack(l,k))
 }
 
 export function buildTracks(s,compact,peaks){

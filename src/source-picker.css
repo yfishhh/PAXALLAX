@@ -1,0 +1,49 @@
+.inspector .layerSource{display:flex;align-items:center;gap:8px;min-width:0;color:var(--sub)}
+.layerSource>svg,.layerSource>.btn{flex:none}
+.layerSource>span,.sourceCurrent>b,.sourceOption strong,.sourceOption small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layerSource>span{flex:1;min-width:0;font-size:12px;color:var(--mid)}
+.inspector .layerSource>.btn{width:auto;min-width:0;gap:6px;padding-inline:10px;white-space:nowrap;color:var(--text)}
+.modal.sourcePicker{width:min(556px,94vw);max-width:94vw;min-width:0;overflow:auto}
+.modal.sourcePicker[open]{display:flex;flex-direction:column}
+.sourcePicker .modalTitle{flex:none}
+.sourcePicker .modalBody{gap:12px;min-height:0}
+.sourcePicker .modalBody>:not(.sourceResults){flex-shrink:0}
+.sourceCurrent,.sourceSearch,.sourceOption,.sourceTabs,.sourceEmpty{display:flex;align-items:center;gap:10px;min-width:0}
+.sourceCurrent{font-size:12px}
+.sourceCurrent>span,.sourceSearch,.sourcePicker small{color:var(--sub)}
+.sourceCurrent>span{flex:none}
+.sourceCurrent>b{font-weight:500;color:var(--text)}
+.sourceTabs{gap:4px;border-bottom:1px solid var(--line)}
+.sourceTabs>button{padding:7px 12px 9px;border:0;border-radius:0;box-shadow:none;background:none;font-size:12px;color:var(--sub)}
+.sourceTabs>button:hover,.sourceTabs>button[aria-pressed=true]{color:var(--text)}
+.sourceTabs>button[aria-pressed=true]{box-shadow:inset 0 -2px currentColor}
+.sourceSearch{height:35px;flex:none;gap:8px;padding:0 11px;background:var(--n1);border:1px solid var(--n10);border-radius:7px}
+.sourcePicker .sourceSearch>input{flex:1;min-width:0;height:100%;background:none;color:var(--text);font-size:13px;outline:none;box-shadow:none;border:none;padding:0}
+.sourceSearch:focus-within{border-color:var(--n19);box-shadow:0 0 0 1px var(--n16)}
+.modal.sourcePicker .sourceSearch input:focus-visible{outline:none}
+.sourceSearch .btn{height:25px;width:25px}
+.sourceSearch small{font-variant-numeric:tabular-nums}
+.sourceResults{height:clamp(112px,37vh,336px);min-height:56px;flex:0 1 auto;overflow:auto;overscroll-behavior:contain;position:relative;outline-offset:2px;border-radius:6px}
+.sourceOption{position:absolute;inset-inline:0;gap:12px;padding:6px 13px 6px 7px;box-sizing:border-box;border-radius:6px;cursor:pointer;color:var(--text)}
+.sourceOption:hover{background:var(--n6)}
+.sourceOption[aria-selected=true]{box-shadow:inset 0 0 0 1px var(--n14);background:var(--n9)}
+.sourceOption>div{flex:1;min-width:0}
+.sourceOption strong,.sourceOption small{display:block;font-size:12px}
+.sourceOption strong{font-size:13px;font-weight:500}
+.sourceOption small{margin-top:3px;color:var(--mid);font-variant-numeric:tabular-nums}
+.sourceThumb{position:relative;width:73px;height:41px;border-radius:4px;display:grid;place-items:center;overflow:hidden;flex:none;background:var(--n1);color:var(--sub)}
+.sourceThumb>img,.sourceThumb>.shelfArt{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+.sourceEmpty{height:100%;padding:12px;justify-content:center;color:var(--sub);font-size:12px;text-align:center;overflow-wrap:anywhere}
+.sourcePicker .modalFoot{gap:8px;margin-top:0}
+.sourcePicker .modalFoot small{font-size:12px;line-height:1.45;margin-right:auto}
+.sourcePicker .modalFoot .btn{flex:none;white-space:nowrap}
+@media(max-width:520px){
+  .sourcePicker .modalFoot{flex-wrap:wrap}
+  .sourcePicker .modalFoot small{flex-basis:100%}
+  .sourceTabs>button{padding-inline:6px}
+}
+@media(max-height:540px){
+  .sourcePicker .modalBody{padding-block:9px;gap:6px}
+  .sourcePicker .modalFoot{padding-top:7px}
+  .sourceResults{height:min(224px,43vh)}
+}

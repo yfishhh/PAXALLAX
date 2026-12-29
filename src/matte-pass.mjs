@@ -107,3 +107,5 @@ export function resolveTrack(r,scene,l,program,depth=0){
   }
   return prev
 }
+
+export {frag}

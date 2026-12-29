@@ -10,6 +10,11 @@ ${instanceVertex}
 uniform bool hasRepeater;
 uniform vec2 resolution,size,outExpand;
 uniform float focal,orthoDepth;
+uniform mat4 gridModel;
+uniform vec4 tileA,tileB,tileTurn;
+uniform ivec3 tileRange;
+uniform highp int tileActive;
+out vec4 tileFence;
 out vec2 uv;
 out vec3 vView;
 void main(){
@@ -20,6 +25,21 @@ void main(){
   copyOpacity=1.;
   if(hasRepeater)point=transformCopy(point);
   vec4 v=viewModel*vec4(point,0.,1.);
+  tileFence=vec4(0.);
+  if(tileActive==2){
+    // Transform the grid once with the parent and camera. Rotate only
+    // each card's offset from its own centre, before projecting it.
+    int cols=max(tileRange.z,1);
+    ivec2 cell=tileRange.xy+ivec2(gl_InstanceID%cols,gl_InstanceID/cols);
+    vec2 odd=vec2(abs(cell)%2);
+    vec2 shift=tileB.z>.5?vec2(odd.y,0.):vec2(0.,odd.x);
+    vec2 centre=tileA.xy-.5+(vec2(cell)-shift*tileB.y)*tileA.zw;
+    vec2 local=(raw-.5)*tileA.zw;
+    vec2 offset=mat2(tileTurn.xy,tileTurn.zw)*local;
+    tileFence=vec4(offset/tileA.zw,(centre+offset)/expSize);
+    v=gridModel*vec4(centre*size,0.,1.)+viewModel*vec4(local*size,0.,0.);
+    uv=tileB.x>.5?mix(raw,1.-raw,odd):raw;
+  }
   vView=v.xyz;
   gl_Position=orthoDepth>0.?vec4(2.*focal*v.xy/resolution,0.,orthoDepth):vec4(2.*focal*v.xy/resolution,v.z-1.,v.z);
 }`
@@ -34,7 +54,8 @@ flat in float copyOpacity;
 uniform vec4 mask,tileA,tileB;
 uniform vec3 maskStyle;
 uniform float alpha;
-uniform int tileActive;
+uniform highp int tileActive;
+in vec4 tileFence;
 uniform vec2 mirrorAxes;
 ${boardFragment}
 #ifndef NO_SCENE_LIGHTS
@@ -58,7 +79,8 @@ vec2 applyTile(vec2 coord,vec4 ta,vec4 tb){
   return clamp(q,vec2(.0005),vec2(.9995));
 }
 void main(){
-  vec2 sampleUv=tileActive>0?applyTile(uv,tileA,tileB):uv;
+  if(tileActive==2&&any(greaterThan(abs(tileFence),vec4(.5))))discard;
+  vec2 sampleUv=tileActive==1?applyTile(uv,tileA,tileB):tileActive==2?clamp(uv,vec2(.0005),vec2(.9995)):uv;
   float a=alpha*copyOpacity;
   if(maskStyle.x!=0.){
     vec2 d=abs((sampleUv-.5)*size-mask.xy);
@@ -73,7 +95,7 @@ void main(){
   // Coplanar cards of different sizes must use the very same depth for
   // each fragment. Vertex interpolation loses that guarantee on oblique shots.
   if(orthoDepth>0.&&vView.z<.5)discard;
-  gl_FragDepth=orthoDepth>0.?.5/vView.z:clamp(.5*dot(depthPlane,vec3(gl_FragCoord.xy,1.)),0.,1.);
+  gl_FragDepth=orthoDepth>0.||tileActive==2?.5/vView.z:clamp(.5*dot(depthPlane,vec3(gl_FragCoord.xy,1.)),0.,1.);
 #ifndef NO_SCENE_LIGHTS
   if(lightCount>0||shadowPlate.a>=0.){
     vec3 n=normalize(cross(viewModel[0].xyz,viewModel[1].xyz));
@@ -1664,6 +1686,29 @@ void main(){
 }`
 }
 
+// The desktop back end cannot compile an arbitrary sequence at playback.
+// Keep adjacent color operations in registers, with one quantization step.
+export function orderedColorFragment(){
+  const types=Array.from(pointColor)
+  const cases=types.map(type=>{
+    const mode=colorBlocks.get(type).mode
+    return 'case '+mode+': z=stage'+mode+'(z,ops[j],ops[j+1],ops[j+2].xyz,ops[j+3].xyz); break;'
+  })
+  return colorHeader+`uniform vec4 ops[${maxColors*4}];
+uniform int seq[${maxColors}],count;
+${types.map(colorFunction).join('\n')}
+void main(){
+  vec4 z=texelFetch(source,ivec2(gl_FragCoord.xy),0);
+  z.rgb/=max(z.a,.00001);
+  for(int i=0;i<count;i++){
+    int j=i*4;
+    switch(seq[i]){
+      ${cases.join('\n')}
+    }
+  }
+  outColor=vec4(z.rgb*z.a,z.a);
+}`
+}
 export const meshVertex=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;

@@ -14,10 +14,9 @@ import {labelColor} from './project.mjs'
 import React,{useState,useRef,useEffect} from 'react'
 import {tr} from './locale/i18n.mjs'
 import {Mic,Focus,ChevronUp,ChevronDown,Plus,Minus,Trash2,CaseSensitive,Bold,Italic,AlignLeft,AlignRight,AlignCenter,Axis3d,Eye,EyeOff,PenTool,AlignVerticalSpaceBetween,Lock,Unlink,Link,Box,Video,Move,Scan,AudioLines,RotateCcw,Copy,SlidersHorizontal,ArrowDownToLine,Blend,Diamond,ChevronLeft,ChevronRight,Clock,Triangle,GripHorizontal,ScanLine,FileSliders,SquareDashedBottom,MousePointer2,Lightbulb} from 'lucide-react'
-import {setEase,formatValue,handles,axesFor,isPath} from './keyframes.mjs'
+import {setEase,formatValue,handles,axesFor,isPath,activeTrack,channelsFor,visibleValue} from './keyframes.mjs'
 import {sceneAt} from './project.mjs'
-import {Settings2} from 'lucide-react'
-import {editStabilizer} from './stabilizer-recipe.mjs'
+import {LayerSourceRow} from './source-picker.jsx'
 import {ShadowOptions} from './surface-options.jsx'
 import {ScaleField,VectorField,Button,Tabs,Icon,Section,Row,Switch,Drop,ColorField,NumberField,Field,KeyButton,CheckBox,drag} from './ui.jsx'
 import {ScreenKey} from './screen-key.jsx'
@@ -90,7 +89,7 @@ function Transform({l,s}){
         return
       }
       l.scaleLink=true
-      for(const [k,v] of Object.entries({x:p.width/2,y:p.height/2,z:isCam?-p.width*35/36:0,scale:100,scaleX:100,scaleY:100,stretch:100,rx:0,ry:0,rz:0,ax:0,ay:0}))setValue(l,k,s.frame,v,s.auto)
+      for(const [k,v] of Object.entries({x:p.width/2,y:p.height/2,z:isCam?-p.width*35/36:0,scale:100,scaleX:100,scaleY:100,stretch:100,rx:0,ry:0,rz:0,ax:0,ay:0}))if(activeTrack(l,k))setValue(l,k,s.frame,v,s.auto)
     })}/></div>}>
     <VectorField l={l}/>
     {l.surfaceTrack&&<>
@@ -103,7 +102,7 @@ function Transform({l,s}){
     {!isCam&&!isLight&&<Pivot l={l} s={s}/>}
     {!isCam&&!isLight&&<ScaleField l={l}/>}
     {(l.three||isLight)&&<><Field l={l} prop="rx" unit="°" step={.25} reset={0}/><Field l={l} prop="ry" unit="°" step={.25} reset={0}/></>}
-    <Field l={l} prop="rz" unit="°" step={.25} reset={0}/>
+    <Field l={l} prop="rz" label={l.three?names.rz:'旋转'} unit="°" step={.25} reset={0}/>
     {visual(l)&&<Field l={l} prop="opacity" unit="%" min={0} max={100} reset={100}/>}
     {!isCam&&!isLight&&<details><summary>锚点与拉伸</summary>
       <Field l={l} prop="ax" unit="px"/><Field l={l} prop="ay" unit="px"/><Field l={l} prop="stretch" unit="%" min={.1} max={5000} reset={100}/>
@@ -123,6 +122,7 @@ const Relation=React.memo(function Relation({l,s}){
     return s.p.layers.map((a,i)=>[a,i]).filter(([a])=>a.id!==l.id&&visual(a)).map(([a,i])=>[a.id,(i+1)+' · '+a.name+(i===idx-1?' (上一层)':'')])
   },[s.p,l.id])
   return <div className="relation">
+    <LayerSourceRow l={l} s={s}/>
     {(visual(l)||l.type==='adjust')&&<Row title="混合模式"><LayerDrop l={l} prop="blend" label="混合模式" options={blends}/></Row>}
     {spatial(l)&&<Row title="父级"><LayerDrop l={l} prop="parent" options={[['','无'],...choices]} label="父级图层" action={v=>update((l,p)=>setParent(p,l,v,get().frame))}/></Row>}
     {(visual(l)||l.type==='adjust')&&<>
@@ -131,7 +131,7 @@ const Relation=React.memo(function Relation({l,s}){
     </>}
     {l.type==='adjust'&&<Field l={l} prop="opacity" min={0} max={100} unit="%"/>}
   </div>
-},(a,b)=>a.l===b.l&&a.s.p===b.s.p&&a.s.uiLanguage===b.s.uiLanguage&&a.l.type!=='adjust')
+},(a,b)=>a.l===b.l&&a.s.p===b.s.p&&a.s.loading===b.s.loading&&a.s.working===b.s.working&&a.s.uiLanguage===b.s.uiLanguage&&a.l.type!=='adjust')
 function Camera({l,s}){
   const options=s.p.layers.flatMap((a,i)=>a.id!==l.id&&spatial(a)&&a.type!=='camera'?[[a.id,(i+1)+' · '+a.name]]:[])
   const focus=round(s.p.width*value(l,'focal',s.frame)/36)
@@ -395,7 +395,7 @@ function exprTargetsFor(l){
   for(const mask of l.masks||[])for(const k of ['opacity','x','y','feather','expand','mx','my','angle'])list.push(mask.id+'_'+k)
   if(l.matteSource)list.push('matteMix','matteBlack','matteWhite','matteBlur')
   for(const k of [...Object.keys(l.k),...Object.keys(l.expr||{})])if(!list.includes(k)&&!isPath(k))list.push(k)
-  return [...new Set(list)].filter(k=>axesFor(k)||Number.isFinite(l[k]))
+  return [...new Set(list)].filter(k=>activeTrack(l,k)&&(axesFor(k)||Number.isFinite(l[k])))
 }
 
 function Expressions({l,s,deck}){
@@ -461,7 +461,6 @@ function Motion({l,s,deck}){
 const EffectGroups=React.memo(function EffectGroups({l,p,s}){
   function row(fx,index,options){
       const [name,,params,colors,hint]=specs[fx.type]
-      const reedit=editStabilizer(p,l,fx)
       const change=fn=>update((l,p)=>fx.type==='flowSlow'?overrideDuration(p,l,()=>fn(l.fx[index],l)):fn(l.fx[index],l))
       const move=i=>{if(i>=0&&i<l.fx.length)change((fx,l)=>{l.fx.splice(index,1);l.fx.splice(i,0,fx)})}
       return <Section key={fx.id} {...options} name={name} right={<div className="flex tight">
@@ -472,7 +471,10 @@ const EffectGroups=React.memo(function EffectGroups({l,p,s}){
       </div>}>
         {fx.type==='flowSlow'&&<><SlowSpeed l={l} p={s.p}/>{fx.enabled&&<SlowQuality l={l} fx={fx} frame={s.frame} p={s.p}/>}</>}
         {fx.type==='screenKey'&&<ScreenKey {...{l,fx,s}}/>}
-        {reedit&&<Button kind="soft" icon={Settings2} disabled={l.locked} onClick={()=>modal('track',reedit)}>调整稳定参数</Button>}
+        {fx.type==='tile'&&l.type!=='adjust'&&l.type!=='model'&&l.type!=='particles'&&
+          (l.fx.slice(0,index).some(q=>q.enabled&&!clockFx(q.type))?
+            <p className="hint">将动态拼贴移到效果栈首位，可设置每格自转或整组旋转。</p>:
+            <Row title="拼贴旋转"><Drop tip="拼贴旋转" value={fx.rotateGroup?'group':'cell'} options={{cell:'每格自转',group:'整组旋转'}} onChange={mode=>change(item=>{item.rotateGroup=mode==='group'})}/></Row>)}
         {fx.type==='repeater'?<RepeatControls {...{l,fx,s,index}}/>:fx.type==='stepTime'?<CadenceControls {...{l,fx,change}} p={s.p} frame={s.frame}/>:params.map(([label,v,min,max,unit],i)=><Field key={i} l={l} prop={fxKey(fx,i)} {...{label,min,max,unit}} reset={v} step={label==='精细度'?1:max>100?1:max<=1?.02:max<=10?.05:.5} precision={label==='精细度'?0:undefined}/>)}
         {hint&&<p className="hint">{hint}</p>}
         {fx.type!=='screenKey'&&colors?.map((c,i)=><Row title={colors.length>1?['暗部','亮部'][i]:'颜色'} key={i}><ColorField color={fx.colors[i]} tip="效果颜色" onChange={v=>update(l=>l.fx[index].colors[i]=v,'fx.color')}/></Row>)}
@@ -508,6 +510,7 @@ function Fx({l,s}){
   </>
 }
 export function propName(l,prop){
+  if(!l.three&&prop==='rz')return '旋转'
   if(names[prop])return names[prop]
   const match=boneMatch(prop)
   if(match)return (resources.get(l.asset)?.model?.rig?.nodes[+match[1]]?.name||'骨骼 '+(+match[1]+1))+' · '+boneChannels[match[2]]
@@ -518,7 +521,7 @@ export function propName(l,prop){
   return spec?spec[0]+' · '+spec[2][index]?.[0]:prop
 }
 export function segment(s,l){
-  const animated=Object.keys(l.k).filter(k=>l.k[k].length>=2)
+  const animated=Object.keys(l.k).filter(k=>activeTrack(l,k)&&l.k[k].length>=2)
   const sel=s.keySel,prop=sel?.id===l.id&&animated.includes(sel.prop)?sel.prop:animated.includes(s.graphProp)?s.graphProp:animated[0]
   if(!prop)return {}
   const keys=l.k[prop]
@@ -530,7 +533,7 @@ export function segment(s,l){
 function Curve({l,s}){
   const {animated,prop,keys,i,a,b}=segment(s,l)
   if(!prop)return <div className="emptyHint"><PenTool size={22}/>至少需要同一属性的两个关键帧。<span>在属性旁点击菱形，移动播放头，再修改数值。</span><Button kind="soft" onClick={()=>patch({inspect:'属性'})}>编辑属性</Button></div>
-  const axis=axesFor(prop)?Math.max(0,s.graphAxis):0,ctrl=handles(a,b,axis)
+  const axis=axesFor(prop)?clamp(s.graphAxis,0,channelsFor(l,prop).length-1):0,ctrl=handles(a,b,axis)
   const delta=Array.isArray(a.v)?b.v[axis]-a.v[axis]:b.v-a.v
   const hold=ctrl==='hold',e=hold?[1,0,1,0]:a.h&&delta?[ctrl[0],ctrl[1]/delta,ctrl[2],1+ctrl[3]/delta]:a.e==='hold'?[.42,0,.58,1]:a.e
   function setCurve(v,group){update(l=>{setEase(l.k[prop][i],v)},group)}
@@ -559,7 +562,7 @@ function Curve({l,s}){
         <circle cx={x(e[j])} cy={y(e[j+1])} r="4.8" style={{fill:'var(--c-accent)',stroke:'var(--n1)'}} strokeWidth="1.2"/>
         <circle cx={x(e[j])} cy={y(e[j+1])} r="12" fill="transparent" style={{cursor:'grab'}} onPointerDown={ev=>move(ev,j)}/>
       </g>)}
-      <text x="14" y="199" style={{fill:'var(--n20)'}} fontSize="11">{formatValue(a.v)}</text><text x="234" y="30" textAnchor="end" style={{fill:'var(--n20)'}} fontSize="11">{formatValue(b.v)}</text>
+      <text x="14" y="199" style={{fill:'var(--n20)'}} fontSize="11">{formatValue(visibleValue(l,prop,a.v))}</text><text x="234" y="30" textAnchor="end" style={{fill:'var(--n20)'}} fontSize="11">{formatValue(visibleValue(l,prop,b.v))}</text>
     </svg>
     <div className="curves">{Object.entries(easePresets).map(([name,v])=><Button key={name} kind="soft" active={!a.h&&JSON.stringify(a.e)===JSON.stringify(v)} onClick={()=>setCurve(v)}>{name}</Button>)}</div>
     <p className="hint">此处为整段的时间进度。调整预设或橙色手柄将统一这一段的各轴缓动。需要单独调轴时请打开时间轴曲线。</p>
@@ -582,7 +585,6 @@ export const Inspector=React.memo(function Inspector({deck}){
           <Relation l={l} s={s}/>
           {l.planePin&&<Section name={l.planePin.mode==='stabilize'?'平面稳定':'平面贴合'} right={<Switch label="启用平面跟踪" checked={l.planePin.enabled!==false} onChange={enabled=>assign({planePin:{...l.planePin,enabled}})}/>}>
             <div className="flex fitRow">
-              <Button kind="soft" disabled={!p.layers.some(a=>a.id===l.planePin.source&&a.type==='video')} onClick={()=>modal('track',{mode:'planar',layerId:l.planePin.source,pinHost:l.id})}>编辑平面跟踪</Button>
               <Button kind="soft" onClick={()=>update(layer=>{delete layer.planePin})}>移除贴合</Button>
             </div>
             <p className="hint">{l.planePin.take.rows.length} 帧 · {l.planePin.take.pins.length} 个校正帧{l.three?' · 3D 状态下暂停':''}{!p.layers.some(a=>a.id===l.planePin.source)?' · 原视频层不在当前合成，仍可播放':''}</p>
@@ -617,15 +619,6 @@ export const Inspector=React.memo(function Inspector({deck}){
           <Timing l={l} s={s}/>
           {l.type==='adjust'&&<div className="fxIntro"><Button icon={SlidersHorizontal} kind="soft" onClick={()=>patch({tab:'特效',inspect:'效果'})}>编辑效果 ({l.fx.length})</Button></div>}
           {['image','video','comp'].includes(l.type)&&<Section name="画面适配"><FrameButtons l={l} inspector/></Section>}
-          {l.type==='video'&&<Section name="跟踪与稳定">
-            <Button kind="soft" onClick={()=>modal('track',{mode:'planar',layerId:l.id})}>平面跟踪…</Button>
-            <div className="flex fitRow">
-              <Button kind="soft" onClick={()=>modal('track',{mode:'camera',layerId:l.id})}>跟踪摄像机…</Button>
-              <Button kind="soft" onClick={()=>modal('track',{mode:'stabilize',layerId:l.id})}>稳定器…</Button>
-            </div>
-            <Button kind="soft" onClick={()=>modal('track',{mode:'point2d',layerId:l.id})}>2D 运动跟踪（单点 / 双点）…</Button>
-            <p className="hint">将文字贴在画面上，选择平面或特征点。需要还原机位或消除抖动时，切换到三维解算或稳定。</p>
-          </Section>}
         </>}
         {inspect==='动效'&&<Motion l={l} s={s} deck={deck}/>}
         {inspect==='效果'&&<Fx l={l} s={s}/>}

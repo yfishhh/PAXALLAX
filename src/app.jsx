@@ -2,7 +2,7 @@ import {modelCommand,modelScope} from './model-keymap.mjs'
 import {copyCurve,pasteCurve} from './curve-actions.mjs'
 import {runModelKey} from './model-keys.jsx'
 import {DepthIcon} from './depth/icon.jsx'
-import {layerDraft} from './depth/draft.mjs'
+import {captureLayers,planLayerPaste} from './layer-clipboard.mjs'
 import {commandFor,hintFor,eventKey} from './keymap.mjs'
 import {armShape} from './shape-placement.jsx'
 import {openBoard} from './board/open.mjs'
@@ -12,7 +12,7 @@ import {createRoot} from 'react-dom/client'
 import {Layers,FolderPlus,FolderOpen,FilePlus,FolderInput,RefreshCcw,Save,SaveAll,Settings2,ChevronDown,Video,Scan,SlidersHorizontal,Type,Shapes,Plus,Undo2,Redo2,Keyboard,Clapperboard,Film,FileMusic,Download,ChevronRight,Import,AudioLines,Mic,Sparkles,Menu,ScanLine,Check,Focus,Ellipsis,PanelsTopLeft,Orbit,BookOpen,LibraryBig,Triangle,Camera,RotateCcw,ArrowDownToLine,MemoryStick,Palette,Lightbulb,Box} from 'lucide-react'
 import {goMarker,applyEffect,timeAction,maximizePane,viewDefaults,centerSelection,focusObserver,requestPrecompose,returnComp,get,patch,useStudio,edit,update,assign,select,selected,addLayer,addMedia,removeLayer,reorder,duplicate,askReplace,openProject,openFile,save,play,pause,seek,range,ramPreview,undo,canUndo,canRedo,importFiles,modal,mark,init,newRig,recover,toast,revealProps,toggleTracks,openEffectSearch} from './state.mjs'
 import {clamp,easePresets} from './math.mjs'
-import {id,shiftLayer,trimRange,layer,key,toggleKey,value,spatial,visual} from './project.mjs'
+import {shiftLayer,trimRange,layer,key,toggleKey,value,spatial,visual} from './project.mjs'
 import {Home} from './home.jsx'
 import {nudgeKeys,clearKeyBuffer,copyKeys,pasteKeys,deleteKeys,selectAllKeys,changeMode,graphFor} from './key-actions.mjs'
 import {goHome} from './state.mjs'
@@ -63,6 +63,8 @@ import './screen-key.css'
 import './review.css'
 import './locale/interface.css'
 import './depth/studio.css'
+import './selection.css'
+import './source-picker.css'
 import {toggleReview,exitReview,expandReview,moveReview,cycleComparison,jumpGap} from './review-actions.mjs'
 import {Blend as ColorGrade,ScanSearch} from 'lucide-react'
 
@@ -75,6 +77,7 @@ function fileMenu(){
     ['打开工程',FolderOpen,'Ctrl O',open],
     ['保存工程',Save,'Ctrl S',()=>save()],
     ['另存为',SaveAll,'Ctrl Shift S',()=>save(true)],
+    ['打包工程…',FolderInput,'',()=>modal('package')],
     ['合成设置',Settings2,'Ctrl K',()=>modal('comp')],
     ['预览缓存…',MemoryStick,'',()=>modal('cache')],
     null,
@@ -157,11 +160,11 @@ function Header(){
       <Button icon={Sparkles} tip="AI 剪辑助手" active={ai.open} onClick={()=>{if(!s.modal)toggleAiPanel()}}/>
       <Button icon={Palette} tip="偏好设置 (Ctrl+,)" onClick={()=>modal('prefs')}/>
       <Button icon={Keyboard} tip="快捷键 (?)" onClick={()=>modal('help')}/>
-      <Button icon={Save} tip={'保存工程 (Ctrl+S)'+(s.backupError?' · 草稿保存失败':s.backupAt&&s.dirty?' · 自动草稿 '+new Date(s.backupAt).toLocaleTimeString():'')} disabled={s.saving} onClick={()=>save()}/>
+      <Button icon={Save} tip={'保存工程 (Ctrl+S)'+(s.autoSaveError?' · 自动保存失败 '+s.autoSaveError:s.backupError?' · 草稿保存失败':s.backupAt&&s.dirty?' · 自动草稿 '+new Date(s.backupAt).toLocaleTimeString():s.autoSavedAt?' · 工程已自动保存 '+new Date(s.autoSavedAt).toLocaleTimeString():'')} disabled={s.saving} onClick={()=>save()}/>
       <Button icon={Download} tip="导出合成 (Ctrl+M)" kind="solid" className="exportBtn" onClick={()=>modal('export')}>导出</Button>
     </div>
   </header>,[s.menu,s.menu==='file'&&s,s.p.title,s.p.width,s.p.height,s.p.fps,s.dirty,
-    s.modeling,s.focus,s.graph,s.view,s.modal,undoable,redoable,ai.open,s.backupError,s.backupAt,s.saving])
+    s.modeling,s.focus,s.graph,s.view,s.modal,undoable,redoable,ai.open,s.backupError,s.backupAt,s.saving,s.autoSavedAt,s.autoSaveError])
 }
 let clipboard
 function shortcuts(e){
@@ -197,7 +200,7 @@ function shortcuts(e){
     if(runModelKey(command,e.repeat)){e.preventDefault();return}
     // A Delete in pose mode should never delete the rig itself.
     if(command==='remove'&&(l?.type!=='model'||['pose','fracture'].includes(modelScope(s))&&!s.keySelection.length)){e.preventDefault();return}
-    if(command==='paste'&&clipboard?.layer&&clipboard.layer.type!=='model')return
+    if(command==='paste'&&clipboard?.layers.some(a=>a.type!=='model'))return
   }
   if(!s.modeling&&s.viewLayout!=='1'&&((!ctrl&&e.altKey&&k==='enter')||(s.maxPane&&k==='escape'&&!s.menu))){
     e.preventDefault();if(!e.repeat)maximizePane();return
@@ -208,20 +211,18 @@ function shortcuts(e){
     if(copyKeys()){clipboard=null;return}
     if(!l)return
     clearKeyBuffer()
-    clipboard={layer:layerDraft(l)}
-    toast('已复制图层')
+    clipboard=captureLayers(s)
+    if(clipboard)toast('已复制图层'+(clipboard.layers.length>1?' × '+clipboard.layers.length:''))
   }
   function paste(){
     if(pasteKeys()||!clipboard)return
-    const {layer}=clipboard
-    if(layer){
-      const a=layerDraft(layer);a.id=id();a.locked=false
-      if(a.asset&&!p.assets.some(v=>v.id===a.asset)){toast('请先导入对应的素材');return}
-      if(!p.layers.some(x=>x.id===a.parent))a.parent=''
-      shiftLayer(a,s.frame-a.start)
-      a.end=Math.min(p.frames,a.end)
-      edit(p=>p.layers.unshift(a),'',{selected:a.id,keySel:null})
-    }
+    let plan
+    try{plan=planLayerPaste(clipboard,s)}catch(e){toast(e.message);return}
+    pause()
+    edit(doc=>{
+      doc.layers.unshift(...plan.copies)
+      doc.frames=plan.frames
+    },'',plan.selection,new Map())
   }
   function jump(d){
     if(!l)return
@@ -462,5 +463,5 @@ root.render(<Guard><App/></Guard>)
 init()
 initAi()
 if(TESTING){
-  Promise.all([import('./state.mjs'),import('./locale/i18n.mjs'),import('./motion-fields.mjs'),import('./export.mjs'),import('./bridge.mjs'),import('./media.mjs'),import('./catalog.mjs'),import('./project.mjs'),import('./keyframes.mjs'),import('./key-actions.mjs'),import('./mask-path.mjs'),import('./transform.mjs'),import('./expressions.mjs'),import('./frame-cache.mjs'),import('./crash.mjs'),import('./tracking.mjs'),import('./rig.mjs'),import('./rig-edit.mjs'),import('./plate-clock.mjs'),import('./captions.mjs'),import('./anchor-lock.mjs'),import('./stabilizer-recipe.mjs'),import('./model-geometry.mjs'),import('./model-export.mjs'),import('./recovery.mjs'),import('./models.mjs'),import('./ai.mjs'),import('./ai-tools.mjs'),import('./ai-mcp.mjs'),import('./ai-api.mjs'),import('./review-actions.mjs'),import('./review-range.mjs'),import('./renderer.mjs'),import('./fx3/proof-queue.mjs'),import('./grade.mjs')]).then(modules=>window.testStudio=Object.assign({},...modules))
+  Promise.all([import('./state.mjs'),import('./locale/i18n.mjs'),import('./motion-fields.mjs'),import('./export.mjs'),import('./bridge.mjs'),import('./media.mjs'),import('./catalog.mjs'),import('./project.mjs'),import('./keyframes.mjs'),import('./key-actions.mjs'),import('./mask-path.mjs'),import('./transform.mjs'),import('./expressions.mjs'),import('./frame-cache.mjs'),import('./crash.mjs'),import('./tracking.mjs'),import('./rig.mjs'),import('./rig-edit.mjs'),import('./plate-clock.mjs'),import('./captions.mjs'),import('./anchor-lock.mjs'),import('./stabilizer-recipe.mjs'),import('./model-geometry.mjs'),import('./model-export.mjs'),import('./recovery.mjs'),import('./models.mjs'),import('./ai.mjs'),import('./ai-tools.mjs'),import('./ai-mcp.mjs'),import('./ai-api.mjs'),import('./review-actions.mjs'),import('./review-range.mjs'),import('./renderer.mjs'),import('./dx/command-device.mjs'),import('./dx/frame-port.mjs'),import('./fx3/proof-queue.mjs'),import('./grade.mjs')]).then(modules=>window.testStudio=Object.assign({},...modules))
 }

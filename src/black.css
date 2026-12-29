@@ -149,6 +149,9 @@ dialog.crashBackdrop{height:fit-content;overflow:hidden}
 .spatialGizmo .axisBadge:active{cursor:grabbing}
 .handleOptions{display:grid;gap:10px;width:100%;border-top:1px solid var(--line);padding:16px 0 0;margin-top:10px}
 .handleOptions .row{grid-template-columns:106px minmax(0,1fr)}
+.autoSaveRow>div{min-height:28px;justify-content:space-between;flex-wrap:wrap}
+.saveEvery{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:12px}
+.saveEvery .num{flex:none;width:84px;min-width:0;justify-content:flex-end}
 .handleScale{display:flex;align-items:center;gap:12px;min-width:0}
 .handleScale input{min-width:60px;flex:1;accent-color:var(--accent)}
 .handleScale output{font-variant-numeric:tabular-nums;min-width:40px;text-align:right}

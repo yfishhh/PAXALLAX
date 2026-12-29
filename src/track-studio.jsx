@@ -1,5 +1,7 @@
 import React,{useState,useEffect,useRef} from 'react'
-import {ScanSearch,Focus,Video,ScanLine,ArrowLeft,Import,Film,Check} from 'lucide-react'
+import {ScanSearch,Focus,Video,ScanLine,ArrowLeft,Import,Film,Check,History,ChevronDown} from 'lucide-react'
+import {editStabilizer} from './stabilizer-recipe.mjs'
+import {tr} from './locale/i18n.mjs'
 import {patch,selected,addMedia,importFiles} from './state.mjs'
 import {Button,Drop} from './ui.jsx'
 import {resources} from './media.mjs'
@@ -24,6 +26,24 @@ function EmptySource({s,source}){
     </div>
   </section>
 }
+// Applied tracking data lives with the target layer, which need not be the
+// source video. Keep all editable takes reachable from this workspace.
+function savedResults(p,active){
+  const results=[],videos=new Set(p.layers.filter(l=>l.type==='video').map(l=>l.id))
+  for(const [i,host] of p.layers.entries()){
+    if(host.locked)continue
+    const name=(i+1)+' · '+host.name
+    if(host.planePin&&videos.has(host.planePin.source))results.push({
+      name:tr('编辑平面跟踪')+' · '+name,host:host.id,open:{mode:'planar',layerId:host.planePin.source,pinHost:host.id}
+    })
+    for(const [j,fx] of (host.fx||[]).entries()){
+      if(fx.type!=='stabilizer'||!fx.analysis)continue
+      const open=editStabilizer(p,host,fx)
+      if(open)results.push({name:tr('调整稳定参数')+' · '+name+'  /  FX '+(j+1),host:host.id,open})
+    }
+  }
+  return results.sort((a,b)=>Number(b.host===active)-Number(a.host===active))
+}
 export function TrackStudio({s,m}){
   const {p}=s,active=selected(s),videos=p.layers.filter(l=>l.type==='video')
   const current=videos.find(l=>l.id===m.layerId)||videos.find(l=>l.id===active?.id)||videos.find(l=>l.start<=s.frame&&s.frame<l.end&&!l.hidden)||videos[0]
@@ -33,12 +53,14 @@ export function TrackStudio({s,m}){
   const [dirty,markDirty]=useState(false),[pending,confirm]=useState(null),[analyzing,setWorking]=useState(false)
   const [classicBusy,reportClassic]=useState(false),working=analyzing||classicBusy
   const edit=m.fxId||m.pinHost
+  const results=React.useMemo(()=>edit?[]:savedResults(p,active?.id),[p,active?.id,edit,s.uiLanguage])
   const list=edit?modes.filter(([id])=>id===mode):modes
   const prior=useRef('camera'),focusBefore=useRef(null)
   if(mode!=='planar')prior.current=mode
   function runNext(next){
     if(next==='close')return close()
     if(typeof next==='function')return next()
+    if(next?.open)return patch({modal:{type:'track',...next.open}})
     choose(next);markDirty(false);setWorking(false);reportClassic(false)
   }
   function navigate(next){
@@ -80,7 +102,18 @@ export function TrackStudio({s,m}){
           aria-controls={!ready?'trackEmpty':id==='planar'?'planePanel':'classicPanel'} onClick={()=>selectMode(id)}>
           <Icon size={16} aria-hidden="true"/>{label}</button>)}
       </div>
-      {videos.length?<div className="trackSource"><Film size={15}/><Drop rawLabels tip="跟踪源图层" value={source.id} disabled={!!edit||videos.length===1||!!pending}
+      {videos.length?<div className="trackSource">
+        {results.length?<label className="trackHistory" title="编辑已有分析">
+          <History size={15} aria-hidden="true"/><span>已应用</span><ChevronDown size={12} aria-hidden="true"/>
+          <select aria-label="编辑已有分析" value="" disabled={!!pending} onChange={e=>{
+            const item=results[Number(e.target.value)]
+            if(item)navigate(item)
+          }}>
+            <option value="" disabled>编辑已有分析</option>
+            {results.map(({name,open},i)=><option key={open.fxId||open.pinHost} value={i} translate="no">{name}</option>)}
+          </select>
+        </label>:edit?<Button kind="soft" tip="全部工具" onClick={()=>navigate({open:{mode,layerId:source.id}})}>全部工具</Button>:<Film size={15}/>}
+        <Drop rawLabels tip="跟踪源图层" value={source.id} disabled={!!edit||videos.length===1||!!pending}
         options={videos.map(l=>[l.id,(p.layers.indexOf(l)+1)+' · '+l.name])} onChange={navigate}/></div>:<i/>}
     </div>
     {pending&&<div className="trackConfirm" role="alertdialog" aria-modal="true" aria-labelledby="trackExitTitle" aria-describedby="trackExitDetails">

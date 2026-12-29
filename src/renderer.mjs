@@ -22,6 +22,7 @@ import {BoardTextures} from './board/texture.mjs'
 import {MaskTextures} from './mask-texture.mjs'
 import * as sh from './shaders.mjs'
 import {clamp,mul} from './math.mjs'
+import {tileGrid} from './tile-grid.mjs'
 import {sceneAt,blends,visual} from './project.mjs'
 import {fxKey,specs} from './catalog.mjs'
 import {drawSource,sourceSignature} from './sources.mjs'
@@ -41,7 +42,7 @@ export function rgb(hex='#ffffff'){
   const n=parseInt(hex.slice(1),16)
   return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]
 }
-import {program} from './gpu-program.mjs'
+import {program,colorProgram} from './gpu-program.mjs'
 import {emptyMatte,resolveTrack} from './matte-pass.mjs'
 import {screenMasks} from './mask-path.mjs'
 
@@ -187,7 +188,13 @@ export class Renderer{
       this.cache.set(l.id,cache)
     }
     cache.used=true
-    if(l.type!=='video')cache.uploaded=null
+    if(l.type!=='video'){
+      cache.uploaded=null;cache.videoAsset=null
+    }else if(cache.videoAsset!==l.asset){
+      // A seek can hold the previous decoded frame only for this source.
+      cache.videoAsset=l.asset
+      cache.box=null;cache.frame=null;cache.uploaded=null;cache.flowSize=''
+    }
 
     gl.activeTexture(gl.TEXTURE0)
     if(l.type==='comp'&&cache.frame===this.frameToken){
@@ -225,10 +232,14 @@ export class Renderer{
       gl.viewport(0,0,this.w,this.h)
       gl.disable(gl.BLEND)
       cache.frame=this.frameToken
-      return cache.box={width:c.width,height:c.height,w:c.width,h:c.height}
+      const width=l.keepSourceBox?l.w:c.width,height=l.keepSourceBox?l.h:c.height
+      return cache.box={width,height,w:width,h:height}
     }
     if(l.type==='video'){
       if(cache.frame===this.frameToken)return cache.box
+      // Switching back to a still via undo must re-upload that image even
+      // if the layer kept its ID and its original dimensions.
+      cache.sig=null
       const source=(this.options.inputFor||this.source)(this.prefix?{...l,id:this.prefix+l.id}:l)
       // An offline layer cannot inherit the previous asset's last texture.
       if(!source&&this.options.inputFor){cache.used=false;return null}
@@ -243,7 +254,8 @@ export class Renderer{
         // element or a texture rewritten by optical interpolation.
         if(motion)cache.uploaded=null
         else if(!source._frame||source._frame!==cache.uploaded){
-          gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source._frame||source)
+          if(gl.sourceImage)gl.sourceImage(source._frame||source,source._frame||source)
+          else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source._frame||source)
           cache.uploaded=source._frame||null
           cache.flowSize=''
         }
@@ -266,7 +278,7 @@ export class Renderer{
     }
     if(!sig&&l.type==='text'&&this.prefix&&(this.options.onDemand||this.options.preview)&&!this.options.referencePath&&
       !l.depthMap?.enabled&&!l.board&&!this.p.layers.some(a=>a.type==='light')){
-      const key=fadeKey(l,t,left,q)
+      const key=fadeKey(l,t,left,q,!!gl.nativeProgram)
       if(key&&cache.rejectedFade!==key){
         // A seek can land in the middle of a fade, with no prior static
         // frame. Build just this title's coverage once at the same layout.
@@ -290,7 +302,8 @@ export class Renderer{
       cache.box=prior?prior.box:drawSource(cache.canvas,l,t,left,q,this.p,sample,l.particleAsset&&resources.get(l.particleAsset)?.el,
         !this.options.referencePath&&l.type==='text'&&sig==null?cache:null)
       const prepared=l.type==='image'&&!this.options.referencePath&&(this.options.onDemand||this.options.preview)&&stillImage(source)
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,prepared||source)
+      if(gl.sourceImage)gl.sourceImage(prepared||source,l.type==='image'?source:sig)
+      else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,prepared||source)
       cache.sig=sig
       cache.geometrySig=!sig&&l.type==='text'&&l.out==='fade'&&l.anim==='none'?sourceSignature(l,t,l.outDur,q):null
       if(this.prefix&&l.type==='text'&&sig){
@@ -545,7 +558,7 @@ export class Renderer{
     const combined=typeof mode==='string',idx=combined?mode:sh.fxChunkOf[Math.max(0,mode)]??0
     let p=this.fx.get(idx)
     if(p)this.fx.delete(idx)
-    else p=program(this.gl,sh.screenVertex,combined?sh.colorFragment(mode):sh.fxChunkSources[idx])
+    else p=combined?colorProgram(this.gl,sh.screenVertex,mode,sh.colorFragment):program(this.gl,sh.screenVertex,sh.fxChunkSources[idx])
     p.used=this.frameToken
     this.fx.set(idx,p)
     return p
@@ -718,7 +731,7 @@ export class Renderer{
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.stages[dest].fb)
     plate.used=true
   }
-  renderLayerToStage(scene,l,slotA,slotB){
+  renderLayerToStage(scene,l,slotA,slotB,cleared=false){
     const {gl,w:width}=this,{p}=scene
     let fx=l.fx.filter(a=>a.enabled&&!clockFx(a.type)),input=slotA
     const plate=this.options.plate
@@ -758,7 +771,7 @@ export class Renderer{
       const blurred=Math.abs(coc[2])+.5*(Math.abs(coc[0])+Math.abs(coc[1]))>=.42
       const box=this.upload(l,(f-l.origin)/p.fps,(l.end-f)/p.fps,Math.min(2,Math.max(.55,width/p.width*(l.type==='text'?1.6:1.05))))
       if(!box)return -1
-      this.target(slotA,true)
+      this.target(slotA,!cleared)
       const u=this.planeUniforms(l)
       this.planeDepth(u,iz);this.boards.bind(this,u,l);gl.uniform2f(u.mirrorAxes,l.mirrorX?1:0,l.mirrorY?1:0)
       const maxScale=Math.max(Math.abs(l.scale*(l.scaleX??100)*.01),Math.abs(l.scale*(l.scaleY??100)*.01))
@@ -767,7 +780,13 @@ export class Renderer{
       gl.uniform2f(u.resolution,p.width,p.height)
       gl.uniform2f(u.size,box.width,box.height)
       if(u.outExpand)gl.uniform2f(u.outExpand,tileArgs?tileArgs[4]/100:1,tileArgs?tileArgs[5]/100:1)
-      if(u.tileActive)gl.uniform1i(u.tileActive,tileArgs?1:0)
+      const grid=tileArgs&&!planeTile.rotateGroup&&tileGrid(lens,l,box,tileArgs,mat)
+      if(u.tileActive)gl.uniform1i(u.tileActive,grid?2:tileArgs?1:0)
+      if(grid){
+        gl.uniformMatrix4fv(u.gridModel,false,grid.mat)
+        gl.uniform4fv(u.tileTurn,grid.turn)
+        gl.uniform3i(u.tileRange,grid.left,grid.top,grid.cols)
+      }
       if(tileArgs){
         gl.uniform4f(u.tileA,tileArgs[0]/100,tileArgs[1]/100,tileArgs[2]/100,tileArgs[3]/100)
         gl.uniform4f(u.tileB,tileArgs[6],tileArgs[7]/360,tileArgs[8],0)
@@ -777,6 +796,7 @@ export class Renderer{
       gl.uniform4f(u.mask,l.maskX,l.maskY,l.maskW*box.w/200,l.maskH*box.h/200)
       gl.uniform3f(u.maskStyle,l.mask==='rect'?1:l.mask==='ellipse'?2:0,l.feather,l.maskInvert?1:0)
       if(repeats)this.repeaterPass().draw(l,repeats,l.ax||0,l.ay||0,u)
+      else if(grid)gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,grid.count)
       else gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
       if(this.options.onDemand&&!blurred&&!repeats&&!planeTile&&!l.three&&!l.planePin?.enabled&&!hasGrade(l)&&
         fx.length>=3&&this.w===p.width&&this.h===p.height){
@@ -1222,7 +1242,10 @@ export class Renderer{
   readSurface({w,h,fb},buffer){
     const gl=this.gl
     if(!buffer||buffer.byteLength<w*h*4)throw Error('导出帧缓冲尺寸不符')
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb)
+    // A preview may have just blitted this texture upside down to the
+    // window. Use a unified binding for readback so ANGLE cannot use the
+    // default swap surface as the first read after a resize.
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
     gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buffer)
     const error=gl.getError()
     if(error||gl.isContextLost())throw Error(error===gl.OUT_OF_MEMORY?'显存不足，导出已停止':'渲染失败，显卡错误 '+error)

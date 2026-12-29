@@ -1,4 +1,5 @@
 import {enText} from './locale/i18n.mjs'
+import {activeTrack} from './keyframes.mjs'
 import React,{useState,useMemo,useRef,useEffect} from 'react'
 import {Search,EyeOff,Lock,CornerDownLeft} from 'lucide-react'
 import {Icon} from './ui.jsx'
@@ -10,7 +11,7 @@ const normalize=s=>String(s).normalize('NFKC').toLowerCase().trim()
 function indexLayers(p){
   const assets=new Map(p.assets.map(a=>[a.id,a.name])),parents=new Map(p.layers.map(l=>[l.id,l.name]))
   return p.layers.map((l,i)=>{
-    const anim=Object.keys(l.k||{}).filter(k=>l.k[k]?.length)
+    const anim=Object.keys(l.k||{}).filter(k=>activeTrack(l,k)&&l.k[k]?.length)
     const fx=l.fx?.map(f=>specs[f.type]?.[0]||f.type)||[]
     const content=[l.name,types[l.type],l.type,l.type==='text'?l.text:'',assets.get(l.asset),parents.get(l.parent),
       ...fx,l.modelKind,l.type==='light'?l.lightType:'',l.three?'3d 三维':'2d 二维',l.locked?'锁定':'',l.hidden?'隐藏':'',

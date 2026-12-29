@@ -1,9 +1,10 @@
 import {call,projectCall,native,download} from './bridge.mjs'
+import {encodeProject} from './project-encode.mjs'
 
 // Emergency snapshots are kept separately from the normal rolling autosave.
 // The document contains media references, never a copy of the source files.
 const storageKey='pax-rescue-v1',marker='pax-work-v1'
-let lastWritten=null,previousDirty=false
+let lastWritten=null,previousDirty=false,receipt=null
 let forward=()=>{}
 export function watchRecovery(fn){forward=fn}
 export function getDraft(segmented=false){
@@ -15,16 +16,23 @@ export function markSession(dirty){
   try{if(!dirty)localStorage.removeItem(marker)}catch{}
   if(native)call('dirty',{dirty}).catch(()=>{previousDirty=!dirty})
 }
-export async function writeDraft(doc){
-  const json=JSON.stringify(doc),time=Date.now()
-  if(native)await call('backup',{json})
-  else localStorage.setItem('tf-recovery',json)
+export const draftReceipt=doc=>receipt?.doc===doc?receipt.digest:null
+export async function writeDraft(doc,keepReceipt=false){
+  const time=Date.now()
+  if(native){
+    receipt=null
+    const json=await encodeProject(doc)
+    const digest=await call('backup',{json,receipt:keepReceipt})
+    if(digest)receipt={doc,digest}
+  }
+  else localStorage.setItem('tf-recovery',JSON.stringify(doc))
   if(previousDirty){
     try{localStorage.setItem(marker,JSON.stringify({time,title:doc.title}))}catch{}
   }
   return time
 }
 export function freshSession(){
+  receipt=null
   previousDirty=true;markSession(false)
 }
 function localList(){

@@ -14,7 +14,7 @@ if(!$code.Contains('Log("Started");')){throw 'Mute guard missing'}
 $code=$code.Replace('Log("Started");','web.IsMuted=true;if(!web.IsMuted)throw new Exception("Test mute unavailable");Log("Started");')
 [IO.File]::WriteAllText("$folder\Test.cs",$code)
 $flags=@('/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001','/win32manifest:native\app.manifest','/reference:System.Drawing.dll','/reference:System.Web.Extensions.dll','/reference:System.Windows.Forms.dll',"/out:$folder\MonitorTest.exe","/reference:$folder\Microsoft.Web.WebView2.Core.dll","/reference:$folder\Microsoft.Web.WebView2.WinForms.dll",'/define:TEST',"$folder\Test.cs")
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" @flags native\App.cs native\MediaShelf.cs native\Encoder.cs native\Speech.cs native\Retiming.cs native\Matte.cs native\Motion.cs native\Depth.cs native\ProjectTransfer.cs native\PreviewCache.cs
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" @flags native\App.cs native\MediaShelf.cs native\Encoder.cs native\Speech.cs native\Retiming.cs native\Matte.cs native\Motion.cs native\Depth.cs native\ProjectTransfer.cs native\ProjectPackage.cs native\NativePreview.cs native\PreviewCache.cs
 if($LASTEXITCODE){throw 'Test host compile failed'}
 & node --input-type=module -e "import fs from 'node:fs';import {signal,testWave} from './tests/beat-fixtures.mjs';fs.writeFileSync(process.argv[1],testWave(signal(6,[],'tone')))" "$folder\monitor-qa.wav"
 if($LASTEXITCODE){throw 'No test source'}

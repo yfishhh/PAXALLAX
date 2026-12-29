@@ -1,7 +1,7 @@
 import React,{useMemo,useState,useRef} from 'react'
 import {Maximize2,Minimize2,AudioWaveform,Code2,Link2,Bookmark,Trash2,ChevronDown,RotateCcw,TriangleAlert,Diamond} from 'lucide-react'
 import {Section,Button,NumberField,Drop,Row,Switch,drag} from './ui.jsx'
-import {axesFor,formatValue} from './keyframes.mjs'
+import {axesFor,formatValue,visibleValue,channelsFor} from './keyframes.mjs'
 import {validateExpression,bakeExpression,functions,variables} from './expressions.mjs'
 import {motionRecipes,recipeGroups,writeRecipe,readRecipe,makeLink,readConnector,sparkData} from './expression-tools.mjs'
 import {get,patch,breakGroup,setExpression,seek,update,toggle,toast} from './state.mjs'
@@ -28,8 +28,8 @@ function Connector({s,l,prop,targetsFor,propName,link,write}){
     const options=targetsFor(target)
     const source=options.includes(draft.source)?draft.source:options.includes(prop)?prop:options[0]
     const v=!!axesFor(source),out=!!axesFor(prop)
-    const axis=v?(draft.axis||(out?'':'x')):''
-    const dest=out&&(!v||axis)?draft.dest||'x':''
+    const axis=v?(draft.axis==='z'&&channelsFor(target,source).length===2?'x':draft.axis||(out?'':'x')):''
+    const dest=out&&(!v||axis)?(draft.dest==='z'&&channelsFor(l,prop).length===2?'x':draft.dest||'x'):''
     return {target,options,v,out,config:{...{delay:0,gain:1,add:0},...draft,source,id:target.id,axis,dest}}
   }
   const {target,options,v,out,config}=settings(link||spec)
@@ -43,8 +43,8 @@ function Connector({s,l,prop,targetsFor,propName,link,write}){
     <Row title="跟随图层"><Drop tip="表达式来源图层" value={config.id} options={layers.map(a=>[a.id,(s.p.layers.indexOf(a)+1)+'  '+a.name])} onChange={id=>edit({id,source:'',axis:'',dest:''})}/></Row>
     <Row title="来源属性"><Drop tip="表达式来源属性" value={config.source} options={options.map(k=>[k,propName(target,k)])} onChange={source=>edit({source,axis:'',dest:''})}/></Row>
     {(v||out)&&<Row title="分量">
-      {v&&<Drop tip="来源分量" options={[...(out?[['','全部轴']]:[]),...axisList]} value={config.axis} onChange={axis=>edit({axis})}/>}
-      {out&&config.dest&&<Drop tip="写入分量" options={axisList.map(([k,v])=>[k,'写入 '+v])} value={config.dest} onChange={dest=>edit({dest})}/>}
+      {v&&<Drop tip="来源分量" options={[...(out?[['','全部轴']]:[]),...axisList.slice(0,channelsFor(target,config.source).length)]} value={config.axis} onChange={axis=>edit({axis})}/>}
+      {out&&config.dest&&<Drop tip="写入分量" options={axisList.slice(0,channelsFor(l,prop).length).map(([k,v])=>[k,'写入 '+v])} value={config.dest} onChange={dest=>edit({dest})}/>}
     </Row>}
     {[['delay','延迟',0,-120,120,1,'帧'],['gain','倍率',1,-5,5,.01,'×'],['add','偏移',0,-2000,2000,1]].map(row=><Param key={row[0]} row={row} value={config[row[0]]} onChange={(n,k)=>edit({[k]:n},'connector'+k)}/>)}
     {connected?<small>已关联 · 调节参数会实时更新，延迟可设为负数</small>:<Button icon={Link2} kind="soft" onClick={()=>write(makeLink(config))}>建立关联</Button>}
@@ -154,7 +154,7 @@ export function ExpressionPanel({s,l,targetsFor,targets,prop,propName,deck}){
           if(current.ok)seek(trace.frame)
           view('代码');requestAnimationFrame(()=>{box.current?.focus();box.current?.setSelectionRange(error.at,Math.min(code.length,error.at+1))})
         }}><TriangleAlert size={14}/><span>{current.ok?'第 '+trace.frame+' 帧 · ':''}第 {error.line} 行 第 {error.column} 列 · {error.error}</span></button>:<>
-          <div className="expNow"><span>{disabled?'已停用 · 试算':'当前值'}</span><b>{formatValue(current.value)}</b></div>
+          <div className="expNow"><span>{disabled?'已停用 · 试算':'当前值'}</span><b>{formatValue(visibleValue(l,prop,current.value))}</b></div>
           {trace?.paths&&<Trace data={trace} frame={s.frame}/>}
         </>}
         <div className="two"><Button kind="soft" disabled={!!error||disabled||l.locked} title="将图层有效区间内的表达式写入关键帧，并移除代码" onClick={bake}>烘焙关键帧</Button>

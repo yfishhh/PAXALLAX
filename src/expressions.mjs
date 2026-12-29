@@ -164,7 +164,7 @@ function tokenize(src){
       const q=c;i++;let s=''
       while(i<n&&src[i]!==q){if(src[i]==='\\'&&i+1<n)i++;s+=src[i++]}
       if(src[i]!==q)throw fault('字符串缺少闭合引号',startAt)
-      i++;push({t:'str',v:s});continue
+      i++;push({t:'str',v:s,end:i});continue
     }
     if((c>='0'&&c<='9')||(c==='.'&&src[i+1]>='0'&&src[i+1]<='9')){
       let start=i;i++
@@ -190,6 +190,23 @@ function tokenize(src){
   }
   push({t:'eof',at:n})
   return tokens
+}
+
+// Rewrite only literal layer IDs. Keep comments, names, computed arguments
+// and incomplete expressions intact when copying an animation rig.
+export function remapLayerLinks(code,ids){
+  if(typeof code!=='string'||!code.includes('link')&&!code.includes('layer'))return code
+  let tokens
+  try{tokens=tokenize(code)}catch{return code}
+  let start=0,out=''
+  for(let i=2;i<tokens.length-1;i++){
+    const arg=tokens[i],fn=tokens[i-2]
+    if(arg.t!=='str'||!ids.has(arg.v)||tokens[i-1].t!=='('||fn.t!=='id'||
+      (fn.v!=='link'&&fn.v!=='layer')||![',',')'].includes(tokens[i+1].t))continue
+    out+=code.slice(start,arg.at)+JSON.stringify(ids.get(arg.v))
+    start=arg.end
+  }
+  return start?out+code.slice(start):code
 }
 
 function parseProgram(src){

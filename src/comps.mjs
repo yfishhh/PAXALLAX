@@ -33,7 +33,10 @@ export function checkComps(doc){
       if(typeof l.compId!=='string'||!Object.hasOwn(doc.comps,l.compId))throw Error('缺少预合成来源')
       const child=doc.comps[l.compId]
       if(l.speed!==1||!Number.isFinite(l.source))throw Error('预合成时间参数有误')
-      l.w=child.width;l.h=child.height
+      if(l.keepSourceBox!==true||sizeError(l.w,l.h)){
+        delete l.keepSourceBox
+        l.w=child.width;l.h=child.height
+      }
       size+=visit(child)
       if(size>10000)throw Error('嵌套实例数过多')
     }
@@ -50,7 +53,7 @@ export function storeView(doc,key,view){
   if(old.title===node.title&&old.width===node.width&&old.height===node.height&&old.frames/old.fps===node.frames/node.fps)return
   for(const c of sections(doc))for(const l of c.layers)if(l.type==='comp'&&l.compId===key){
     if(l.name===old.title)l.name=node.title
-    l.w=node.width;l.h=node.height
+    if(!l.keepSourceBox){l.w=node.width;l.h=node.height}
     const end=d=>l.origin+Math.ceil((d.frames/d.fps-l.source)*c.fps-1e-7)
     if(l.end>=end(old)||l.end>end(node))l.end=Math.max(l.start+1,Math.min(c.frames,end(node)))
   }
@@ -197,6 +200,9 @@ export function mediaTracks(p,frame,continuous=false,includeLayers=false,picture
       }else{
         const unit=t=>Math.round(t*p.fps*1e7)/1e7
         const sample=time!=null&&['video','audio'].includes(l.type)?{sampleFrame:unit(at(time)),sampleLocalFrame:time,sampleActive:shown,sampleSeconds:sourceTime(view,l,time)}:{}
+        // A still inside a reversed, stretched or frozen precomp has the
+        // child's local lifetime, not the whole warped parent interval.
+        if(l.type==='image'&&time!=null)sample.sampleActive=shown
         if(detached&&l.type==='video')sample._detached=true
         if(stepped){
           sample._stepped=true

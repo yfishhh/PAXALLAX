@@ -59,6 +59,7 @@ function link(gl,v,f){
 }
 
 export function program(gl,v,f){
+  if(gl.nativeProgram)return gl.nativeProgram(v,f,units)
   const pool=poolFor(gl)
   let variants=pool.get(v)
   if(!variants){variants=new Map();pool.set(v,variants)}
@@ -86,4 +87,8 @@ export function program(gl,v,f){
       if(pools.get(gl)===pool)gl.deleteProgram(item.p)
     }
   }
+}
+
+export function colorProgram(gl,vertex,order,compile){
+  return gl.orderedProgram?gl.orderedProgram(order,units,vertex):program(gl,vertex,compile(order))
 }
